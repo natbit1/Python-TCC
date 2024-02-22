@@ -241,7 +241,7 @@ def IMPRIMIRSAIDA():
 
 IMPRIMIRSAIDA()
 
-"""#Plotando gráfico das quantidades magnéticas e termodinâmicas do sistema
+#Plotando gráfico das quantidades magnéticas e termodinâmicas do sistema
 
 #Função energia interna reduzida dividida por J
 
@@ -397,6 +397,6 @@ plt.show()
 def imprimirsaida():
 
     print("Representação do hamiltoniano de Heisenberg na base acoplada:\n")
-    pprint(hamiltoniano())"""
+    pprint(hamiltoniano())
 
 
