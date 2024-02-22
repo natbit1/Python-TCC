@@ -1,4 +1,4 @@
-#Determinação do comportamento magnético de um sistema de dímeros desacoplados de spins sujeitos à interação de troca
+#Determinação do comportamento magnético de um sistema de dímeros desacoplados de spins sujeitos à interação de troca + interação opcional
 
 from sympy.physics.matrices import Matrix
 from sympy.physics.quantum import TensorProduct
