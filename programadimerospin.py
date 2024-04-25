@@ -12,8 +12,8 @@ import matplotlib.gridspec as gridspec
 spin1 = Rational(input("spin 1: "))
 spin2 = Rational(input("spín 2: "))
 #num = int(input("Entre com um número de dímeros para o sistema: "))
-#AddCampo = str(input("Adicionar campo magnético? "))
-#AddDipolarAxial = str(input("Adicionar interação dipolar? "))
+AddCampo = str(input("Adicionar campo magnético? "))
+AddDipolarAxial = str(input("Adicionar interação dipolar? "))
 
 #Definindo parâmetros
 
@@ -69,7 +69,7 @@ def CONSTRUTOROPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERAD
 
             #um novo elemento é gerado a cada valor de m2
                 
-            if operador == 'componentez': elementomatriz = m2*ℏ*PRODUTOINTERNO(s1,s2,m1,m2)
+            if operador == 'componenteZ': elementomatriz = m2*ℏ*PRODUTOINTERNO(s1,s2,m1,m2)
             if operador == 'escada+': elementomatriz = sqrt(spin*(spin + 1) - m2*(m2 + 1))*ℏ*PRODUTOINTERNO(s1,s2,m1,m2+1)
             if operador == 'escada-': elementomatriz = sqrt(spin*(spin + 1) - m2*(m2 - 1))*ℏ*PRODUTOINTERNO(s1,s2,m1,m2-1)
 
@@ -124,7 +124,7 @@ def MATRIZBASEACOPLADA(MatrizBaseLocal): #ESSA FUNÇÃO TRANSFORMA UM OPERADOR D
     MatrizTransf = MATRIZTRANSFORM(spin1,spin2)
     TranspMatrizTransf = MATRIZTRANSFORM(spin1,spin2).transpose()
 
-    MatrizBaseAcoplada = TranspMatrizTransf*MatrizBaseLocal*MatrizTransf
+    MatrizBaseAcoplada = MatrizTransf*MatrizBaseLocal*TranspMatrizTransf
 
     return MatrizBaseAcoplada
 
@@ -132,8 +132,8 @@ def HAMILTONIANO(): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACO
 
     #Calculando a componente z e os operadores escada de ambos os spins
     
-    S1z = PRODUTOTENSORIAL(1,CONSTRUTOROPERADOR('local', spin1, 'componentez')) #componente z do vetor-operador S1 do spin 1
-    S2z = PRODUTOTENSORIAL(2,CONSTRUTOROPERADOR('local', spin2, 'componentez')) #componente z do vetor-operador S2 do spin 2
+    S1z = PRODUTOTENSORIAL(1,CONSTRUTOROPERADOR('local', spin1, 'componenteZ')) #componente z do vetor-operador S1 do spin 1
+    S2z = PRODUTOTENSORIAL(2,CONSTRUTOROPERADOR('local', spin2, 'componenteZ')) #componente z do vetor-operador S2 do spin 2
 
     S1p = PRODUTOTENSORIAL(1,CONSTRUTOROPERADOR('local', spin1, 'escada+')) #operador de levantamento do spin 1
     S1n = PRODUTOTENSORIAL(1,CONSTRUTOROPERADOR('local', spin1, 'escada-')) #operador de abaixamento do spin 1
@@ -141,27 +141,27 @@ def HAMILTONIANO(): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACO
     S2p = PRODUTOTENSORIAL(2,CONSTRUTOROPERADOR('local', spin2, 'escada+')) #operador de levantamento do spin 2
     S2n = PRODUTOTENSORIAL(2,CONSTRUTOROPERADOR('local', spin2, 'escada-')) #operador de abaixamento do spin 2
 
-    Sz = CONSTRUTOROPERADOR('acoplada', spin1 + spin2, 'componentez') #componente z do conjunto de spins na base acoplada
+    Sz = CONSTRUTOROPERADOR('acoplada', spin1 + spin2, 'componenteZ') #componente z do conjunto de spins na base acoplada
 
-    ProdCompz = S1z*S2z #produto das componentes z
+    ProdCompZ = S1z*S2z #produto das componentes z
 
-    ProdCompzDiag = MATRIZTRANSFORM(ProdCompz)
+    CombOpsDesenv = Rational(1/2)*(S1p*S2n + S1n*S2p) + ProdCompZ #desenvolvimento do produto S1*S2
 
-    ProdOpsDesenv = Rational(1/2)*(S1p*S2n + S1n*S2p) + ProdCompz #desenvolvimento do produto S1*S2 com o sinal trocado
+    CombOpsBa = MATRIZBASEACOPLADA(CombOpsDesenv) #Diagonalizando a matriz ProdOpsDesenv
 
-    ProdOpsba = MATRIZTRANSFORM(ProdOpsDesenv) #Diagonalizando a matriz ProdOpsDesenv
+    ProdCompzBa = MATRIZBASEACOPLADA(ProdCompZ) #Diagonalizando o produto das componentes z
 
     #Interações a serem adicionadas (opcionalmente) ao hamiltoniano de troca
     
     if AddCampo == 'sim': TermoCampo = g*μB*Bz*Sz
     if AddCampo == 'nao': TermoCampo = zeros(dim1*dim2,dim1*dim2)
 
-    if AddDipolarAxial == 'sim': TermoDipolar = D*(ProdCompzDiag - Rational(1/3)*ProdOpsDesenv)
+    if AddDipolarAxial == 'sim': TermoDipolar = D*(ProdCompzBa - Rational(1/3)*CombOpsBa)
     if AddDipolarAxial == 'nao': TermoDipolar = zeros(dim1*dim2,dim1*dim2)
 
     #Hamiltoniano de Heisenberg na base acoplada:
 
-    Hhba = -J*ProdOpsDesenv
+    Hhba = -J*CombOpsBa
 
     #Temos o hamiltoniano total com os termos de interação somados ao hamiltoniano de Heinsenberg:
 
