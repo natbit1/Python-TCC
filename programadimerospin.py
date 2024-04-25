@@ -4,6 +4,7 @@ from sympy.physics.matrices import Matrix
 from sympy.physics.quantum import TensorProduct
 from sympy.physics.quantum.cg import CG
 from sympy import *
+import sympy as smp
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
@@ -35,10 +36,10 @@ x = Symbol('x', real=True, constant=False, positive=True)  #Variável de substit
 y = Symbol('y', real=True, constant=True, positive=False)  #Variável de substituição
 T = Symbol('T', real=True, constant=False, positive=True)  #Variável de substituição
 Bz = Symbol('Bz', real=True, constant=True, positive=True)  #Campo magnético na direção z
-#bz = Symbol('bz', real=True, constant=False, positive=True)  #bz = g*μB*Bz
+bz = Symbol('bz', real=True, constant=False, positive=True)  #bz = g*μB*Bz
 D = Symbol('D', real=True, constant=True, positive=True)
 
-def PRODUTOINTERNO(spinestado1,spinestado2,m1,m2): #ESSA FUNÇÃO CALCULA O PRODUTO INTERNO ENTRE DOIS ESTADOS NA BASE LOCAL OU ACOPLADA(BRA-KET)
+def PRODUTOINTERNO(spinestado1,spinestado2,m1,m2): #ESSA FUNÇÃO CALCULA O PRODUTO INTERNO ENTRE DOIS ESTADOS NA BASE LOCAL OU ACOPLADA (BRA-KET)
     
     if spinestado1==spinestado2 and m1==m2: return 1  #se os estados forem iguais, o produto interno é 1
     else: return 0 #se forem diferentes, o produto interno é 0
@@ -97,23 +98,23 @@ def CONSTRUTOROPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERAD
 
 def MATRIZTRANSFORM(spin1,spin2): #ESSA FUNÇÃO CONSTRÓI A MATRIZ MUDANÇA DE BASE (OU MATRIZ DE TRANSFORMAÇÃO)
 
-    MinSpinTotal = ((spin1 - spin2)*(spin1 - spin2))**(1/2)
-    MaxSpinTotal = spin1 + spin2
+    MinSpinTotal = ((spin1 - spin2)*(spin1 - spin2))**(1/2) #Valor minimo do spin total
+    MaxSpinTotal = spin1 + spin2 #Valor maximo do spin total
 
-    MatrizTransf = []
+    MatrizTransf = [] #inicializando a matriz mudança de base (ou de transformaçao)
 
     for SpinTotal in np.arange(MaxSpinTotal, MinSpinTotal-1,-1):
         for CompSpinTotal in np.arange(SpinTotal, -SpinTotal-1, -1):
 
-            LinhaMatrixTransf = []
+            LinhaMatrixTransf = [] #Toda vez que uma linha da matriz mudança de base e gerada, a linha seguinte começa a ser gerada
             
             for CompZspin1 in np.arange(spin1, -spin1-1,-1):
                 for CompZspin2 in np.arange(spin2, -spin2-1, -1):
             
-                    CoefClebschGordan = CG(j1=spin1, m1=CompZspin1, j2=spin2, m2=CompZspin2, j3=SpinTotal, m3=CompSpinTotal).doit()
-                    LinhaMatrixTransf.append(CoefClebschGordan)
+                    CoefClebschGordan = CG(j1=spin1, m1=CompZspin1, j2=spin2, m2=CompZspin2, j3=SpinTotal, m3=CompSpinTotal).doit() #coeficiente de Clebsch-Gordan
+                    LinhaMatrixTransf.append(CoefClebschGordan) #adicionando o coeficiente de Clebsch-Gordan como elemento da matriz mudança de base
 
-            MatrizTransf.append(LinhaMatrixTransf)
+            MatrizTransf.append(LinhaMatrixTransf) #Adicionando linha a matriz mudança de base
 
     MatrizTransf = Matrix(MatrizTransf)
     
@@ -143,9 +144,13 @@ def HAMILTONIANO(): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACO
 
     Sz = CONSTRUTOROPERADOR('acoplada', spin1 + spin2, 'componenteZ') #componente z do conjunto de spins na base acoplada
 
+    #Combinando operadores
+
     ProdCompZ = S1z*S2z #produto das componentes z
 
     CombOpsDesenv = Rational(1/2)*(S1p*S2n + S1n*S2p) + ProdCompZ #desenvolvimento do produto S1*S2
+
+    #Fazendo a transformaçao operadores para a base acoplada
 
     CombOpsBa = MATRIZBASEACOPLADA(CombOpsDesenv) #Diagonalizando a matriz ProdOpsDesenv
 
@@ -153,10 +158,10 @@ def HAMILTONIANO(): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACO
 
     #Interações a serem adicionadas (opcionalmente) ao hamiltoniano de troca
     
-    if AddCampo == 'sim': TermoCampo = g*μB*Bz*Sz
+    if AddCampo == 'sim': TermoCampo = bz*Sz
     if AddCampo == 'nao': TermoCampo = zeros(dim1*dim2,dim1*dim2)
 
-    if AddDipolarAxial == 'sim': TermoDipolar = D*(ProdCompzBa - Rational(1/3)*CombOpsBa)
+    if AddDipolarAxial == 'sim': TermoDipolar = D*(ProdCompzBa - smp.Rational(1,3)*CombOpsBa)
     if AddDipolarAxial == 'nao': TermoDipolar = zeros(dim1*dim2,dim1*dim2)
 
     #Hamiltoniano de Heisenberg na base acoplada:
@@ -214,7 +219,7 @@ def IMPRIMIRSAIDA():
     print("\nRepresentação do hamiltoniano de Heisenberg na base acoplada:\n")
     pprint(HAMILTONIANO())
 
-    """#FUNÇÃO DE PARTIÇÃO
+    #FUNÇÃO DE PARTIÇÃO
     
     print("\nFunção de partição: \n\nZn =",FUNCAODEPARTICAO(),"\n")
     print("\n")
@@ -226,7 +231,6 @@ def IMPRIMIRSAIDA():
     print("Energia interna reduzida:\n")
     print("u =",u)
     print("\n")
-
     print("J > 0 (ferromagnético):\n")
     print("T → 0: u →",LIMITEPROPRIEDADES(u, 0))
     print("T → ∞: u →",LIMITEPROPRIEDADES(u, oo))
@@ -266,7 +270,7 @@ def IMPRIMIRSAIDA():
 
     print("T → 0: u →",LIMITEPROPRIEDADES(c, 0))
     print("T → ∞: u →",LIMITEPROPRIEDADES(c, oo))
-    print("\n")"""
+    print("\n")
 
 IMPRIMIRSAIDA()
 
@@ -427,5 +431,3 @@ def imprimirsaida():
 
     print("Representação do hamiltoniano de Heisenberg na base acoplada:\n")
     pprint(hamiltoniano())"""
-
-
