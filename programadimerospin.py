@@ -1,4 +1,6 @@
-#Determinação do comportamento magnético de um sistema de dímeros desacoplados de spins sujeitos à interação de troca + interação opcional
+#DETERMINAÇÃO DO COMPORTAMENTO MAGNÉTICO DE UM SISTEMA DE DÍMEROS DESACOPLADOS DE SPINS SUJEITOS À INTERAÇÃO DE TROCA + INTERAÇÃO DIPOLAR
+
+#importando funções e bibliotecas
 
 from sympy.physics.matrices import Matrix
 from sympy.physics.quantum import TensorProduct
@@ -39,6 +41,8 @@ T = Symbol('T', real=True, constant=False, positive=True)  #Variável de substit
 Bz = Symbol('Bz', real=True, constant=True, positive=True)  #Campo magnético na direção z
 bz = Symbol('bz', real=True, constant=False, positive=True)  #bz = g*μB*Bz
 D = Symbol('D', real=True, constant=True, positive=True)
+
+#Escopo do programa
 
 def PRODUTO_INTERNO(spin_estado1,spin_estado2,m1,m2): #ESSA FUNÇÃO CALCULA O PRODUTO INTERNO ENTRE DOIS ESTADOS NA BASE LOCAL OU ACOPLADA (BRA-KET)
     
