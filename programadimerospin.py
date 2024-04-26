@@ -3,7 +3,10 @@
 from sympy.physics.matrices import Matrix
 from sympy.physics.quantum import TensorProduct
 from sympy.physics.quantum.cg import CG
+from PIL import Image
+from pdf2image import convert_from_path
 from sympy import *
+import sympy as smp
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
@@ -12,8 +15,8 @@ import matplotlib.gridspec as gridspec
 spin1 = Rational(input("spin 1: "))
 spin2 = Rational(input("spín 2: "))
 #num = int(input("Entre com um número de dímeros para o sistema: "))
-AddCampo = str(input("Adicionar campo magnético? "))
-AddDipolarAxial = str(input("Adicionar interação dipolar? "))
+add_campo = str(input("Adicionar campo magnético? "))
+add_dipolar_axial = str(input("Adicionar interação dipolar? "))
 
 #Definindo parâmetros
 
@@ -35,22 +38,22 @@ x = Symbol('x', real=True, constant=False, positive=True)  #Variável de substit
 y = Symbol('y', real=True, constant=True, positive=False)  #Variável de substituição
 T = Symbol('T', real=True, constant=False, positive=True)  #Variável de substituição
 Bz = Symbol('Bz', real=True, constant=True, positive=True)  #Campo magnético na direção z
-#bz = Symbol('bz', real=True, constant=False, positive=True)  #bz = g*μB*Bz
+bz = Symbol('bz', real=True, constant=False, positive=True)  #bz = g*μB*Bz
 D = Symbol('D', real=True, constant=True, positive=True)
 
-def PRODUTOINTERNO(spinestado1,spinestado2,m1,m2): #ESSA FUNÇÃO CALCULA O PRODUTO INTERNO ENTRE DOIS ESTADOS NA BASE LOCAL OU ACOPLADA(BRA-KET)
+def PRODUTO_INTERNO(spin_estado1,spin_estado2,m1,m2): #ESSA FUNÇÃO CALCULA O PRODUTO INTERNO ENTRE DOIS ESTADOS NA BASE LOCAL OU ACOPLADA (BRA-KET)
     
-    if spinestado1==spinestado2 and m1==m2: return 1  #se os estados forem iguais, o produto interno é 1
+    if spin_estado1==spin_estado2 and m1==m2: return 1  #se os estados forem iguais, o produto interno é 1
     else: return 0 #se forem diferentes, o produto interno é 0
 
-def PRODUTOTENSORIAL(entidade, operador): #ESSA FUNÇÃO EXPANDE A MATRIZ DE UM OPERADOR ATRAVÉS DA OPERAÇÃO PRODUTO TENSORIAL
+def PRODUTO_TENSORIAL(entidade, operador): #ESSA FUNÇÃO EXPANDE A MATRIZ DE UM OPERADOR ATRAVÉS DA OPERAÇÃO PRODUTO TENSORIAL
 
     if entidade == 1: OpExpand = TensorProduct(operador,eye(dim2))
     if entidade == 2: OpExpand = TensorProduct(eye(dim1),operador)
 
     return OpExpand
 
-def CONSTRUTOROPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERADOR DE SPIN NA BASE LOCAL OU ACOPLADA
+def CONSTRUTOR_OPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERADOR DE SPIN NA BASE LOCAL OU ACOPLADA
 
     Op = Matrix([]) #inicializando o operador Op como uma matriz vazia
 
@@ -60,8 +63,8 @@ def CONSTRUTOROPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERAD
         
     while m1>=-s1: #esse laço gera as linhas da matriz do operador
 
-        linhanova = [] #toda vez que uma linha é adicionada, a lista é inicializada
-        matrizlinha = 0 #toda vez que uma linha é adicionada, a matriz linha é inicializada
+        linha_nova = [] #toda vez que uma linha é adicionada, a lista é inicializada
+        matriz_linha = 0 #toda vez que uma linha é adicionada, a matriz linha é inicializada
         m2 = spin #(re)inicializando m2
         s2 = spin #(re)inicializando s2
 
@@ -69,11 +72,11 @@ def CONSTRUTOROPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERAD
 
             #um novo elemento é gerado a cada valor de m2
                 
-            if operador == 'componenteZ': elementomatriz = m2*ℏ*PRODUTOINTERNO(s1,s2,m1,m2)
-            if operador == 'escada+': elementomatriz = sqrt(spin*(spin + 1) - m2*(m2 + 1))*ℏ*PRODUTOINTERNO(s1,s2,m1,m2+1)
-            if operador == 'escada-': elementomatriz = sqrt(spin*(spin + 1) - m2*(m2 - 1))*ℏ*PRODUTOINTERNO(s1,s2,m1,m2-1)
+            if operador == 'componente_z': elemento_matriz = m2*ℏ*PRODUTO_INTERNO(s1,s2,m1,m2)
+            if operador == 'escada+': elemento_matriz = sqrt(spin*(spin + 1) - m2*(m2 + 1))*ℏ*PRODUTO_INTERNO(s1,s2,m1,m2+1)
+            if operador == 'escada-': elemento_matriz = sqrt(spin*(spin + 1) - m2*(m2 - 1))*ℏ*PRODUTO_INTERNO(s1,s2,m1,m2-1)
 
-            linhanova.append(elementomatriz) #nova linha gerada
+            linha_nova.append(elemento_matriz) #nova linha gerada
 
             m2 = m2-1 #m2 varre o intervalo de -s2 a +s2
 
@@ -89,186 +92,191 @@ def CONSTRUTOROPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERAD
             s1 = s1-1 #o spin é diminuido em 1 unidade
             m1 = s1 #e m2 retorna ao maior valor
                 
-        matrizlinha = Matrix([linhanova]) #a linha é convertida numa matriz para entrar na funcao row_insert
-        Op = Op.row_insert(count, matrizlinha) #linha inserida na matriz Op
+        matriz_linha = Matrix([linha_nova]) #a linha é convertida numa matriz para entrar na funcao row_insert
+        Op = Op.row_insert(count, matriz_linha) #linha inserida na matriz Op
         count = count+1 #conta o número de linhas da matriz Op
         
     return Op
 
-def MATRIZTRANSFORM(spin1,spin2): #ESSA FUNÇÃO CONSTRÓI A MATRIZ MUDANÇA DE BASE (OU MATRIZ DE TRANSFORMAÇÃO)
+def MATRIZ_TRANSFORM(spin1,spin2): #ESSA FUNÇÃO CONSTRÓI A MATRIZ MUDANÇA DE BASE (OU MATRIZ DE TRANSFORMAÇÃO)
 
-    MinSpinTotal = ((spin1 - spin2)*(spin1 - spin2))**(1/2)
-    MaxSpinTotal = spin1 + spin2
+    min_spin_total = ((spin1 - spin2)*(spin1 - spin2))**(1/2) #Valor minimo do spin total
+    max_spin_total = spin1 + spin2 #Valor maximo do spin total
 
-    MatrizTransf = []
+    matriz_transf = [] #inicializando a matriz mudança de base (ou de transformaçao)
 
-    for SpinTotal in np.arange(MaxSpinTotal, MinSpinTotal-1,-1):
-        for CompSpinTotal in np.arange(SpinTotal, -SpinTotal-1, -1):
+    for spin_total in np.arange(max_spin_total, min_spin_total-1,-1):
+        for comp_spin_total in np.arange(spin_total, -spin_total-1, -1):
 
-            LinhaMatrixTransf = []
+            linha_matrix_transf = [] #Toda vez que uma linha da matriz mudança de base e gerada, a linha seguinte começa a ser gerada
             
-            for CompZspin1 in np.arange(spin1, -spin1-1,-1):
-                for CompZspin2 in np.arange(spin2, -spin2-1, -1):
+            for comp_z_spin1 in np.arange(spin1, -spin1-1,-1):
+                for comp_z_spin2 in np.arange(spin2, -spin2-1, -1):
             
-                    CoefClebschGordan = CG(j1=spin1, m1=CompZspin1, j2=spin2, m2=CompZspin2, j3=SpinTotal, m3=CompSpinTotal).doit()
-                    LinhaMatrixTransf.append(CoefClebschGordan)
+                    coef_clebsch_gordan = CG(j1=spin1, m1=comp_z_spin1, j2=spin2, m2=comp_z_spin2, j3=spin_total, m3=comp_spin_total).doit() #coeficiente de Clebsch-Gordan
+                    linha_matrix_transf.append(coef_clebsch_gordan) #adicionando o coeficiente de Clebsch-Gordan como elemento da matriz mudança de base
 
-            MatrizTransf.append(LinhaMatrixTransf)
+            matriz_transf.append(linha_matrix_transf) #Adicionando linha a matriz mudança de base
 
-    MatrizTransf = Matrix(MatrizTransf)
+    matriz_transf = Matrix(matriz_transf)
     
-    return MatrizTransf
+    return matriz_transf
 
-def MATRIZBASEACOPLADA(MatrizBaseLocal): #ESSA FUNÇÃO TRANSFORMA UM OPERADOR DA BASE LOCAL PARA A BASE ACOPLADA
+def MATRIZ_BASE_ACOPLADA(matriz_base_local): #ESSA FUNÇÃO TRANSFORMA UM OPERADOR DA BASE LOCAL PARA A BASE ACOPLADA
 
-    MatrizTransf = MATRIZTRANSFORM(spin1,spin2)
-    TranspMatrizTransf = MATRIZTRANSFORM(spin1,spin2).transpose()
+    matriz_transf = MATRIZ_TRANSFORM(spin1,spin2)
+    transp_matriz_transf = MATRIZ_TRANSFORM(spin1,spin2).transpose()
 
-    MatrizBaseAcoplada = MatrizTransf*MatrizBaseLocal*TranspMatrizTransf
+    matriz_base_acoplada = matriz_transf*matriz_base_local*transp_matriz_transf
 
-    return MatrizBaseAcoplada
+    return matriz_base_acoplada
 
 def HAMILTONIANO(): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
 
     #Calculando a componente z e os operadores escada de ambos os spins
     
-    S1z = PRODUTOTENSORIAL(1,CONSTRUTOROPERADOR('local', spin1, 'componenteZ')) #componente z do vetor-operador S1 do spin 1
-    S2z = PRODUTOTENSORIAL(2,CONSTRUTOROPERADOR('local', spin2, 'componenteZ')) #componente z do vetor-operador S2 do spin 2
+    S1z = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'componente_z')) #componente z do vetor-operador S1 do spin 1
+    S2z = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'componente_z')) #componente z do vetor-operador S2 do spin 2
 
-    S1p = PRODUTOTENSORIAL(1,CONSTRUTOROPERADOR('local', spin1, 'escada+')) #operador de levantamento do spin 1
-    S1n = PRODUTOTENSORIAL(1,CONSTRUTOROPERADOR('local', spin1, 'escada-')) #operador de abaixamento do spin 1
+    S1p = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'escada+')) #operador de levantamento do spin 1
+    S1n = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'escada-')) #operador de abaixamento do spin 1
 
-    S2p = PRODUTOTENSORIAL(2,CONSTRUTOROPERADOR('local', spin2, 'escada+')) #operador de levantamento do spin 2
-    S2n = PRODUTOTENSORIAL(2,CONSTRUTOROPERADOR('local', spin2, 'escada-')) #operador de abaixamento do spin 2
+    S2p = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'escada+')) #operador de levantamento do spin 2
+    S2n = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'escada-')) #operador de abaixamento do spin 2
 
-    Sz = CONSTRUTOROPERADOR('acoplada', spin1 + spin2, 'componenteZ') #componente z do conjunto de spins na base acoplada
+    Sz = CONSTRUTOR_OPERADOR('acoplada', spin1 + spin2, 'componente_z') #componente z do conjunto de spins na base acoplada
 
-    ProdCompZ = S1z*S2z #produto das componentes z
+    #Combinando operadores
 
-    CombOpsDesenv = Rational(1/2)*(S1p*S2n + S1n*S2p) + ProdCompZ #desenvolvimento do produto S1*S2
+    prod_comp_z = S1z*S2z #produto das componentes z
 
-    CombOpsBa = MATRIZBASEACOPLADA(CombOpsDesenv) #Diagonalizando a matriz ProdOpsDesenv
+    comb_ops_desenv = Rational(1/2)*(S1p*S2n + S1n*S2p) + prod_comp_z #desenvolvimento do produto S1*S2
 
-    ProdCompzBa = MATRIZBASEACOPLADA(ProdCompZ) #Diagonalizando o produto das componentes z
+    #Fazendo a transformaçao operadores para a base acoplada
+
+    comb_ops_ba = MATRIZ_BASE_ACOPLADA(comb_ops_desenv) #Diagonalizando a matriz ProdOpsDesenv
+
+    prod_comp_z_ba = MATRIZ_BASE_ACOPLADA(prod_comp_z) #Diagonalizando o produto das componentes z
 
     #Interações a serem adicionadas (opcionalmente) ao hamiltoniano de troca
     
-    if AddCampo == 'sim': TermoCampo = g*μB*Bz*Sz
-    if AddCampo == 'nao': TermoCampo = zeros(dim1*dim2,dim1*dim2)
+    if add_campo == 'sim': termo_campo = bz*Sz
+    if add_campo == 'nao': termo_campo = zeros(dim1*dim2,dim1*dim2)
 
-    if AddDipolarAxial == 'sim': TermoDipolar = D*(ProdCompzBa - Rational(1/3)*CombOpsBa)
-    if AddDipolarAxial == 'nao': TermoDipolar = zeros(dim1*dim2,dim1*dim2)
+    if add_dipolar_axial == 'sim': termo_dipolar = D*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba)
+    if add_dipolar_axial == 'nao': termo_dipolar = zeros(dim1*dim2,dim1*dim2)
 
     #Hamiltoniano de Heisenberg na base acoplada:
 
-    Hhba = -J*CombOpsBa
+    Hh_ba = -J*comb_ops_ba
 
     #Temos o hamiltoniano total com os termos de interação somados ao hamiltoniano de Heinsenberg:
 
-    Htotal = Hhba + TermoCampo + TermoDipolar
+    H_total = Hh_ba + termo_campo + termo_dipolar
 
-    return Htotal
+    return H_total
 
-def FUNCAODEPARTICAO(): #ESSA FUNÇÃO CALCULA A FUNÇÃO DE PARTIÇÃO DO SISTEMA A PARTIR DO HAMILTONIANO
+def FUNCAO_DE_PARTICAO(): #ESSA FUNÇÃO CALCULA A FUNÇÃO DE PARTIÇÃO DO SISTEMA A PARTIR DO HAMILTONIANO
 
-    Hdmod = exp((-1/k*T)*HAMILTONIANO()) #Calculando a exponencial da matriz (-1/k*T)*HAMILTONIANOBASEACOPLADA()
-    Z = Hdmod.trace() #Calculando o traço da matriz exponencial
+    Hd_mod = exp((-1/k*T)*HAMILTONIANO()) #Calculando a exponencial da matriz (-1/k*T)*HAMILTONIANO()
+    Z = Hd_mod.trace() #Calculando o traço da matriz exponencial
 
     return Z
 
-def FUNCAODENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TERMODINÂMICAS DO SISTEMA A PARTIR DA FUNÇÃO DE PARTIÇÃO
+def FUNCAO_DENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TERMODINÂMICAS DO SISTEMA A PARTIR DA FUNÇÃO DE PARTIÇÃO
     
-    if funcao == 'energiainternareduzida':
+    if funcao == 'energia_interna_reduzida':
 
-        u = -(k*T**2)*diff(ln(FUNCAODEPARTICAO()),T)
+        u = -(k*T**2)*diff(ln(FUNCAO_DE_PARTICAO()),T)
         return u
     
-    if funcao == 'entropiareduzida':
+    if funcao == 'entropia_reduzida':
 
-        s = -β*(k*T**2)*diff(ln(FUNCAODEPARTICAO()),T) + ln(FUNCAODEPARTICAO())
+        s = -β*(k*T**2)*diff(ln(FUNCAO_DE_PARTICAO()),T) + ln(FUNCAO_DE_PARTICAO())
         return s
     
     if funcao == 'energialivrehelmholtz':
 
-        t = -k*T*ln(FUNCAODEPARTICAO())
+        t = -k*T*ln(FUNCAO_DE_PARTICAO())
         return t
     
     if funcao == 'calorespecifico':
 
-        c = (1/(k*T**2))*diff(ln(FUNCAODEPARTICAO()),T,2)
+        c = (1/(k*T**2))*diff(ln(FUNCAO_DE_PARTICAO()),T,2)
         return c
 
-def LIMITEPROPRIEDADES(funcao, valorlimite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE PARA
+def LIMITE_PROPRIEDADES(funcao, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE PARA
 
-    limite = limit(funcao,T,valorlimite)
+    limite = limit(funcao,T,valor_limite)
 
     return limite
 
 #def PLOTGRAFICO(funcao):"""
 
+#def LATEXPNG(String
+
     
-def IMPRIMIRSAIDA():
+def IMPRIMIR_SAIDA():
 
     #HAMILTONIANO
     
     print("\nRepresentação do hamiltoniano de Heisenberg na base acoplada:\n")
     pprint(HAMILTONIANO())
 
-    """#FUNÇÃO DE PARTIÇÃO
+    #FUNÇÃO DE PARTIÇÃO
     
-    print("\nFunção de partição: \n\nZn =",FUNCAODEPARTICAO(),"\n")
+    print("\nFunção de partição: \n\nZn =",FUNCAO_DE_PARTICAO(),"\n")
     print("\n")
 
     #ENERGIA INTERNA REDUZIDA
 
-    u = FUNCAODENSIDADE('energiainternareduzida')
+    u = FUNCAO_DENSIDADE('energia_interna_reduzida')
     
     print("Energia interna reduzida:\n")
     print("u =",u)
     print("\n")
-
     print("J > 0 (ferromagnético):\n")
-    print("T → 0: u →",LIMITEPROPRIEDADES(u, 0))
-    print("T → ∞: u →",LIMITEPROPRIEDADES(u, oo))
+    print("T → 0: u →",LIMITE_PROPRIEDADES(u, 0))
+    print("T → ∞: u →",LIMITE_PROPRIEDADES(u, oo))
     print("\n")
 
     #ENTROPIA REDUZIDA
 
-    s = FUNCAODENSIDADE('entropiareduzida')
+    s = FUNCAO_DENSIDADE('entropia_reduzida')
     
     print("Entropia reduzida:\n")
     print("s =",s)
     print("\n")
     
-    print("T → 0: u →",LIMITEPROPRIEDADES(s, 0))
-    print("T → ∞: u →",LIMITEPROPRIEDADES(s, oo))
+    print("T → 0: u →",LIMITE_PROPRIEDADES(s, 0))
+    print("T → ∞: u →",LIMITE_PROPRIEDADES(s, oo))
     print("\n")
 
     #ENERGIA LIVRE DE HELMHOLTZ REDUZIDA
 
-    f = FUNCAODENSIDADE('energialivrehelmholtz')
+    f = FUNCAO_DENSIDADE('energia_livre_helmholtz')
     
     print("Energia livre de Helmholtz reduzida:\n")
     print("f =",f)
     print("\n")
 
-    print("T → 0: u →",LIMITEPROPRIEDADES(f, 0))
-    print("T → ∞: u →",LIMITEPROPRIEDADES(f, oo))
+    print("T → 0: u →",LIMITE_PROPRIEDADES(f, 0))
+    print("T → ∞: u →",LIMITE_PROPRIEDADES(f, oo))
     print("\n")
 
     #CALOR ESPECÍFICO
 
-    c = FUNCAODENSIDADE('calorespecifico')
+    c = FUNCAO_DENSIDADE('calor_especifico')
     
     print("Calor específico:\n")
     print("c =",c)
     print("\n")
 
-    print("T → 0: u →",LIMITEPROPRIEDADES(c, 0))
-    print("T → ∞: u →",LIMITEPROPRIEDADES(c, oo))
-    print("\n")"""
+    print("T → 0: u →",LIMITE_PROPRIEDADES(c, 0))
+    print("T → ∞: u →",LIMITE_PROPRIEDADES(c, oo))
+    print("\n")
 
-IMPRIMIRSAIDA()
+IMPRIMIR_SAIDA()
 
 """#Plotando gráfico das quantidades magnéticas e termodinâmicas do sistema
 
@@ -427,5 +435,3 @@ def imprimirsaida():
 
     print("Representação do hamiltoniano de Heisenberg na base acoplada:\n")
     pprint(hamiltoniano())"""
-
-
