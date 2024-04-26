@@ -3,8 +3,7 @@
 from sympy.physics.matrices import Matrix
 from sympy.physics.quantum import TensorProduct
 from sympy.physics.quantum.cg import CG
-from PIL import Image
-from pdf2image import convert_from_path
+from matplotlib import rcParams
 from sympy import *
 import sympy as smp
 import numpy as np
@@ -131,7 +130,7 @@ def MATRIZ_BASE_ACOPLADA(matriz_base_local): #ESSA FUNÇÃO TRANSFORMA UM OPERAD
 
     return matriz_base_acoplada
 
-def HAMILTONIANO(): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
+def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
 
     #Calculando a componente z e os operadores escada de ambos os spins
     
@@ -178,7 +177,7 @@ def HAMILTONIANO(): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACO
 
 def FUNCAO_DE_PARTICAO(): #ESSA FUNÇÃO CALCULA A FUNÇÃO DE PARTIÇÃO DO SISTEMA A PARTIR DO HAMILTONIANO
 
-    Hd_mod = exp((-1/k*T)*HAMILTONIANO()) #Calculando a exponencial da matriz (-1/k*T)*HAMILTONIANO()
+    Hd_mod = exp((-1/k*T)*HAMILTONIANO(spin1,spin2)) #Calculando a exponencial da matriz (-1/k*T)*HAMILTONIANO()
     Z = Hd_mod.trace() #Calculando o traço da matriz exponencial
 
     return Z
@@ -213,17 +212,74 @@ def LIMITE_PROPRIEDADES(funcao, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE D
 
 #def PLOTGRAFICO(funcao):"""
 
-def LATEXPNG(string_latex):
+"""def LATEX_PARA_PNG(string_latex): #ESSA FUNÇÃO GERA UMA IMAGEM PNG A PARTIR DE UM COMANDO LATEX
 
-    jhjhhj
+    fig = plt.figure()
 
+    plt.axis("off")
+    plt.text(0.5,0.5, f"${latex_str}$", size=50, ha="center", va="center")
+
+    pdf_path = "result.pdf"
+    png_path = "result.png"
+
+    plt.savefig(pdf_path, format="pdf",bbox_inches="tight",pad_inches=0.4)
+    plt.close(fig)
+
+    images = convert_from_path(pdf_path)
+    images[0].save(png_path, "PNG")
+
+    return png_path"""
+
+def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UMA STRING LATEX A PARTIR DE UM TEXTO
+
+    H_total = HAMILTONIANO(spin1,spin2)
+
+    string_matriz = ""
+
+    for elemento in range(0, dim1**2*dim2**2):
+
+        string_numerador = ""
+        string_denominador = ""
+
+        string_elemento = str(H_total[elemento])
+
+        for char in range(0,len(string_elemento)):
+
+            string_elemento[i]!='/':
+
+            string_numerador
+
+        string_matriz = string_matriz + str(H_total[elemento])
+
+        if elemento < dim1**2*dim2**2 - 1 and (elemento+1)%4!=0: string_matriz = string_matriz + r" & "
+
+        if elemento < dim1**2*dim2**2 - 4 and (elemento+1)%4==0: string_matriz = string_matriz + r" \\ "
+                
+    string_latex = r"$\left( \begin{array}{ccc} " + string_matriz + r" \end{array} \right)$"
+
+    return string_matriz
     
 def IMPRIMIR_SAIDA():
 
-    #HAMILTONIANO
+    """rcParams['text.usetex'] = True
+
+    plt.text(0, 1, GERADOR_LATEX(), fontsize=14)
+    ax = plt.gca()
+    ax.axes.get_xaxis().set_visible(False)
+    ax.axes.get_yaxis().set_visible(False)
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+    ax.spines['bottom'].set_visible(False)
+    ax.spines['left'].set_visible(False)
+
+    plt.show()"""
+
+    print(GERADOR_LATEX())
+
+    """#HAMILTONIANO
     
     print("\nRepresentação do hamiltoniano de Heisenberg na base acoplada:\n")
-    pprint(HAMILTONIANO())
+    pprint(HAMILTONIANO(spin1,spin2))
 
     #FUNÇÃO DE PARTIÇÃO
     
@@ -276,7 +332,7 @@ def IMPRIMIR_SAIDA():
 
     print("T → 0: u →",LIMITE_PROPRIEDADES(c, 0))
     print("T → ∞: u →",LIMITE_PROPRIEDADES(c, oo))
-    print("\n")
+    print("\n")"""
 
 IMPRIMIR_SAIDA()
 
