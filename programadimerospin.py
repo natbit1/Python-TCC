@@ -3,16 +3,16 @@
 from sympy.physics.matrices import Matrix
 from sympy.physics.quantum import TensorProduct
 from sympy.physics.quantum.cg import CG
-from matplotlib import rcParams
 from sympy import *
+from matplotlib import rcParams
+import matplotlib.pyplot as plt
 import sympy as smp
 import numpy as np
-import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 import matplotlib.gridspec as gridspec
 
-spin1 = Rational(input("spin 1: "))
-spin2 = Rational(input("spín 2: "))
+spin1 = smp.Rational(input("spin 1: "))
+spin2 = smp.Rational(input("spín 2: "))
 #num = int(input("Entre com um número de dímeros para o sistema: "))
 add_campo = str(input("Adicionar campo magnético? "))
 add_dipolar_axial = str(input("Adicionar interação dipolar? "))
@@ -210,7 +210,7 @@ def LIMITE_PROPRIEDADES(funcao, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE D
 
     return limite
 
-#def PLOTGRAFICO(funcao):"""
+#def PLOTGRAFICO(funcao):
 
 """def LATEX_PARA_PNG(string_latex): #ESSA FUNÇÃO GERA UMA IMAGEM PNG A PARTIR DE UM COMANDO LATEX
 
@@ -230,38 +230,46 @@ def LIMITE_PROPRIEDADES(funcao, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE D
 
     return png_path"""
 
-def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UMA STRING LATEX A PARTIR DE UM TEXTO
+def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
 
-    H_total = HAMILTONIANO(spin1,spin2)
+    H_total = HAMILTONIANO(spin1,spin2) #Hamiltoniano total
 
-    string_matriz = ""
+    string_matriz = "" #inicializando a string da matriz do hamiltoniano
 
     for elemento in range(0, dim1**2*dim2**2):
 
-        string_numerador = ""
-        string_denominador = ""
+        string_numerador = "" #toda vez que um elemento da matriz do hamiltoniano é formatado numa string, a string numerador é inicializada
+        string_denominador = "" #toda vez que um elemento da matriz do hamiltoniano é formatado numa string, a string denominador é inicializada
 
-        string_elemento = str(H_total[elemento])
+        string_elemento = str(H_total[elemento]) #formatando cada elemento da matriz do hamiltoniano numa string
 
-        for char in range(0,len(string_elemento)):
+        if "/" in string_elemento: #se o símbolo de divisão "/" existir na string do elemento, é criada uma string para o numerador e outra para o denominador da fração
+            
+            for char in range(0,len(string_elemento)):
 
-            string_elemento[i]!='/':
+                if char<string_elemento.index("/") and string_elemento[char]!="*": string_numerador = string_numerador + string_elemento[char]
+                if char>string_elemento.index("/") and string_elemento[char]!="*": string_denominador = string_denominador + string_elemento[char]
 
-            string_numerador
+            string_matriz = string_matriz + r"\frac{" + string_numerador + "}{" + string_denominador + "}" #adicionando a string elemento na string da matriz
 
-        string_matriz = string_matriz + str(H_total[elemento])
+        else: #caso não houver o símbolo de divisão "/" na string , apenas a string do numerador é criada e adicionada à string da matriz
 
-        if elemento < dim1**2*dim2**2 - 1 and (elemento+1)%4!=0: string_matriz = string_matriz + r" & "
+            for char in range(0,len(string_elemento)):
 
-        if elemento < dim1**2*dim2**2 - 4 and (elemento+1)%4==0: string_matriz = string_matriz + r" \\ "
+                if string_elemento[char]!="*": string_numerador = string_numerador + string_elemento[char]
                 
-    string_latex = r"$\left( \begin{array}{ccc} " + string_matriz + r" \end{array} \right)$"
+            string_matriz = string_matriz + string_numerador #adicionando a string elemento na string da matriz
 
-    return string_matriz
-    
+        if elemento < dim1**2*dim2**2 - 1 and (elemento+1)%(dim1*dim2)!=0: string_matriz = string_matriz + " & "
+        if elemento < dim1**2*dim2**2 - dim1*dim2 and (elemento+1)%(dim1*dim2)==0: string_matriz = string_matriz + r" \\ "
+                
+    string_latex = r"$\left(\begin{array}{cccccccccccccccccccc} " + string_matriz + r" \end{array}\right)$" #comando LaTeX
+
+    return string_latex
+
 def IMPRIMIR_SAIDA():
 
-    """rcParams['text.usetex'] = True
+    rcParams['text.usetex'] = True
 
     plt.text(0, 1, GERADOR_LATEX(), fontsize=14)
     ax = plt.gca()
@@ -272,16 +280,16 @@ def IMPRIMIR_SAIDA():
     ax.spines['bottom'].set_visible(False)
     ax.spines['left'].set_visible(False)
 
-    plt.show()"""
+    plt.show()
 
     print(GERADOR_LATEX())
 
-    """#HAMILTONIANO
+    #HAMILTONIANO
     
     print("\nRepresentação do hamiltoniano de Heisenberg na base acoplada:\n")
     pprint(HAMILTONIANO(spin1,spin2))
 
-    #FUNÇÃO DE PARTIÇÃO
+    """#FUNÇÃO DE PARTIÇÃO
     
     print("\nFunção de partição: \n\nZn =",FUNCAO_DE_PARTICAO(),"\n")
     print("\n")
@@ -336,7 +344,9 @@ def IMPRIMIR_SAIDA():
 
 IMPRIMIR_SAIDA()
 
-"""#Plotando gráfico das quantidades magnéticas e termodinâmicas do sistema
+"""
+
+#Plotando gráfico das quantidades magnéticas e termodinâmicas do sistema
 
 #Função energia interna reduzida dividida por J
 
@@ -492,4 +502,6 @@ plt.show()
 def imprimirsaida():
 
     print("Representação do hamiltoniano de Heisenberg na base acoplada:\n")
-    pprint(hamiltoniano())"""
+    pprint(hamiltoniano())
+
+"""
