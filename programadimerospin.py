@@ -41,11 +41,7 @@ Bz = Symbol('Bz', real=True, constant=True, positive=True)  #Campo magnético na
 bz = Symbol('bz', real=True, constant=False, positive=True)  #bz = g*μB*Bz
 D = Symbol('D', real=True, constant=True, positive=True)
 
-<<<<<<< HEAD
 def PRODUTO_INTERNO(spin_estado1,spin_estado2,m1,m2): #ESSA FUNÇÃO CALCULA O PRODUTO INTERNO ENTRE DOIS ESTADOS NA BASE LOCAL OU ACOPLADA (BRA-KET)
-=======
-def PRODUTOINTERNO(spinestado1,spinestado2,m1,m2): #ESSA FUNÇÃO CALCULA O PRODUTO INTERNO ENTRE DOIS ESTADOS NA BASE LOCAL OU ACOPLADA (BRA-KET)
->>>>>>> e6353bd194c19231b2cec12bab6391b8525a5b7e
     
     if spin_estado1==spin_estado2 and m1==m2: return 1  #se os estados forem iguais, o produto interno é 1
     else: return 0 #se forem diferentes, o produto interno é 0
@@ -104,41 +100,23 @@ def CONSTRUTOR_OPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERA
 
 def MATRIZ_TRANSFORM(spin1,spin2): #ESSA FUNÇÃO CONSTRÓI A MATRIZ MUDANÇA DE BASE (OU MATRIZ DE TRANSFORMAÇÃO)
 
-<<<<<<< HEAD
     min_spin_total = ((spin1 - spin2)*(spin1 - spin2))**(1/2) #Valor minimo do spin total
     max_spin_total = spin1 + spin2 #Valor maximo do spin total
 
     matriz_transf = [] #inicializando a matriz mudança de base (ou de transformaçao)
-=======
-    MinSpinTotal = ((spin1 - spin2)*(spin1 - spin2))**(1/2) #Valor minimo do spin total
-    MaxSpinTotal = spin1 + spin2 #Valor maximo do spin total
-
-    MatrizTransf = [] #inicializando a matriz mudança de base (ou de transformaçao)
->>>>>>> e6353bd194c19231b2cec12bab6391b8525a5b7e
 
     for spin_total in np.arange(max_spin_total, min_spin_total-1,-1):
         for comp_spin_total in np.arange(spin_total, -spin_total-1, -1):
 
-<<<<<<< HEAD
             linha_matrix_transf = [] #Toda vez que uma linha da matriz mudança de base e gerada, a linha seguinte começa a ser gerada
-=======
-            LinhaMatrixTransf = [] #Toda vez que uma linha da matriz mudança de base e gerada, a linha seguinte começa a ser gerada
->>>>>>> e6353bd194c19231b2cec12bab6391b8525a5b7e
             
             for comp_z_spin1 in np.arange(spin1, -spin1-1,-1):
                 for comp_z_spin2 in np.arange(spin2, -spin2-1, -1):
             
-<<<<<<< HEAD
                     coef_clebsch_gordan = CG(j1=spin1, m1=comp_z_spin1, j2=spin2, m2=comp_z_spin2, j3=spin_total, m3=comp_spin_total).doit() #coeficiente de Clebsch-Gordan
                     linha_matrix_transf.append(coef_clebsch_gordan) #adicionando o coeficiente de Clebsch-Gordan como elemento da matriz mudança de base
 
             matriz_transf.append(linha_matrix_transf) #Adicionando linha a matriz mudança de base
-=======
-                    CoefClebschGordan = CG(j1=spin1, m1=CompZspin1, j2=spin2, m2=CompZspin2, j3=SpinTotal, m3=CompSpinTotal).doit() #coeficiente de Clebsch-Gordan
-                    LinhaMatrixTransf.append(CoefClebschGordan) #adicionando o coeficiente de Clebsch-Gordan como elemento da matriz mudança de base
-
-            MatrizTransf.append(LinhaMatrixTransf) #Adicionando linha a matriz mudança de base
->>>>>>> e6353bd194c19231b2cec12bab6391b8525a5b7e
 
     matriz_transf = Matrix(matriz_transf)
     
@@ -169,21 +147,10 @@ def HAMILTONIANO(): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACO
     Sz = CONSTRUTOR_OPERADOR('acoplada', spin1 + spin2, 'componente_z') #componente z do conjunto de spins na base acoplada
 
     #Combinando operadores
-<<<<<<< HEAD
-=======
-
-    ProdCompZ = S1z*S2z #produto das componentes z
->>>>>>> e6353bd194c19231b2cec12bab6391b8525a5b7e
 
     prod_comp_z = S1z*S2z #produto das componentes z
 
-<<<<<<< HEAD
     comb_ops_desenv = Rational(1/2)*(S1p*S2n + S1n*S2p) + prod_comp_z #desenvolvimento do produto S1*S2
-=======
-    #Fazendo a transformaçao operadores para a base acoplada
-
-    CombOpsBa = MATRIZBASEACOPLADA(CombOpsDesenv) #Diagonalizando a matriz ProdOpsDesenv
->>>>>>> e6353bd194c19231b2cec12bab6391b8525a5b7e
 
     #Fazendo a transformaçao operadores para a base acoplada
 
@@ -193,19 +160,11 @@ def HAMILTONIANO(): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACO
 
     #Interações a serem adicionadas (opcionalmente) ao hamiltoniano de troca
     
-<<<<<<< HEAD
     if add_campo == 'sim': termo_campo = bz*Sz
     if add_campo == 'nao': termo_campo = zeros(dim1*dim2,dim1*dim2)
 
     if add_dipolar_axial == 'sim': termo_dipolar = D*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba)
     if add_dipolar_axial == 'nao': termo_dipolar = zeros(dim1*dim2,dim1*dim2)
-=======
-    if AddCampo == 'sim': TermoCampo = bz*Sz
-    if AddCampo == 'nao': TermoCampo = zeros(dim1*dim2,dim1*dim2)
-
-    if AddDipolarAxial == 'sim': TermoDipolar = D*(ProdCompzBa - smp.Rational(1,3)*CombOpsBa)
-    if AddDipolarAxial == 'nao': TermoDipolar = zeros(dim1*dim2,dim1*dim2)
->>>>>>> e6353bd194c19231b2cec12bab6391b8525a5b7e
 
     #Hamiltoniano de Heisenberg na base acoplada:
 
@@ -254,7 +213,9 @@ def LIMITE_PROPRIEDADES(funcao, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE D
 
 #def PLOTGRAFICO(funcao):"""
 
-#def LATEXPNG(String
+def LATEXPNG(string_latex):
+
+    jhjhhj
 
     
 def IMPRIMIR_SAIDA():
@@ -313,13 +274,8 @@ def IMPRIMIR_SAIDA():
     print("c =",c)
     print("\n")
 
-<<<<<<< HEAD
     print("T → 0: u →",LIMITE_PROPRIEDADES(c, 0))
     print("T → ∞: u →",LIMITE_PROPRIEDADES(c, oo))
-=======
-    print("T → 0: u →",LIMITEPROPRIEDADES(c, 0))
-    print("T → ∞: u →",LIMITEPROPRIEDADES(c, oo))
->>>>>>> e6353bd194c19231b2cec12bab6391b8525a5b7e
     print("\n")
 
 IMPRIMIR_SAIDA()
