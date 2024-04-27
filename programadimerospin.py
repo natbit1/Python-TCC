@@ -214,8 +214,6 @@ def LIMITE_PROPRIEDADES(funcao, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE D
 
     return limite
 
-#def PLOTGRAFICO(funcao):
-
 """def LATEX_PARA_PNG(string_latex): #ESSA FUNÇÃO GERA UMA IMAGEM PNG A PARTIR DE UM COMANDO LATEX
 
     fig = plt.figure()
@@ -270,6 +268,8 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
     string_latex = r"$\left(\begin{array}{cccccccccccccccccccc} " + string_matriz + r" \end{array}\right)$" #comando LaTeX
 
     return string_latex
+
+#def CONFIG_PLOT():
 
 def IMPRIMIR_SAIDA():
 
