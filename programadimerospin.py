@@ -200,12 +200,12 @@ def FUNCAO_DENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TER
         s = -β*(k*T**2)*diff(ln(FUNCAO_DE_PARTICAO()),T) + ln(FUNCAO_DE_PARTICAO())
         return s
     
-    if funcao == 'energialivrehelmholtz':
+    if funcao == 'energia_livre_helmholtz':
 
         t = -k*T*ln(FUNCAO_DE_PARTICAO())
         return t
     
-    if funcao == 'calorespecifico':
+    if funcao == 'calor_especifico':
 
         c = (1/(k*T**2))*diff(ln(FUNCAO_DE_PARTICAO()),T,2)
         return c
@@ -240,43 +240,52 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
 
     str_matriz_H = "" #inicializando a string da matriz do hamiltoniano
 
-    for elemento in range(0, dim1**2*dim2**2):
+    str_c = "" #inicializando a string de caracteres "c" para o comando LaTeX
+
+    for elemento in range(0, dim1**2*dim2**2): #esse laço varre toda a matriz do hamiltoniano, sendo que dim1**2*dim2**2 é o número de elementos da matriz
+
+        if elemento<dim1*dim2: str_c = str_c + "c" #o número de caracteres "c" é a dimensão máxima da matriz
         
         str_elemento = str(H_total[elemento]) #formatando cada elemento da matriz do hamiltoniano numa string
+        str_elemento_mod = str_elemento.replace(" ","")  #removendo os espaços vazios
 
-        if str_elemento[0]=='-': str_elemento_mod = str_elemento + "+"  
-        else: str_elemento_mod = "+" + str_elemento + "+"
+        if str_elemento[0]=='-': #Se o primeiro caractere da string for o sinal "-":
 
-        list_index_sinais = [i for i, char in enumerate(str_elemento_mod) if char == '+' or char == '-']
+            str_elemento_mod = str_elemento_mod + "+" #é somado o sinal "+" no final da string
+            sinal_termo = "-" #e o sinal é guardado
+            
+        else: #Caso contrário, se for o sinal "+":
 
-        for i in range(0,len(list_index_sinais)-1):
+            str_elemento_mod = "+" + str_elemento_mod + "+" #é somado o sinal "+" no início e no fim da string
+            sinal_termo = "" #e uma string vazia é guardada na variável sinal_termo 
 
-            termo = str_elemento_mod[list_index_sinais[i]:list_index_sinais[i+1]]
+        list_index_sinais = [i for i, char in enumerate(str_elemento_mod) if char == '+' or char == '-'] #lista dos índices dos sinais "+" e "-" da string modificada
 
-            if i==0:
+        for i in range(0,len(list_index_sinais)-1): #esse laço varre os termos (heisenberg, zeeman e dipolar) em cada elemento
 
-                if termo[i] == "-": sinal_termo = "-"
-                if termo[i] == "+": sinal_termo = ""
+            str_termo = str_elemento_mod[list_index_sinais[i]:list_index_sinais[i+1]]
 
-            else: sinal_termo = termo[0]
+            if i>0: sinal_termo = " " + str_termo[0] + " "
 
-            if "*" in termo: termo = termo[0:termo.index("*")] + termo[termo.index("*")+1:len(termo)]
-                
-            if "/" in termo:
+            if "b" in str_termo: str_termo = str_termo[0:str_termo.index("b")+1] + "_" + str_termo[str_termo.index("b")+1:len(str_termo)] #adicionando 
 
-                str_num_termo = termo[1:termo.index("/")]
-                str_den_termo = termo[termo.index("/")+1:len(termo)]
+            if "*" in str_termo: str_termo = str_termo[0:str_termo.index("*")] + str_termo[str_termo.index("*")+1:len(str_termo)] #removendo o sinal "*" da string 
+
+            if "/" in str_termo:
+
+                str_num_termo = str_termo[1:str_termo.index("/")]
+                str_den_termo = str_termo[str_termo.index("/")+1:len(str_termo)]
 
                 str_latex_termo = r"\frac{" + str_num_termo + "}{" + str_den_termo + "}"
 
-            else: str_latex_termo = termo[1:len(termo)]
+            else: str_latex_termo = str_termo[1:len(str_termo)]
 
             str_matriz_H = str_matriz_H + sinal_termo + str_latex_termo
 
         if elemento < dim1**2*dim2**2 - 1 and (elemento+1)%(dim1*dim2)!=0: str_matriz_H = str_matriz_H + " & "
         if elemento < dim1**2*dim2**2 - dim1*dim2 and (elemento+1)%(dim1*dim2)==0: str_matriz_H = str_matriz_H + r" \\ "
                 
-    latex_matriz_H = r"$\left(\begin{array}{cccccccccccccccccccc} " + str_matriz_H + r" \end{array}\right)$" #comando LaTeX
+    latex_matriz_H = r"$H = \left(\begin{array}{" + str_c + "} " + str_matriz_H + r" \end{array}\right)$" #comando LaTeX
 
     return latex_matriz_H
 
