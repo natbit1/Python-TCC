@@ -208,7 +208,7 @@ def FUNCAO_DENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TER
         c = (1/(k*T**2))*diff(ln(FUNCAO_DE_PARTICAO()),T,2)
         return c
 
-def LIMITE_PROPRIEDADES(funcao, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE PARA
+def LIMITE_PROPRIEDADES(funcao, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
 
     limite = limit(funcao,T,valor_limite)
 
@@ -236,38 +236,38 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
 
     H_total = HAMILTONIANO(spin1,spin2) #Hamiltoniano total
 
-    string_matriz = "" #inicializando a string da matriz do hamiltoniano
+    str_matriz_H = "" #inicializando a string da matriz do hamiltoniano
 
     for elemento in range(0, dim1**2*dim2**2):
 
-        string_numerador = "" #toda vez que um elemento da matriz do hamiltoniano é formatado numa string, a string numerador é inicializada
-        string_denominador = "" #toda vez que um elemento da matriz do hamiltoniano é formatado numa string, a string denominador é inicializada
+        str_num = "" #toda vez que um elemento da matriz do hamiltoniano é formatado numa string, a string numerador é inicializada
+        str_den = "" #toda vez que um elemento da matriz do hamiltoniano é formatado numa string, a string denominador é inicializada
 
-        string_elemento = str(H_total[elemento]) #formatando cada elemento da matriz do hamiltoniano numa string
+        str_elemento = str(H_total[elemento]) #formatando cada elemento da matriz do hamiltoniano numa string
 
-        if "/" in string_elemento: #se o símbolo de divisão "/" existir na string do elemento, é criada uma string para o numerador e outra para o denominador da fração
+        if "/" in str_elemento: #se o símbolo de divisão "/" existir na string do elemento, é criada uma string para o numerador e outra para o denominador da fração
             
-            for char in range(0,len(string_elemento)):
+            for char in range(0,len(str_elemento)):
 
-                if char<string_elemento.index("/") and string_elemento[char]!="*": string_numerador = string_numerador + string_elemento[char]
-                if char>string_elemento.index("/") and string_elemento[char]!="*": string_denominador = string_denominador + string_elemento[char]
+                if char<str_elemento.index("/") and str_elemento[char]!="*": str_num = str_num + str_elemento[char]
+                if char>str_elemento.index("/") and str_elemento[char]!="*": str_den = str_den + str_elemento[char]
 
-            string_matriz = string_matriz + r"\frac{" + string_numerador + "}{" + string_denominador + "}" #adicionando a string elemento na string da matriz
+            str_matriz_H = str_matriz_H + r"\frac{" + str_num + "}{" + str_den + "}" #adicionando a string elemento na string da matriz
 
         else: #caso não houver o símbolo de divisão "/" na string , apenas a string do numerador é criada e adicionada à string da matriz
 
-            for char in range(0,len(string_elemento)):
+            for char in range(0,len(str_elemento)):
 
-                if string_elemento[char]!="*": string_numerador = string_numerador + string_elemento[char]
+                if str_elemento[char]!="*": str_num = str_num + str_elemento[char]
                 
-            string_matriz = string_matriz + string_numerador #adicionando a string elemento na string da matriz
+            str_matriz_H = str_matriz_H + str_num #adicionando a string elemento na string da matriz
 
-        if elemento < dim1**2*dim2**2 - 1 and (elemento+1)%(dim1*dim2)!=0: string_matriz = string_matriz + " & "
-        if elemento < dim1**2*dim2**2 - dim1*dim2 and (elemento+1)%(dim1*dim2)==0: string_matriz = string_matriz + r" \\ "
+        if elemento < dim1**2*dim2**2 - 1 and (elemento+1)%(dim1*dim2)!=0: str_matriz_H = str_matriz_H + " & "
+        if elemento < dim1**2*dim2**2 - dim1*dim2 and (elemento+1)%(dim1*dim2)==0: str_matriz_H = str_matriz_H + r" \\ "
                 
-    string_latex = r"$\left(\begin{array}{cccccccccccccccccccc} " + string_matriz + r" \end{array}\right)$" #comando LaTeX
+    latex_matriz_H = r"$\left(\begin{array}{cccccccccccccccccccc} " + str_matriz_H + r" \end{array}\right)$" #comando LaTeX
 
-    return string_latex
+    return latex_matriz_H
 
 #def CONFIG_PLOT():
 
