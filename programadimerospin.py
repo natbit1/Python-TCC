@@ -239,7 +239,6 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
     H_total = HAMILTONIANO(spin1,spin2) #Hamiltoniano total
 
     str_matriz_H = "" #inicializando a string da matriz do hamiltoniano
-
     str_c = "" #inicializando a string de caracteres "c" para o comando LaTeX
 
     for elemento in range(0, dim1**2*dim2**2): #esse laço varre toda a matriz do hamiltoniano, sendo que dim1**2*dim2**2 é o número de elementos da matriz
@@ -261,6 +260,9 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
 
         list_index_sinais = [i for i, char in enumerate(str_elemento_mod) if char == '+' or char == '-'] #lista dos índices dos sinais "+" e "-" da string modificada
 
+        if len(list_index_sinais)<=2: nome_var_H = "H"
+        else: nome_var_H = "H_t"
+
         for i in range(0,len(list_index_sinais)-1): #esse laço varre os termos (heisenberg, zeeman e dipolar) em cada elemento
 
             str_termo = str_elemento_mod[list_index_sinais[i]:list_index_sinais[i+1]]
@@ -268,9 +270,7 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
             if i>0: sinal_termo = " " + str_termo[0] + " "
 
             if "b" in str_termo: str_termo = str_termo[0:str_termo.index("b")+1] + "_" + str_termo[str_termo.index("b")+1:len(str_termo)] #adicionando 
-
             if "*" in str_termo: str_termo = str_termo[0:str_termo.index("*")] + str_termo[str_termo.index("*")+1:len(str_termo)] #removendo o sinal "*" da string 
-
             if "/" in str_termo:
 
                 str_num_termo = str_termo[1:str_termo.index("/")]
@@ -287,13 +287,7 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
                 
     latex_matriz_H = r"$H = \left(\begin{array}{" + str_c + "} " + str_matriz_H + r" \end{array}\right)$" #comando LaTeX
 
-    latex_func_particao = r"$\begin{equation} \label{eq1} \begin{split} A & = \frac{\pi r^2}{2} \\ & = \frac{1}{2} \pi r^2 \end{split} \end{equation}"
-
-    latex_matriz_H = latex_matriz_H + latex_func_particao
-
     return latex_matriz_H
-
-#def CONFIG_PLOT():
 
 def IMPRIMIR_SAIDA():
 
