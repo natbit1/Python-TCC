@@ -287,6 +287,10 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
                 
     latex_matriz_H = r"$H = \left(\begin{array}{" + str_c + "} " + str_matriz_H + r" \end{array}\right)$" #comando LaTeX
 
+    latex_func_particao = r"$\begin{equation} \label{eq1} \begin{split} A & = \frac{\pi r^2}{2} \\ & = \frac{1}{2} \pi r^2 \end{split} \end{equation}"
+
+    latex_matriz_H = latex_matriz_H + latex_func_particao
+
     return latex_matriz_H
 
 #def CONFIG_PLOT():
