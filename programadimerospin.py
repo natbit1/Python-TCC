@@ -13,6 +13,8 @@ import numpy as np
 import matplotlib.ticker as ticker
 import matplotlib.gridspec as gridspec
 
+#Dados de entrada (input)
+
 spin1 = smp.Rational(input("spin 1: "))
 spin2 = smp.Rational(input("spín 2: "))
 #num = int(input("Entre com um número de dímeros para o sistema: "))
@@ -25,7 +27,7 @@ dim1 = int(2*spin1+1) #dimensão do espaço de estados do spin 1
 dim2 = int(2*spin2+1) #dimensão do espaço de estados do spin 2
 ℏ = 1  #Constante reduzida de Planck
 
-#Criando símbolos
+#Criando símbolos para parâmetros e variáveis
 
 J = Symbol('J', real=True, constant=True,  positive=True)  #Constante de acoplamento magnético
 N = Symbol('N', real=True, constant=True,  positive=True)  #Número de dímeros
@@ -51,14 +53,14 @@ def PRODUTO_INTERNO(spin_estado1,spin_estado2,m1,m2): #ESSA FUNÇÃO CALCULA O P
 
 def PRODUTO_TENSORIAL(entidade, operador): #ESSA FUNÇÃO EXPANDE A MATRIZ DE UM OPERADOR ATRAVÉS DA OPERAÇÃO PRODUTO TENSORIAL
 
-    if entidade == 1: OpExpand = TensorProduct(operador,eye(dim2))
-    if entidade == 2: OpExpand = TensorProduct(eye(dim1),operador)
+    if entidade == 1: op_expand = TensorProduct(operador,eye(dim2))
+    if entidade == 2: op_expand = TensorProduct(eye(dim1),operador)
 
-    return OpExpand
+    return op_expand
 
 def CONSTRUTOR_OPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERADOR DE SPIN NA BASE LOCAL OU ACOPLADA
 
-    Op = Matrix([]) #inicializando o operador Op como uma matriz vazia
+    op = Matrix([]) #inicializando o operador op como uma matriz vazia
 
     m1 = spin #inicializando m1 
     s1 = spin #inicializando s1
@@ -163,10 +165,18 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
 
     #Interações a serem adicionadas (opcionalmente) ao hamiltoniano de troca
     
-    if add_campo == 'sim': termo_campo = bz*Sz
+    if add_campo == 'sim':
+
+        termo_campo = bz*Sz
+        num_termos = num_termos + 1
+        
     if add_campo == 'nao': termo_campo = zeros(dim1*dim2,dim1*dim2)
 
-    if add_dipolar_axial == 'sim': termo_dipolar = D*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba)
+    if add_dipolar_axial == 'sim':
+
+        termo_dipolar = D*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba)
+        num_termos = num_termos + 1
+        
     if add_dipolar_axial == 'nao': termo_dipolar = zeros(dim1*dim2,dim1*dim2)
 
     #Hamiltoniano de Heisenberg na base acoplada:
@@ -239,28 +249,30 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
     str_matriz_H = "" #inicializando a string da matriz do hamiltoniano
 
     for elemento in range(0, dim1**2*dim2**2):
-
-        str_num = "" #toda vez que um elemento da matriz do hamiltoniano é formatado numa string, a string numerador é inicializada
-        str_den = "" #toda vez que um elemento da matriz do hamiltoniano é formatado numa string, a string denominador é inicializada
-
+        
         str_elemento = str(H_total[elemento]) #formatando cada elemento da matriz do hamiltoniano numa string
+        list_index_sinais = [i for i, char in enumerate(str_elemento) if char == '+' or char == '-']
 
-        if "/" in str_elemento: #se o símbolo de divisão "/" existir na string do elemento, é criada uma string para o numerador e outra para o denominador da fração
-            
-            for char in range(0,len(str_elemento)):
+        if str_elemento[0]=='-': sinaltermo = "-"  
+        else:
 
-                if char<str_elemento.index("/") and str_elemento[char]!="*": str_num = str_num + str_elemento[char]
-                if char>str_elemento.index("/") and str_elemento[char]!="*": str_den = str_den + str_elemento[char]
+            sinaltermo = ""
+            str_elemento = "+" + str_elemento
 
-            str_matriz_H = str_matriz_H + r"\frac{" + str_num + "}{" + str_den + "}" #adicionando a string elemento na string da matriz
+        for i in range(0,len(list_sinais)):
 
-        else: #caso não houver o símbolo de divisão "/" na string , apenas a string do numerador é criada e adicionada à string da matriz
-
-            for char in range(0,len(str_elemento)):
-
-                if str_elemento[char]!="*": str_num = str_num + str_elemento[char]
+            termo = str_elemento[list_index_sinais[i]:list_index_sinais[i+1]]
                 
-            str_matriz_H = str_matriz_H + str_num #adicionando a string elemento na string da matriz
+            if "/" in termo:
+
+                str_num_termo = termo[1:termo.index("/")]
+                str_den_termo = termo[termo.index("/")+1,len(termo)]
+
+                str_latex_termo = sinaltermo + r"\frac{" + str_num + "}{" + str_den + "}"
+
+            else: str_latex_termo = termo
+
+            str_matriz_H = str_matriz_H + str_latex_termo
 
         if elemento < dim1**2*dim2**2 - 1 and (elemento+1)%(dim1*dim2)!=0: str_matriz_H = str_matriz_H + " & "
         if elemento < dim1**2*dim2**2 - dim1*dim2 and (elemento+1)%(dim1*dim2)==0: str_matriz_H = str_matriz_H + r" \\ "
@@ -284,14 +296,14 @@ def IMPRIMIR_SAIDA():
     ax.spines['bottom'].set_visible(False)
     ax.spines['left'].set_visible(False)
 
-    plt.show()
-
     print(GERADOR_LATEX())
 
     #HAMILTONIANO
     
     print("\nRepresentação do hamiltoniano de Heisenberg na base acoplada:\n")
     pprint(HAMILTONIANO(spin1,spin2))
+
+    plt.show()
 
     """#FUNÇÃO DE PARTIÇÃO
     
