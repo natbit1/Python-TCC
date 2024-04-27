@@ -241,6 +241,9 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
     str_matriz_H = "" #inicializando a string da matriz do hamiltoniano
     str_c = "" #inicializando a string de caracteres "c" para o comando LaTeX
 
+    if add_campo == "nao" and add_dipolar_axial == "nao": nome_var_H = "H"      
+    else: nome_var_H = "H_{total}"
+
     for elemento in range(0, dim1**2*dim2**2): #esse laço varre toda a matriz do hamiltoniano, sendo que dim1**2*dim2**2 é o número de elementos da matriz
 
         if elemento<dim1*dim2: str_c = str_c + "c" #o número de caracteres "c" é a dimensão máxima da matriz
@@ -259,9 +262,6 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
             sinal_termo = "" #e uma string vazia é guardada na variável sinal_termo 
 
         list_index_sinais = [i for i, char in enumerate(str_elemento_mod) if char == '+' or char == '-'] #lista dos índices dos sinais "+" e "-" da string modificada
-
-        if len(list_index_sinais)<=2: nome_var_H = "H"
-        else: nome_var_H = "H_t"
 
         for i in range(0,len(list_index_sinais)-1): #esse laço varre os termos (heisenberg, zeeman e dipolar) em cada elemento
 
@@ -285,7 +285,7 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
         if elemento < dim1**2*dim2**2 - 1 and (elemento+1)%(dim1*dim2)!=0: str_matriz_H = str_matriz_H + " & "
         if elemento < dim1**2*dim2**2 - dim1*dim2 and (elemento+1)%(dim1*dim2)==0: str_matriz_H = str_matriz_H + r" \\ "
                 
-    latex_matriz_H = r"$H = \left(\begin{array}{" + str_c + "} " + str_matriz_H + r" \end{array}\right)$" #comando LaTeX
+    latex_matriz_H = "$" + nome_var_H + r" = \left(\begin{array}{" + str_c + "} " + str_matriz_H + r" \end{array}\right)$" #comando LaTeX
 
     return latex_matriz_H
 
