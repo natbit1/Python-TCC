@@ -98,10 +98,10 @@ def CONSTRUTOR_OPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERA
             m1 = s1 #e m2 retorna ao maior valor
                 
         matriz_linha = Matrix([linha_nova]) #a linha é convertida numa matriz para entrar na funcao row_insert
-        Op = Op.row_insert(count, matriz_linha) #linha inserida na matriz Op
+        op = op.row_insert(count, matriz_linha) #linha inserida na matriz Op
         count = count+1 #conta o número de linhas da matriz Op
         
-    return Op
+    return op
 
 def MATRIZ_TRANSFORM(spin1,spin2): #ESSA FUNÇÃO CONSTRÓI A MATRIZ MUDANÇA DE BASE (OU MATRIZ DE TRANSFORMAÇÃO)
 
@@ -165,18 +165,10 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
 
     #Interações a serem adicionadas (opcionalmente) ao hamiltoniano de troca
     
-    if add_campo == 'sim':
-
-        termo_campo = bz*Sz
-        num_termos = num_termos + 1
-        
+    if add_campo == 'sim': termo_campo = bz*Sz
     if add_campo == 'nao': termo_campo = zeros(dim1*dim2,dim1*dim2)
 
-    if add_dipolar_axial == 'sim':
-
-        termo_dipolar = D*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba)
-        num_termos = num_termos + 1
-        
+    if add_dipolar_axial == 'sim': termo_dipolar = D*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba)
     if add_dipolar_axial == 'nao': termo_dipolar = zeros(dim1*dim2,dim1*dim2)
 
     #Hamiltoniano de Heisenberg na base acoplada:
@@ -251,28 +243,35 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
     for elemento in range(0, dim1**2*dim2**2):
         
         str_elemento = str(H_total[elemento]) #formatando cada elemento da matriz do hamiltoniano numa string
-        list_index_sinais = [i for i, char in enumerate(str_elemento) if char == '+' or char == '-']
 
-        if str_elemento[0]=='-': sinaltermo = "-"  
-        else:
+        if str_elemento[0]=='-': str_elemento_mod = str_elemento + "+"  
+        else: str_elemento_mod = "+" + str_elemento + "+"
 
-            sinaltermo = ""
-            str_elemento = "+" + str_elemento
+        list_index_sinais = [i for i, char in enumerate(str_elemento_mod) if char == '+' or char == '-']
 
-        for i in range(0,len(list_sinais)):
+        for i in range(0,len(list_index_sinais)-1):
 
-            termo = str_elemento[list_index_sinais[i]:list_index_sinais[i+1]]
+            termo = str_elemento_mod[list_index_sinais[i]:list_index_sinais[i+1]]
+
+            if i==0:
+
+                if termo[i] == "-": sinal_termo = "-"
+                if termo[i] == "+": sinal_termo = ""
+
+            else: sinal_termo = termo[0]
+
+            if "*" in termo: termo = termo[0:termo.index("*")] + termo[termo.index("*")+1:len(termo)]
                 
             if "/" in termo:
 
                 str_num_termo = termo[1:termo.index("/")]
-                str_den_termo = termo[termo.index("/")+1,len(termo)]
+                str_den_termo = termo[termo.index("/")+1:len(termo)]
 
-                str_latex_termo = sinaltermo + r"\frac{" + str_num + "}{" + str_den + "}"
+                str_latex_termo = r"\frac{" + str_num_termo + "}{" + str_den_termo + "}"
 
-            else: str_latex_termo = termo
+            else: str_latex_termo = termo[1:len(termo)]
 
-            str_matriz_H = str_matriz_H + str_latex_termo
+            str_matriz_H = str_matriz_H + sinal_termo + str_latex_termo
 
         if elemento < dim1**2*dim2**2 - 1 and (elemento+1)%(dim1*dim2)!=0: str_matriz_H = str_matriz_H + " & "
         if elemento < dim1**2*dim2**2 - dim1*dim2 and (elemento+1)%(dim1*dim2)==0: str_matriz_H = str_matriz_H + r" \\ "
