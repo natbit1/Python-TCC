@@ -202,7 +202,7 @@ def FUNCAO_DENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TER
     
     if funcao == 'energia_livre_helmholtz':
 
-        f = -(1/FUNCAO_DE_PARTICAO())*ln(FUNCAO_DE_PARTICAO())
+        f = -ln(FUNCAO_DE_PARTICAO())/β
         return f
     
     if funcao == 'calor_especifico':
@@ -328,6 +328,7 @@ def IMPRIMIR_SAIDA():
     print("J > 0 (ferromagnético):\n")
     print("T → 0: u →",LIMITE_PROPRIEDADES(s, oo, "+"))
     print("T → ∞: u →",LIMITE_PROPRIEDADES(s, 0, "+"))
+    print("\n")
     print("J < 0 (antiferromagnético):\n")
     print("T → 0: u →",LIMITE_PROPRIEDADES(s, oo, "-"))
     print("T → ∞: u →",LIMITE_PROPRIEDADES(s, 0, "-"))
@@ -335,17 +336,21 @@ def IMPRIMIR_SAIDA():
 
     #ENERGIA LIVRE DE HELMHOLTZ REDUZIDA
 
-    """f = FUNCAO_DENSIDADE('energia_livre_helmholtz')
+    f = FUNCAO_DENSIDADE('energia_livre_helmholtz')
     
     print("Energia livre de Helmholtz reduzida:\n")
     print("f =",f)
     print("\n")
-
-    print("T → 0: u →",LIMITE_PROPRIEDADES(f, 0))
-    print("T → ∞: u →",LIMITE_PROPRIEDADES(f, oo))
+    print("J > 0 (ferromagnético):\n")
+    print("T → 0: u →",LIMITE_PROPRIEDADES(f, oo, "+"))
+    print("T → ∞: u →",LIMITE_PROPRIEDADES(f, 0, "+"))
+    print("\n")
+    print("J < 0 (antiferromagnético):\n")
+    print("T → 0: u →",LIMITE_PROPRIEDADES(f, oo, "-"))
+    print("T → ∞: u →",LIMITE_PROPRIEDADES(f, 0, "-"))
     print("\n")
 
-    #CALOR ESPECÍFICO
+    """#CALOR ESPECÍFICO
 
     c = FUNCAO_DENSIDADE('calor_especifico')
     
