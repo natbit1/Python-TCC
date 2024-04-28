@@ -326,12 +326,12 @@ def IMPRIMIR_SAIDA():
     print("s =",s)
     print("\n")
     print("J > 0 (ferromagnético):\n")
-    print("T → 0: u →",LIMITE_PROPRIEDADES(s, oo, "+"))
-    print("T → ∞: u →",LIMITE_PROPRIEDADES(s, 0, "+"))
+    print("T → 0: s →",LIMITE_PROPRIEDADES(s, oo, "+"))
+    print("T → ∞: s →",LIMITE_PROPRIEDADES(s, 0, "+"))
     print("\n")
     print("J < 0 (antiferromagnético):\n")
-    print("T → 0: u →",LIMITE_PROPRIEDADES(s, oo, "-"))
-    print("T → ∞: u →",LIMITE_PROPRIEDADES(s, 0, "-"))
+    print("T → 0: s →",LIMITE_PROPRIEDADES(s, oo, "-"))
+    print("T → ∞: s →",LIMITE_PROPRIEDADES(s, 0, "-"))
     print("\n")
 
     #ENERGIA LIVRE DE HELMHOLTZ REDUZIDA
@@ -342,27 +342,31 @@ def IMPRIMIR_SAIDA():
     print("f =",f)
     print("\n")
     print("J > 0 (ferromagnético):\n")
-    print("T → 0: u →",LIMITE_PROPRIEDADES(f, oo, "+"))
-    print("T → ∞: u →",LIMITE_PROPRIEDADES(f, 0, "+"))
+    print("T → 0: f →",LIMITE_PROPRIEDADES(f, oo, "+"))
+    print("T → ∞: f →",LIMITE_PROPRIEDADES(f, 0, "+"))
     print("\n")
     print("J < 0 (antiferromagnético):\n")
-    print("T → 0: u →",LIMITE_PROPRIEDADES(f, oo, "-"))
-    print("T → ∞: u →",LIMITE_PROPRIEDADES(f, 0, "-"))
+    print("T → 0: f →",LIMITE_PROPRIEDADES(f, oo, "-"))
+    print("T → ∞: f →",LIMITE_PROPRIEDADES(f, 0, "-"))
     print("\n")
 
-    """#CALOR ESPECÍFICO
+    #CALOR ESPECÍFICO
 
     c = FUNCAO_DENSIDADE('calor_especifico')
     
     print("Calor específico:\n")
     print("c =",c)
     print("\n")
-
-    print("T → 0: u →",LIMITE_PROPRIEDADES(c, 0))
-    print("T → ∞: u →",LIMITE_PROPRIEDADES(c, oo))
+    print("J > 0 (ferromagnético):\n")
+    print("T → 0: c →",LIMITE_PROPRIEDADES(c, oo, "+"))
+    print("T → ∞: c →",LIMITE_PROPRIEDADES(c, 0, "+"))
+    print("\n")
+    print("J < 0 (antiferromagnético):\n")
+    print("T → 0: c →",LIMITE_PROPRIEDADES(c, oo, "-"))
+    print("T → ∞: c →",LIMITE_PROPRIEDADES(c, 0, "-"))
     print("\n")
 
-    plt.show()"""
+    plt.show()
 
 IMPRIMIR_SAIDA()
 
