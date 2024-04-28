@@ -36,7 +36,7 @@ g = Symbol('g', real=True, constant=True,  positive=True)  #Constante giromagné
 μz = Symbol('μz', real=True, constant=True, positive=True)  #Momento magnético na direção z
 μB = Symbol('μB', real=True, constant=True, positive=True)  #Magneton de Bohr
 μ0 = Symbol('μ0', real=True, constant=True, positive=True)  #Permeabilidade magnética do vácuo
-β = Symbol('β', real=True, constant=False, positive=True)  #Fator beta
+β = Symbol('β', real=True, constant=False, positive=True)  #Fator beta (β = 1/(kT))
 x = Symbol('x', real=True, constant=False, positive=True)  #Variável de substituição
 y = Symbol('y', real=True, constant=True, positive=False)  #Variável de substituição
 T = Symbol('T', real=True, constant=False, positive=True)  #Variável de substituição
@@ -183,7 +183,7 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
 
 def FUNCAO_DE_PARTICAO(): #ESSA FUNÇÃO CALCULA A FUNÇÃO DE PARTIÇÃO DO SISTEMA A PARTIR DO HAMILTONIANO
 
-    Hd_mod = exp((-1/k*T)*HAMILTONIANO(spin1,spin2)) #Calculando a exponencial da matriz (-1/k*T)*HAMILTONIANO()
+    Hd_mod = exp(-β*HAMILTONIANO(spin1,spin2)) #Calculando a exponencial da matriz (-1/k*T)*HAMILTONIANO()
     Z = Hd_mod.trace() #Calculando o traço da matriz exponencial
 
     return Z
@@ -192,7 +192,7 @@ def FUNCAO_DENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TER
     
     if funcao == 'energia_interna_reduzida':
 
-        u = -(k*T**2)*diff(ln(FUNCAO_DE_PARTICAO()),T)
+        u = -diff(ln(FUNCAO_DE_PARTICAO()),β)
         return u
     
     if funcao == 'entropia_reduzida':
@@ -202,37 +202,27 @@ def FUNCAO_DENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TER
     
     if funcao == 'energia_livre_helmholtz':
 
-        t = -k*T*ln(FUNCAO_DE_PARTICAO())
-        return t
+        f = -(1/FUNCAO_DE_PARTICAO())*ln(FUNCAO_DE_PARTICAO())
+        return f
     
     if funcao == 'calor_especifico':
 
-        c = (1/(k*T**2))*diff(ln(FUNCAO_DE_PARTICAO()),T,2)
+        c = (k*β**2)*diff(ln(FUNCAO_DE_PARTICAO()),β,2)
         return c
 
-def LIMITE_PROPRIEDADES(funcao, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
+def LIMITE_PROPRIEDADES(funcao, valor_limite, sinal_const_J): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
 
-    limite = limit(funcao,T,valor_limite)
+    if sinal_const_J == "+":
 
-    return limite
+        lim_const_J_pos = limit(funcao,β,valor_limite)
+        return lim_const_J_pos
 
-"""def LATEX_PARA_PNG(string_latex): #ESSA FUNÇÃO GERA UMA IMAGEM PNG A PARTIR DE UM COMANDO LATEX
+    else:
+        
+        lim_const_J_neg = limit(funcao.subs(J,-J),β,valor_limite).subs(J,-J)
+        return lim_const_J_neg
 
-    fig = plt.figure()
-
-    plt.axis("off")
-    plt.text(0.5,0.5, f"${latex_str}$", size=50, ha="center", va="center")
-
-    pdf_path = "result.pdf"
-    png_path = "result.png"
-
-    plt.savefig(pdf_path, format="pdf",bbox_inches="tight",pad_inches=0.4)
-    plt.close(fig)
-
-    images = convert_from_path(pdf_path)
-    images[0].save(png_path, "PNG")
-
-    return png_path"""
+    limite = limit(funcao,β,valor_limite)
 
 def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
 
@@ -302,30 +292,30 @@ def IMPRIMIR_SAIDA():
     ax.spines['bottom'].set_visible(False)
     ax.spines['left'].set_visible(False)
 
-    print(GERADOR_LATEX())
-
     #HAMILTONIANO
     
     print("\nRepresentação do hamiltoniano de Heisenberg na base acoplada:\n")
     pprint(HAMILTONIANO(spin1,spin2))
 
-    plt.show()
-
-    """#FUNÇÃO DE PARTIÇÃO
+    #FUNÇÃO DE PARTIÇÃO
     
     print("\nFunção de partição: \n\nZn =",FUNCAO_DE_PARTICAO(),"\n")
     print("\n")
 
     #ENERGIA INTERNA REDUZIDA
 
-    u = FUNCAO_DENSIDADE('energia_interna_reduzida')
+    u = simplify(FUNCAO_DENSIDADE('energia_interna_reduzida'))
     
     print("Energia interna reduzida:\n")
     print("u =",u)
     print("\n")
     print("J > 0 (ferromagnético):\n")
-    print("T → 0: u →",LIMITE_PROPRIEDADES(u, 0))
-    print("T → ∞: u →",LIMITE_PROPRIEDADES(u, oo))
+    print("T → 0: u →",LIMITE_PROPRIEDADES(u, oo, "+"))
+    print("T → ∞: u →",LIMITE_PROPRIEDADES(u, 0, "+"))
+    print("\n")
+    print("J < 0 (antiferromagnético):\n")
+    print("T → 0: u →",LIMITE_PROPRIEDADES(u, oo, "-"))
+    print("T → ∞: u →",LIMITE_PROPRIEDADES(u, 0, "-"))
     print("\n")
 
     #ENTROPIA REDUZIDA
@@ -335,14 +325,17 @@ def IMPRIMIR_SAIDA():
     print("Entropia reduzida:\n")
     print("s =",s)
     print("\n")
-    
-    print("T → 0: u →",LIMITE_PROPRIEDADES(s, 0))
-    print("T → ∞: u →",LIMITE_PROPRIEDADES(s, oo))
+    print("J > 0 (ferromagnético):\n")
+    print("T → 0: u →",LIMITE_PROPRIEDADES(s, oo, "+"))
+    print("T → ∞: u →",LIMITE_PROPRIEDADES(s, 0, "+"))
+    print("J < 0 (antiferromagnético):\n")
+    print("T → 0: u →",LIMITE_PROPRIEDADES(s, oo, "-"))
+    print("T → ∞: u →",LIMITE_PROPRIEDADES(s, 0, "-"))
     print("\n")
 
     #ENERGIA LIVRE DE HELMHOLTZ REDUZIDA
 
-    f = FUNCAO_DENSIDADE('energia_livre_helmholtz')
+    """f = FUNCAO_DENSIDADE('energia_livre_helmholtz')
     
     print("Energia livre de Helmholtz reduzida:\n")
     print("f =",f)
@@ -362,12 +355,13 @@ def IMPRIMIR_SAIDA():
 
     print("T → 0: u →",LIMITE_PROPRIEDADES(c, 0))
     print("T → ∞: u →",LIMITE_PROPRIEDADES(c, oo))
-    print("\n")"""
+    print("\n")
+
+    plt.show()"""
 
 IMPRIMIR_SAIDA()
 
 """
-
 #Plotando gráfico das quantidades magnéticas e termodinâmicas do sistema
 
 #Função energia interna reduzida dividida por J
