@@ -197,7 +197,7 @@ def FUNCAO_DENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TER
     
     if funcao == 'entropia_reduzida':
 
-        s = -β*(k*T**2)*diff(ln(FUNCAO_DE_PARTICAO()),T) + ln(FUNCAO_DE_PARTICAO())
+        s = -β*diff(ln(FUNCAO_DE_PARTICAO()),β) + ln(FUNCAO_DE_PARTICAO())
         return s
     
     if funcao == 'energia_livre_helmholtz':
