@@ -25,6 +25,10 @@ add_dipolar_axial = str(input("Adicionar interação dipolar? "))
 
 dim1 = int(2*spin1+1) #dimensão do espaço de estados do spin 1
 dim2 = int(2*spin2+1) #dimensão do espaço de estados do spin 2
+
+min_spin_total = ((spin1 - spin2)*(spin1 - spin2))**(1/2) #Valor minimo do spin total na base acoplada
+max_spin_total = spin1 + spin2 #Valor maximo do spin total na base acoplada
+
 ℏ = 1  #Constante reduzida de Planck
 
 #Criando símbolos para parâmetros e variáveis
@@ -105,9 +109,6 @@ def CONSTRUTOR_OPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERA
 
 def MATRIZ_TRANSFORM(spin1,spin2): #ESSA FUNÇÃO CONSTRÓI A MATRIZ MUDANÇA DE BASE (OU MATRIZ DE TRANSFORMAÇÃO)
 
-    min_spin_total = ((spin1 - spin2)*(spin1 - spin2))**(1/2) #Valor minimo do spin total
-    max_spin_total = spin1 + spin2 #Valor maximo do spin total
-
     matriz_transf = [] #inicializando a matriz mudança de base (ou de transformaçao)
 
     for spin_total in np.arange(max_spin_total, min_spin_total-1,-1):
@@ -181,10 +182,15 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
 
     return H_total
 
+def TRACE_MATRIZ(matriz): #ESSA FUNÇÃO CALCULA O TRAÇO DE UMA MATRIZ
+
+    trace_matriz = matriz.trace()
+
+    return trace_matriz
+
 def FUNCAO_DE_PARTICAO(): #ESSA FUNÇÃO CALCULA A FUNÇÃO DE PARTIÇÃO DO SISTEMA A PARTIR DO HAMILTONIANO
 
-    Hd_mod = exp(-β*HAMILTONIANO(spin1,spin2)) #Calculando a exponencial da matriz (-1/k*T)*HAMILTONIANO()
-    Z = Hd_mod.trace() #Calculando o traço da matriz exponencial
+    Z = TRACE_MATRIZ(exp(-β*HAMILTONIANO(spin1,spin2))) #Calculando o traço da matriz exponencial -β*HAMILTONIANO()
 
     return Z
 
@@ -209,6 +215,25 @@ def FUNCAO_DENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TER
 
         c = (k*β**2)*diff(ln(FUNCAO_DE_PARTICAO()),β,2)
         return c
+    
+    if funcao == 'magnetizacao_reduzida':
+
+        mz = -g*μB*TRACE_MATRIZ(CONSTRUTOR_OPERADOR('acoplada', spin1 + spin2, 'componente_z')*exp(-β*HAMILTONIANO(spin1,spin2)))
+        return mz
+    
+    # if funcao == 'susceptibilidade_magnetica_reduzida':
+
+    #     χ = (1/3)*(g*μB)**2*β*Hd_mod/FUNCAO_DE_PARTICAO()
+
+# def SUSCEPTIBILIDADE():
+
+#     for spin_total in range(min_spin_total, max_spin_total+1):
+
+#         for comp_spin_total in range(-spin_total, spin_total+1):
+
+            
+
+#             χ
 
 def LIMITE_PROPRIEDADES(funcao, valor_limite, sinal_const_J): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
 
@@ -365,6 +390,25 @@ def IMPRIMIR_SAIDA():
     print("T → 0: c →",LIMITE_PROPRIEDADES(c, oo, "-"))
     print("T → ∞: c →",LIMITE_PROPRIEDADES(c, 0, "-"))
     print("\n")
+
+    #MAGNETIZAÇÃO REDUZIDA
+
+    mz = FUNCAO_DENSIDADE('magnetizacao_reduzida')
+
+    print("Magnetização reduzida:\n")
+    print("mz =",mz)
+    print("\n")
+
+    if mz!=0:
+
+        print("J > 0 (ferromagnético):\n")
+        print("T → 0: c →",LIMITE_PROPRIEDADES(mz, oo, "+"))
+        print("T → ∞: c →",LIMITE_PROPRIEDADES(mz, 0, "+"))
+        print("\n")
+        print("J < 0 (antiferromagnético):\n")
+        print("T → 0: c →",LIMITE_PROPRIEDADES(mz, oo, "-"))
+        print("T → ∞: c →",LIMITE_PROPRIEDADES(mz, 0, "-"))
+        print("\n")
 
     plt.show()
 
