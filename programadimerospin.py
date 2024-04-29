@@ -139,6 +139,8 @@ def MATRIZ_BASE_ACOPLADA(matriz_base_local): #ESSA FUNÇÃO TRANSFORMA UM OPERAD
 
 def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
 
+    #Variáveis globais
+
     global Sz
 
     #Calculando a componente z e os operadores escada de ambos os spins
@@ -186,8 +188,10 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
 
 def FUNCAO_DE_PARTICAO(): #ESSA FUNÇÃO CALCULA A FUNÇÃO DE PARTIÇÃO DO SISTEMA A PARTIR DO HAMILTONIANO
 
-    matriz_exp = exp(-β*HAMILTONIANO(spin1,spin2)) #Matriz exponencial 
-    Z = matriz_exp.trace() #Calculando o traço da matriz exponencial -β*HAMILTONIANO()
+    global exp_H #Variável global
+
+    exp_H = exp(-β*HAMILTONIANO(spin1,spin2)) #Matriz exponencial do Hamiltoniano
+    Z = exp_H.trace() #Calculando o traço da matriz exponencial -β*HAMILTONIANO()
 
     return Z
 
@@ -215,13 +219,13 @@ def FUNCAO_DENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TER
     
     if funcao == 'magnetizacao_reduzida':
 
-        prod_Sz_exp = Sz*exp(-β*HAMILTONIANO(spin1,spin2))
+        prod_Sz_exp = Sz*exp_H
         mz = -g*μB*prod_Sz_exp.trace()
         return mz
     
-    # if funcao == 'susceptibilidade_magnetica_reduzida':
+    if funcao == 'susceptibilidade_magnetica_reduzida':
 
-    #     χ = (1/3)*(g*μB)**2*β*Hd_mod/FUNCAO_DE_PARTICAO()
+        χ = (1/3)*(g*μB)**2*β*Hd_mod/FUNCAO_DE_PARTICAO()
 
 # def SUSCEPTIBILIDADE():
 
