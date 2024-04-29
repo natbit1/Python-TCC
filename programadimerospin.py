@@ -107,9 +107,9 @@ def CONSTRUTOR_OPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERA
         
     return op
 
-def MATRIZ_TRANSFORM(spin1,spin2): #ESSA FUNÇÃO CONSTRÓI A MATRIZ MUDANÇA DE BASE (OU MATRIZ DE TRANSFORMAÇÃO)
+def MATRIZ_BASE_ACOPLADA(matriz_base_local): #ESSA FUNÇÃO TRANSFORMA UMA MATRIZ PARA A BASE ACOPLADA
 
-    matriz_transf = [] #inicializando a matriz mudança de base (ou de transformaçao)
+    lista_matriz_transf = [] #inicializando a lista da matriz mudança de base
 
     for spin_total in np.arange(max_spin_total, min_spin_total-1,-1):
         for comp_spin_total in np.arange(spin_total, -spin_total-1, -1):
@@ -122,18 +122,12 @@ def MATRIZ_TRANSFORM(spin1,spin2): #ESSA FUNÇÃO CONSTRÓI A MATRIZ MUDANÇA DE
                     coef_clebsch_gordan = CG(j1=spin1, m1=comp_z_spin1, j2=spin2, m2=comp_z_spin2, j3=spin_total, m3=comp_spin_total).doit() #coeficiente de Clebsch-Gordan
                     linha_matrix_transf.append(coef_clebsch_gordan) #adicionando o coeficiente de Clebsch-Gordan como elemento da matriz mudança de base
 
-            matriz_transf.append(linha_matrix_transf) #Adicionando linha a matriz mudança de base
+            lista_matriz_transf.append(linha_matrix_transf) #Adicionando linha à lista da matriz mudança de base
 
-    matriz_transf = Matrix(matriz_transf)
-    
-    return matriz_transf
+    matriz_transf = Matrix(lista_matriz_transf)  #Matriz mudança de base (ou de transformação)
+    transp_matriz_transf = matriz_transf.transpose() #Transposta da matriz mudança de base (ou de transformação)
 
-def MATRIZ_BASE_ACOPLADA(matriz_base_local): #ESSA FUNÇÃO TRANSFORMA UM OPERADOR DA BASE LOCAL PARA A BASE ACOPLADA
-
-    matriz_transf = MATRIZ_TRANSFORM(spin1,spin2)
-    transp_matriz_transf = MATRIZ_TRANSFORM(spin1,spin2).transpose()
-
-    matriz_base_acoplada = matriz_transf*matriz_base_local*transp_matriz_transf
+    matriz_base_acoplada = matriz_transf*matriz_base_local*transp_matriz_transf #Matriz de entrada na base acoplada
 
     return matriz_base_acoplada
 
@@ -141,36 +135,41 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
 
     #Variáveis globais
 
-    global Sz
+    global Sz_ba
 
     #Calculando a componente z e os operadores escada de ambos os spins
     
-    S1z = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'componente_z')) #componente z do vetor-operador S1 do spin 1
-    S2z = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'componente_z')) #componente z do vetor-operador S2 do spin 2
+    S1z_bl = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'componente_z')) #componente z de S1 na base local
+    S2z_bl = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'componente_z')) #componente z de S2 na base local
 
-    S1p = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'escada+')) #operador de levantamento do spin 1
-    S1n = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'escada-')) #operador de abaixamento do spin 1
+    S1p_bl = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'escada+')) #operador de levantamento do spin 1 na base local
+    S1n_bl = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'escada-')) #operador de abaixamento do spin 1 na base local
 
-    S2p = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'escada+')) #operador de levantamento do spin 2
-    S2n = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'escada-')) #operador de abaixamento do spin 2
+    S2p_bl = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'escada+')) #operador de levantamento do spin 2 na base local
+    S2n_bl = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'escada-')) #operador de abaixamento do spin 2 na base local
 
-    Sz = CONSTRUTOR_OPERADOR('acoplada', spin1 + spin2, 'componente_z') #componente z do conjunto de spins na base acoplada
+    Sz_ba = CONSTRUTOR_OPERADOR('acoplada', spin1 + spin2, 'componente_z') #componente z do spin total
+
+    S1x_bl = Rational(1,2)*(S1p_bl + S1n_bl)
+    S2x_bl = Rational(1,2)*(S2p_bl + S2n_bl)
+
+    S1y_bl = -I*Rational(1,2)*(S1p_bl - S1n_bl)
+    S2y_bl = -I*Rational(1,2)*(S2p_bl - S2n_bl)
 
     #Combinando operadores
 
-    prod_comp_z = S1z*S2z #produto das componentes z
+    prod_comp_z = S1z_bl*S2z_bl #produto das componentes z
 
-    comb_ops_desenv = Rational(1/2)*(S1p*S2n + S1n*S2p) + prod_comp_z #desenvolvimento do produto S1*S2
+    comb_ops_desenv = S1x_bl*S2x_bl + S1y_bl*S2y_bl + prod_comp_z #desenvolvimento do produto S1*S2
 
-    #Fazendo a transformaçao operadores para a base acoplada
+    #Fazendo a transformaçao dos operadores para a base acoplada
 
     comb_ops_ba = MATRIZ_BASE_ACOPLADA(comb_ops_desenv) #Diagonalizando a matriz ProdOpsDesenv
-
     prod_comp_z_ba = MATRIZ_BASE_ACOPLADA(prod_comp_z) #Diagonalizando o produto das componentes z
 
     #Interações a serem adicionadas (opcionalmente) ao hamiltoniano de troca
     
-    if add_campo == 'sim': termo_campo = bz*Sz
+    if add_campo == 'sim': termo_campo = bz*Sz_ba
     if add_campo == 'nao': termo_campo = zeros(dim1*dim2,dim1*dim2)
 
     if add_dipolar_axial == 'sim': termo_dipolar = D*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba)
@@ -199,57 +198,69 @@ def FUNCAO_DENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TER
     
     if funcao == 'energia_interna_reduzida':
 
-        u = -diff(ln(FUNCAO_DE_PARTICAO()),β)
+        u = simplify(-diff(ln(FUNCAO_DE_PARTICAO()),β))
+
         return u
     
     if funcao == 'entropia_reduzida':
 
-        s = -β*diff(ln(FUNCAO_DE_PARTICAO()),β) + ln(FUNCAO_DE_PARTICAO())
+        s = simplify(k*(-β*diff(ln(FUNCAO_DE_PARTICAO()),β) + ln(FUNCAO_DE_PARTICAO())))
+
         return s
     
-    if funcao == 'energia_livre_helmholtz':
+    if funcao == 'energia_livre_helmholtz_reduzida':
 
         f = -ln(FUNCAO_DE_PARTICAO())/β
+
         return f
     
     if funcao == 'calor_especifico':
 
-        c = (k*β**2)*diff(ln(FUNCAO_DE_PARTICAO()),β,2)
+        c = simplify((k*β**2)*diff(ln(FUNCAO_DE_PARTICAO()),β,2))
+
         return c
     
     if funcao == 'magnetizacao_reduzida':
 
-        prod_Sz_exp = Sz*exp_H
+        prod_Sz_exp = Sz_ba*exp_H
         mz = -g*μB*prod_Sz_exp.trace()
+
         return mz
     
     if funcao == 'susceptibilidade_magnetica_reduzida':
 
-        χ = (1/3)*(g*μB)**2*β*Hd_mod/FUNCAO_DE_PARTICAO()
+        Sp_ba = CONSTRUTOR_OPERADOR('acoplada', max_spin_total, 'escada+') #operador de levantamento do spin total na base acoplada
+        Sn_ba = CONSTRUTOR_OPERADOR('acoplada', max_spin_total, 'escada-') #operador de abaixamento do spin total na base acoplada
 
-# def SUSCEPTIBILIDADE():
+        Sx_ba = -I*Rational(1,2)*(Sp_ba + Sn_ba) #componente x do spin total na base acoplada
+        Sy_ba = -I*Rational(1,2)*(Sp_ba - Sn_ba) #componente y do spin total na base acoplada
 
-#     for spin_total in range(min_spin_total, max_spin_total+1):
+        S2_ba = Sx_ba**2 + Sy_ba**2 + Sz_ba**2 #operador S2 na base acoplada
 
-#         for comp_spin_total in range(-spin_total, spin_total+1):
+        comb_S2_exp = (4*S2_ba + eye(dim1*dim2))**(Rational(1,2))*S2_ba*exp_H #expressão combinada de S2_ba e de exp_H
 
-            
+        χ = smp.Rational(1,3)*(g*μB)**2*β*comb_S2_exp.trace()/FUNCAO_DE_PARTICAO()
 
-#             χ
+        return χ
 
-def LIMITE_PROPRIEDADES(funcao, valor_limite, sinal_const_J): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
+def LIMITE_PROPRIEDADES(funcao_entrada, valor_limite, sinal_J): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
 
-    if sinal_const_J == "+":
+    if funcao_entrada[0] == 'entropia_reduzida': funcao = funcao_entrada[1]/k
+    elif funcao_entrada[0] == 'magnetizacao_reduzida': funcao = funcao_entrada[1]/(g*μB)
+    elif funcao_entrada[0] == 'susceptibilidade_magnetica_reduzida': funcao = funcao_entrada[1]/(β*(g*μB)**2)
+    else: funcao = funcao_entrada[1]
 
-        lim_const_J_pos = limit(funcao,β,valor_limite)
-        return lim_const_J_pos
+    if sinal_J == "+":
+
+        lim_J_pos = limit(funcao,β,valor_limite)
+
+        return lim_J_pos
 
     else:
         
-        lim_const_J_neg = limit(funcao.subs(J,-J),β,valor_limite).subs(J,-J)
-        return lim_const_J_neg
+        lim_J_neg = limit(funcao.subs(J,-J),β,valor_limite).subs(J,-J)
 
-    limite = limit(funcao,β,valor_limite)
+        return lim_J_neg
 
 def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
 
@@ -332,18 +343,18 @@ def IMPRIMIR_SAIDA():
 
     #ENERGIA INTERNA REDUZIDA
 
-    u = simplify(FUNCAO_DENSIDADE('energia_interna_reduzida'))
+    u = FUNCAO_DENSIDADE('energia_interna_reduzida')
     
     print("Energia interna reduzida:\n")
     print("u =",u)
     print("\n")
     print("J > 0 (ferromagnético):\n")
-    print("T → 0: u →",LIMITE_PROPRIEDADES(u, oo, "+"))
-    print("T → ∞: u →",LIMITE_PROPRIEDADES(u, 0, "+"))
+    print("T → 0: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], oo, "+"))
+    print("T → ∞: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], 0, "+"))
     print("\n")
     print("J < 0 (antiferromagnético):\n")
-    print("T → 0: u →",LIMITE_PROPRIEDADES(u, oo, "-"))
-    print("T → ∞: u →",LIMITE_PROPRIEDADES(u, 0, "-"))
+    print("T → 0: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], oo, "-"))
+    print("T → ∞: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], 0, "-"))
     print("\n")
 
     #ENTROPIA REDUZIDA
@@ -354,28 +365,28 @@ def IMPRIMIR_SAIDA():
     print("s =",s)
     print("\n")
     print("J > 0 (ferromagnético):\n")
-    print("T → 0: s →",LIMITE_PROPRIEDADES(s, oo, "+"))
-    print("T → ∞: s →",LIMITE_PROPRIEDADES(s, 0, "+"))
+    print("T → 0: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], oo, "+"))
+    print("T → ∞: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], 0, "+"))
     print("\n")
     print("J < 0 (antiferromagnético):\n")
-    print("T → 0: s →",LIMITE_PROPRIEDADES(s, oo, "-"))
-    print("T → ∞: s →",LIMITE_PROPRIEDADES(s, 0, "-"))
+    print("T → 0: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], oo, "-"))
+    print("T → ∞: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], 0, "-"))
     print("\n")
 
     #ENERGIA LIVRE DE HELMHOLTZ REDUZIDA
 
-    f = FUNCAO_DENSIDADE('energia_livre_helmholtz')
+    f = FUNCAO_DENSIDADE('energia_livre_helmholtz_reduzida')
     
     print("Energia livre de Helmholtz reduzida:\n")
     print("f =",f)
     print("\n")
     print("J > 0 (ferromagnético):\n")
-    print("T → 0: f →",LIMITE_PROPRIEDADES(f, oo, "+"))
-    print("T → ∞: f →",LIMITE_PROPRIEDADES(f, 0, "+"))
+    print("T → 0: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], oo, "+"))
+    print("T → ∞: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], 0, "+"))
     print("\n")
     print("J < 0 (antiferromagnético):\n")
-    print("T → 0: f →",LIMITE_PROPRIEDADES(f, oo, "-"))
-    print("T → ∞: f →",LIMITE_PROPRIEDADES(f, 0, "-"))
+    print("T → 0: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], oo, "-"))
+    print("T → ∞: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], 0, "-"))
     print("\n")
 
     #CALOR ESPECÍFICO
@@ -386,12 +397,12 @@ def IMPRIMIR_SAIDA():
     print("c =",c)
     print("\n")
     print("J > 0 (ferromagnético):\n")
-    print("T → 0: c →",LIMITE_PROPRIEDADES(c, oo, "+"))
-    print("T → ∞: c →",LIMITE_PROPRIEDADES(c, 0, "+"))
+    print("T → 0: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], oo, "+"))
+    print("T → ∞: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], 0, "+"))
     print("\n")
     print("J < 0 (antiferromagnético):\n")
-    print("T → 0: c →",LIMITE_PROPRIEDADES(c, oo, "-"))
-    print("T → ∞: c →",LIMITE_PROPRIEDADES(c, 0, "-"))
+    print("T → 0: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], oo, "-"))
+    print("T → ∞: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], 0, "-"))
     print("\n")
 
     #MAGNETIZAÇÃO REDUZIDA
@@ -405,13 +416,29 @@ def IMPRIMIR_SAIDA():
     if mz!=0:
 
         print("J > 0 (ferromagnético):\n")
-        print("T → 0: c →",LIMITE_PROPRIEDADES(mz, oo, "+"))
-        print("T → ∞: c →",LIMITE_PROPRIEDADES(mz, 0, "+"))
+        print("T → 0: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], oo, "+"))
+        print("T → ∞: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], 0, "+"))
         print("\n")
         print("J < 0 (antiferromagnético):\n")
-        print("T → 0: c →",LIMITE_PROPRIEDADES(mz, oo, "-"))
-        print("T → ∞: c →",LIMITE_PROPRIEDADES(mz, 0, "-"))
+        print("T → 0: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], oo, "-"))
+        print("T → ∞: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], 0, "-"))
         print("\n")
+
+    #SUSCEPTIBILIDADE MAGNÉTICA REDUZIDA
+
+    χ = FUNCAO_DENSIDADE('susceptibilidade_magnetica_reduzida')
+
+    print("Susceptibilidade magnética reduzida:\n")
+    print("χ =",χ)
+    print("\n")
+    print("J > 0 (ferromagnético):\n")
+    print("T → 0: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], oo, "+"))
+    print("T → ∞: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], 0, "+"))
+    print("\n")
+    print("J < 0 (antiferromagnético):\n")
+    print("T → 0: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], oo, "-"))
+    print("T → ∞: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], 0, "-"))
+    print("\n")
 
     plt.show()
 
