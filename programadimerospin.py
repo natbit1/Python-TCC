@@ -139,6 +139,8 @@ def MATRIZ_BASE_ACOPLADA(matriz_base_local): #ESSA FUNÇÃO TRANSFORMA UM OPERAD
 
 def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
 
+    global Sz
+
     #Calculando a componente z e os operadores escada de ambos os spins
     
     S1z = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'componente_z')) #componente z do vetor-operador S1 do spin 1
@@ -182,15 +184,10 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
 
     return H_total
 
-def TRACE_MATRIZ(matriz): #ESSA FUNÇÃO CALCULA O TRAÇO DE UMA MATRIZ
-
-    trace_matriz = matriz.trace()
-
-    return trace_matriz
-
 def FUNCAO_DE_PARTICAO(): #ESSA FUNÇÃO CALCULA A FUNÇÃO DE PARTIÇÃO DO SISTEMA A PARTIR DO HAMILTONIANO
 
-    Z = TRACE_MATRIZ(exp(-β*HAMILTONIANO(spin1,spin2))) #Calculando o traço da matriz exponencial -β*HAMILTONIANO()
+    matriz_exp = exp(-β*HAMILTONIANO(spin1,spin2)) #Matriz exponencial 
+    Z = matriz_exp.trace() #Calculando o traço da matriz exponencial -β*HAMILTONIANO()
 
     return Z
 
@@ -218,7 +215,8 @@ def FUNCAO_DENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TER
     
     if funcao == 'magnetizacao_reduzida':
 
-        mz = -g*μB*TRACE_MATRIZ(CONSTRUTOR_OPERADOR('acoplada', spin1 + spin2, 'componente_z')*exp(-β*HAMILTONIANO(spin1,spin2)))
+        prod_Sz_exp = Sz*exp(-β*HAMILTONIANO(spin1,spin2))
+        mz = -g*μB*prod_Sz_exp.trace()
         return mz
     
     # if funcao == 'susceptibilidade_magnetica_reduzida':
@@ -324,7 +322,8 @@ def IMPRIMIR_SAIDA():
 
     #FUNÇÃO DE PARTIÇÃO
     
-    print("\nFunção de partição: \n\nZn =",FUNCAO_DE_PARTICAO(),"\n")
+    print("\nFunção de partição:\n")
+    print("Zn =",FUNCAO_DE_PARTICAO())
     print("\n")
 
     #ENERGIA INTERNA REDUZIDA
