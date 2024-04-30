@@ -145,9 +145,9 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
     #Variáveis globais
 
     global Sz_ba
-    global matriz_diags
-
-    list_diag = [] #inicializando a lista diags_matrizes
+    global H_hei
+    global H_zmn
+    global H_dip
 
     #Calculando as componentes e os operadores escada relativos a ambos os spins
     
@@ -184,30 +184,8 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
     H_zmn = bz*Sz_ba #Hamiltoniano de Zeemann
     H_dip = D*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
 
-    #Fazendo todas combinações possíveis das interações
-
-    H_hei_zmn = H_hei + H_zmn #Hamiltoniano de Heisenberg + Zeeman
-    H_hei_dip = H_hei + H_dip #Hamiltoniano de Heisenberg + Dipolar
-    H_hei_zmn_dip = H_hei + H_zmn + H_dip #Hamiltoniano de Heisenberg + Zeeman + Dipolar
-
-    #Extraindo e armazenando a diagonal principal das matrizes das interações
-
-    diag_H_hei = list(H_hei.diagonal()) #Diagonal principal hamiltoniano de Heisenberg
-    diag_H_hei_zmn = list(H_hei_zmn.diagonal()) #Diagonal principal hamiltoniano de Heisenberg + Zeeman
-    diag_H_hei_dip = list(H_hei_dip.diagonal()) #Diagonal principal hamiltoniano de Heisenberg + Dipolar
-    diag_H_hei_zmn_dip = list(H_hei_zmn_dip.diagonal()) #Diagonal principal hamiltoniano de Heisenberg + Zeeman + Dipolar
-
-    list_diag.append(diag_H_hei)
-
-    if int_abs_zmn != 0: list_diag.append(diag_H_hei_zmn)
-    else: H_zmn = H_zmn.subs(bz,0) 
-
-    if int_abs_dip != 0: list_diag.append(diag_H_hei_dip)
-    else: H_dip = H_dip.subs(D,0)
-
-    if int_abs_zmn != 0 and int_abs_dip != 0: list_diag.append(diag_H_hei_zmn_dip)
-
-    matriz_diags = Matrix(list_diag)
+    if int_abs_zmn == 0: H_zmn = H_zmn.subs(bz,0) 
+    if int_abs_dip == 0: H_dip = H_dip.subs(D,0)
 
     #Hamiltoniano total:
 
@@ -478,14 +456,36 @@ IMPRIMIR_SAIDA()
 
 def DIAGRAMAS():
 
-    cont_elements = []
+    list_diag = [] #inicializando a lista de armazenamento das diagonais das matrizes
+    cont_elements = [] #inicializando a lista de contagem dos elementos da diagonal
 
-    if sinal_J == "+": matriz_diags_num = matriz_diags.subs(bz,int_abs_zmn*J).subs(D,int_abs_dip*J)/J
+    #Fazendo todas combinações possíveis das interações
+
+    H_hei_zmn = H_hei + H_zmn #Hamiltoniano de Heisenberg + Zeeman
+    H_hei_dip = H_hei + H_dip #Hamiltoniano de Heisenberg + Dipolar
+    H_hei_zmn_dip = H_hei + H_zmn + H_dip #Hamiltoniano de Heisenberg + Zeeman + Dipolar
+
+    #Extraindo e armazenando a diagonal principal das matrizes das interações
+
+    diag_H_hei = list(H_hei.diagonal()) #Diagonal principal hamiltoniano de Heisenberg
+    diag_H_hei_zmn = list(H_hei_zmn.diagonal()) #Diagonal principal hamiltoniano de Heisenberg + Zeeman
+    diag_H_hei_dip = list(H_hei_dip.diagonal()) #Diagonal principal hamiltoniano de Heisenberg + Dipolar
+    diag_H_hei_zmn_dip = list(H_hei_zmn_dip.diagonal()) #Diagonal principal hamiltoniano de Heisenberg + Zeeman + Dipolar
+
+    list_diag.append(diag_H_hei)
+
+    if int_abs_zmn != 0: list_diag.append(diag_H_hei_zmn)
+    if int_abs_dip != 0: list_diag.append(diag_H_hei_dip)
+    if int_abs_zmn != 0 and int_abs_dip != 0: list_diag.append(diag_H_hei_zmn_dip)
+
+    #Fazendo a contagem dos elementos das diagonais 
+
+    if sinal_J == "+": matriz_diags_num = Matrix(list_diag).subs(bz,int_abs_zmn*J).subs(D,int_abs_dip*J)/J
     else: matriz_diags_num = matriz_diags.subs(bz,-int_abs_zmn*J).subs(D,-int_abs_dip*J)/(-J)
 
     list_diags_num = matriz_diags_num.tolist()
 
-    for i in range(0, len(list_diags_num)): cont_elements.append(list(Counter(list_diags_num[0]).items()))
+    for i in range(0, len(list_diags_num)): cont_elements.append(list(Counter(list_diags_num[i]).items()))
     
 
     #diags_matrizes = diags_matrizes.subs(bz,J).subs(D,int_abs_dip*J)/J
