@@ -178,7 +178,7 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
     prod_comp_z_ba = MATRIZ_BASE_ACOPLADA(prod_comp_z) #Diagonalizando o produto das componentes z
     comb_ops_ba = MATRIZ_BASE_ACOPLADA(comb_ops_desenv) #Diagonalizando a matriz ProdOpsDesenv
 
-    #Termos da interação
+    #Termos do hamiltoniano total
 
     H_hei = -J*comb_ops_ba #Hamiltoniano de Heisenberg
     H_zmn = bz*Sz_ba #Hamiltoniano de Zeemann
@@ -270,7 +270,7 @@ def LIMITE_PROPRIEDADES(funcao_entrada, valor_limite, sinal_J): #ESSA FUNÇÃO C
 
         return lim_J_neg
 
-def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
+# def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
 
     H_total = HAMILTONIANO(spin1,spin2) #Hamiltoniano total
 
@@ -327,29 +327,27 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
 
 def IMPRIMIR_SAIDA():
 
-    #matriz_diags = matriz_diags/J
+    # rcParams['text.usetex'] = True
 
-    rcParams['text.usetex'] = True
+    # plt.text(0, 1, GERADOR_LATEX(), fontsize=14)
+    # ax = plt.gca()
+    # ax.axes.get_xaxis().set_visible(False)
+    # ax.axes.get_yaxis().set_visible(False)
+    # ax.spines['top'].set_visible(False)
+    # ax.spines['right'].set_visible(False)
+    # ax.spines['bottom'].set_visible(False)
+    # ax.spines['left'].set_visible(False)
 
-    plt.text(0, 1, GERADOR_LATEX(), fontsize=14)
-    ax = plt.gca()
-    ax.axes.get_xaxis().set_visible(False)
-    ax.axes.get_yaxis().set_visible(False)
-    ax.spines['top'].set_visible(False)
-    ax.spines['right'].set_visible(False)
-    ax.spines['bottom'].set_visible(False)
-    ax.spines['left'].set_visible(False)
-
-    HAMILTONIANO
+    # HAMILTONIANO
     
-    print("\nRepresentação do hamiltoniano de Heisenberg na base acoplada:\n")
-    pprint(HAMILTONIANO(spin1,spin2))
+    # print("\nRepresentação do hamiltoniano de Heisenberg na base acoplada:\n")
+    # pprint(HAMILTONIANO(spin1,spin2))
 
     # #FUNÇÃO DE PARTIÇÃO
     
-    # print("\nFunção de partição:\n")
-    # print("Zn =",FUNCAO_DE_PARTICAO())
-    # print("\n")
+    print("\nFunção de partição:\n")
+    print("Zn =",FUNCAO_DE_PARTICAO())
+    print("\n")
 
     # #ENERGIA INTERNA REDUZIDA
 
@@ -450,14 +448,16 @@ def IMPRIMIR_SAIDA():
     # print("T → ∞: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], 0, "-"))
     # print("\n")
 
-    #plt.show()
+    # plt.show()
 
 IMPRIMIR_SAIDA()
 
-def DIAGRAMAS():
+def DIAGRAMAS_ENERGIA():
 
     list_diag = [] #inicializando a lista de armazenamento das diagonais das matrizes
     cont_elements = [] #inicializando a lista de contagem dos elementos da diagonal
+    x_linhas_hei = []
+    y_linhas_hei = []
 
     #Fazendo todas combinações possíveis das interações
 
@@ -465,7 +465,7 @@ def DIAGRAMAS():
     H_hei_dip = H_hei + H_dip #Hamiltoniano de Heisenberg + Dipolar
     H_hei_zmn_dip = H_hei + H_zmn + H_dip #Hamiltoniano de Heisenberg + Zeeman + Dipolar
 
-    #Extraindo e armazenando a diagonal principal das matrizes das interações
+    #Extraindo e armazenando a diagonal principal das matrizes das interações presentes
 
     diag_H_hei = list(H_hei.diagonal()) #Diagonal principal hamiltoniano de Heisenberg
     diag_H_hei_zmn = list(H_hei_zmn.diagonal()) #Diagonal principal hamiltoniano de Heisenberg + Zeeman
@@ -486,29 +486,104 @@ def DIAGRAMAS():
     list_diags_num = matriz_diags_num.tolist()
 
     for i in range(0, len(list_diags_num)): cont_elements.append(list(Counter(list_diags_num[i]).items()))
-    
-
-    #diags_matrizes = diags_matrizes.subs(bz,J).subs(D,int_abs_dip*J)/J
-
-    # ax = plt.gca()
-    # ax.axes.get_xaxis().set_visible(False)
-    # ax.axes.get_yaxis().set_visible(False)
-    # ax.spines['top'].set_visible(False)
-    # ax.spines['right'].set_visible(False)
-    # ax.spines['bottom'].set_visible(False)
-    # ax.spines['left'].set_visible(False)
-    # x1_linha_trac1, y1_linha_trac1 = [3, 5], [1, 1]
-    # x2, y2 = [1, 10], [3, 2]
-    # plt.xlim(0,10)
-    # plt.ylim(0,10)
-    # plt.plot(x1, y1, x2, y2, marker = None, linestyle='--')
-    # plt.show()
-
-    #H_total_abs = HAMILTONIANO(spin1,spin2).subs(J, 1)
 
     print(cont_elements)
 
-DIAGRAMAS()
+    ax = plt.gca()
+    ax.axes.get_xaxis().set_visible(False)
+    ax.axes.get_yaxis().set_visible(False)
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+    ax.spines['bottom'].set_visible(False)
+    ax.spines['left'].set_visible(False)
+
+    plt.xlim(0,10)
+    plt.ylim(-10,10)
+
+    #Caso houver APENAS a interação de troca, APENAS os níveis de energia dela são plotados
+
+    if int_abs_zmn == 0 and int_abs_dip == 0:
+
+        for i in range(0, len(cont_elements[0])): 
+        
+            x_linhas_hei.append([3, 7])
+            y_linhas_hei.append([cont_elements[0][i][0], cont_elements[0][i][0]])
+
+            plt.plot(x_linhas_hei[i], y_linhas_hei[i], marker = None, linestyle='--')
+
+    #Caso houver interação de troca com Zeeman OU dipolar, os níveis de energia de AMBAS interações são plotados
+
+    elif (int_abs_zmn != 0 and int_abs_dip == 0) or (int_abs_zmn == 0 and int_abs_dip != 0):
+
+        #Níveis de energia da interação de troca
+
+        for i in range(0, len(cont_elements[0])): 
+            
+            x_linhas_hei.append([0, 3])
+            y_linhas_hei.append([cont_elements[0][i][0], cont_elements[0][i][0]])
+
+            plt.plot(x_linhas_hei[i], y_linhas_hei[i], marker = None, linestyle='--')
+
+        #Níveis de energia da interação Zeeman
+
+        if int_abs_zmn != 0:
+
+            for i in range(0, len(cont_elements[1])):
+
+                x_linhas_hei.append([7, 10])
+                y_linhas_hei.append([cont_elements[1][i][0], cont_elements[1][i][0]])
+
+                plt.plot(x_linhas_hei[i], y_linhas_hei[i], marker = None, linestyle='--')
+
+        #Níveis de energia da interação dipolar
+
+        if int_abs_dip != 0:
+
+            for i in range(0, len(cont_elements[1])):
+
+                x_linhas_hei.append([7, 10])
+                y_linhas_hei.append([cont_elements[1][i][0], cont_elements[1][i][0]])
+
+                plt.plot(x_linhas_hei[i], y_linhas_hei[i], marker = None, linestyle='--')
+
+    #Caso houver troca junto zeeman e dipolar, os níveis de energia das TRÊS interações são plotados
+
+    else: 
+
+        #Níveis de energia da interação de troca
+
+        for i in range(0, len(cont_elements[0])): 
+            
+            x_linhas_hei.append([0, 3])
+            y_linhas_hei.append([cont_elements[0][i][0], cont_elements[0][i][0]])
+
+            plt.plot(x_linhas_hei[i], y_linhas_hei[i], marker = None, linestyle='--')
+        
+        #Níveis de energia da interação Zeeman
+
+        for i in range(0, len(cont_elements[1])): 
+            
+            x_linhas_hei.append([0, 3])
+            y_linhas_hei.append([cont_elements[1][i][0], cont_elements[1][i][0]])
+
+            plt.plot(x_linhas_hei[i], y_linhas_hei[i], marker = None, linestyle='--')
+
+        #Níveis de energia da interação dipolar
+
+        for i in range(0, len(cont_elements[3])): 
+            
+            x_linhas_hei.append([0, 3])
+            y_linhas_hei.append([cont_elements[3][i][0], cont_elements[3][i][0]])
+
+            plt.plot(x_linhas_hei[i], y_linhas_hei[i], marker = None, linestyle='--')
+
+
+    #x1, y1 = [3, 5], [1, 1]
+    #x2, y2 = [1, 10], [3, 2]
+
+    plt.show()
+
+DIAGRAMAS_ENERGIA()
 
 
 """#Plotando gráfico das quantidades magnéticas e termodinâmicas do sistema
