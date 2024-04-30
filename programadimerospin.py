@@ -46,7 +46,9 @@ y = Symbol('y', real=True, constant=True, positive=False)  #Variável de substit
 T = Symbol('T', real=True, constant=False, positive=True)  #Variável de substituição
 Bz = Symbol('Bz', real=True, constant=True, positive=True)  #Campo magnético na direção z
 bz = Symbol('bz', real=True, constant=False, positive=True)  #bz = g*μB*Bz
-D = Symbol('D', real=True, constant=True, positive=True)
+D = Symbol('D', real=True, constant=True, positive=True) #Constante da interação dipolar
+vp = Symbol('D', real=True, constant=True, positive=True) #Constante auxiliar positiva para cálculo de limite
+vnp = Symbol('D', real=True, constant=True, positive=False) #Constante auxiliar não positiva para cálculo de limite
 
 #Escopo do programa
 
