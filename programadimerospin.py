@@ -485,7 +485,7 @@ def DIAGRAMAS():
 
     list_diags_num = matriz_diags_num.tolist()
 
-    for i in range(0, 4): cont_elements.append(list(Counter(list_diags_num[0]).items()))
+    for i in range(0, len(list_diags_num)): cont_elements.append(list(Counter(list_diags_num[0]).items()))
     
 
     #diags_matrizes = diags_matrizes.subs(bz,J).subs(D,int_abs_dip*J)/J
