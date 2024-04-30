@@ -12,11 +12,14 @@ import sympy as smp
 import numpy as np
 import matplotlib.ticker as ticker
 import matplotlib.gridspec as gridspec
+from collections import Counter
 
 #Dados de entrada (input)
 
 spin1 = smp.Rational(input("spin 1: "))
 spin2 = smp.Rational(input("spín 2: "))
+
+sinal_J = str(input("sinal de J: "))
 
 int_abs_zmn = smp.Rational(input("Intensidade Zeeman: "))
 int_abs_dip = smp.Rational(input("Intensidade Dipolar: "))
@@ -144,7 +147,7 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
     global Sz_ba
     global matriz_diags
 
-    diags_matrizes = [] #inicializando a lista diags_matrizes
+    list_diag = [] #inicializando a lista diags_matrizes
 
     #Calculando as componentes e os operadores escada relativos a ambos os spins
     
@@ -172,31 +175,43 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
 
     #Fazendo a transformaçao dos operadores para a base acoplada
 
-    comb_ops_ba = MATRIZ_BASE_ACOPLADA(comb_ops_desenv) #Diagonalizando a matriz ProdOpsDesenv
     prod_comp_z_ba = MATRIZ_BASE_ACOPLADA(prod_comp_z) #Diagonalizando o produto das componentes z
+    comb_ops_ba = MATRIZ_BASE_ACOPLADA(comb_ops_desenv) #Diagonalizando a matriz ProdOpsDesenv
 
     #Termos da interação
 
-    Hh_ba = -J*comb_ops_ba #Hamiltoniano de Heisenberg
-    H_zeeman = bz*Sz_ba #Hamiltoniano Zeemann
+    H_hei = -J*comb_ops_ba #Hamiltoniano de Heisenberg
+    H_zmn = bz*Sz_ba #Hamiltoniano de Zeemann
     H_dip = D*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
 
-    if int_abs_zmn == 0: H_zeeman = H_zeeman.subs(bz,0) 
-    if int_abs_dip == 0: H_dip = H_dip.subs(D,0)
+    #Fazendo todas combinações possíveis das interações
 
-    #Extraindo a diagonal principal das matrizes das interações de Heinsenberg, Zeeman e dipolar
+    H_hei_zmn = H_hei + H_zmn #Hamiltoniano de Heisenberg + Zeeman
+    H_hei_dip = H_hei + H_dip #Hamiltoniano de Heisenberg + Dipolar
+    H_hei_zmn_dip = H_hei + H_zmn + H_dip #Hamiltoniano de Heisenberg + Zeeman + Dipolar
 
-    diag_Hh_ba = list(Hh_ba.diagonal()) #Diagonal principal do hamiltoniano de Heisenberg
-    diag_zeeman = list(H_zeeman.diagonal()) #Diagonal principal do hamiltoniano de Zeeman
-    diag_dip = list(H_dip.diagonal()) #Diagonal principal do hamiltoniano dipolar axial
+    #Extraindo e armazenando a diagonal principal das matrizes das interações
 
-    #Armazenando a diagonal principal do hamiltoniano das interações
+    diag_H_hei = list(H_hei.diagonal()) #Diagonal principal hamiltoniano de Heisenberg
+    diag_H_hei_zmn = list(H_hei_zmn.diagonal()) #Diagonal principal hamiltoniano de Heisenberg + Zeeman
+    diag_H_hei_dip = list(H_hei_dip.diagonal()) #Diagonal principal hamiltoniano de Heisenberg + Dipolar
+    diag_H_hei_zmn_dip = list(H_hei_zmn_dip.diagonal()) #Diagonal principal hamiltoniano de Heisenberg + Zeeman + Dipolar
 
-    matriz_diags = Matrix([diag_Hh_ba, diag_zeeman, diag_dip])
+    list_diag.append(diag_H_hei)
+
+    if int_abs_zmn != 0: list_diag.append(diag_H_hei_zmn)
+    else: H_zmn = H_zmn.subs(bz,0) 
+
+    if int_abs_dip != 0: list_diag.append(diag_H_hei_dip)
+    else: H_dip = H_dip.subs(D,0)
+
+    if int_abs_zmn != 0 and int_abs_dip != 0: list_diag.append(diag_H_hei_zmn_dip)
+
+    matriz_diags = Matrix(list_diag)
 
     #Hamiltoniano total:
 
-    H_total = Hh_ba + H_zeeman + H_dip
+    H_total = H_hei + H_zmn + H_dip
 
     return H_total
 
@@ -463,6 +478,16 @@ IMPRIMIR_SAIDA()
 
 def DIAGRAMAS():
 
+    cont_elements = []
+
+    if sinal_J == "+": matriz_diags_num = matriz_diags.subs(bz,int_abs_zmn*J).subs(D,int_abs_dip*J)/J
+    else: matriz_diags_num = matriz_diags.subs(bz,-int_abs_zmn*J).subs(D,-int_abs_dip*J)/(-J)
+
+    list_diags_num = matriz_diags_num.tolist()
+
+    for i in range(0, 4): cont_elements.append(list(Counter(list_diags_num[0]).items()))
+    
+
     #diags_matrizes = diags_matrizes.subs(bz,J).subs(D,int_abs_dip*J)/J
 
     # ax = plt.gca()
@@ -481,7 +506,7 @@ def DIAGRAMAS():
 
     #H_total_abs = HAMILTONIANO(spin1,spin2).subs(J, 1)
 
-    pprint(list(matriz_diags.subs(bz,int_abs_zmn*J).subs(D,int_abs_dip*J)/J))
+    print(cont_elements)
 
 DIAGRAMAS()
 
