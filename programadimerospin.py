@@ -17,9 +17,12 @@ import matplotlib.gridspec as gridspec
 
 spin1 = smp.Rational(input("spin 1: "))
 spin2 = smp.Rational(input("spín 2: "))
-#num = int(input("Entre com um número de dímeros para o sistema: "))
-add_campo = str(input("Adicionar campo magnético? "))
-add_dipolar_axial = str(input("Adicionar interação dipolar? "))
+
+int_abs_zmn = smp.Rational(input("Intensidade Zeeman: "))
+int_abs_dip = smp.Rational(input("Intensidade Dipolar: "))
+
+#add_zeeman = str(input("Adicionar campo magnético? "))
+#add_dipolar = str(input("Adicionar interação dipolar? "))
 
 #Definindo parâmetros
 
@@ -49,6 +52,7 @@ bz = Symbol('bz', real=True, constant=False, positive=True)  #bz = g*μB*Bz
 D = Symbol('D', real=True, constant=True, positive=True) #Constante da interação dipolar
 vp = Symbol('D', real=True, constant=True, positive=True) #Constante auxiliar positiva para cálculo de limite
 vnp = Symbol('D', real=True, constant=True, positive=False) #Constante auxiliar não positiva para cálculo de limite
+α = Symbol('D', real=True, constant=True, positive=True) #Constante auxiliar não positiva para cálculo de limite
 
 #Escopo do programa
 
@@ -138,8 +142,11 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
     #Variáveis globais
 
     global Sz_ba
+    global matriz_diags
 
-    #Calculando a componente z e os operadores escada de ambos os spins
+    diags_matrizes = [] #inicializando a lista diags_matrizes
+
+    #Calculando as componentes e os operadores escada relativos a ambos os spins
     
     S1z_bl = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'componente_z')) #componente z de S1 na base local
     S2z_bl = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'componente_z')) #componente z de S2 na base local
@@ -152,38 +159,44 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
 
     Sz_ba = CONSTRUTOR_OPERADOR('acoplada', spin1 + spin2, 'componente_z') #componente z do spin total
 
-    S1x_bl = Rational(1,2)*(S1p_bl + S1n_bl)
-    S2x_bl = Rational(1,2)*(S2p_bl + S2n_bl)
+    S1x_bl = Rational(1,2)*(S1p_bl + S1n_bl) #componente x de S1 na base local
+    S2x_bl = Rational(1,2)*(S2p_bl + S2n_bl) #componente x de S2 na base local
 
-    S1y_bl = -I*Rational(1,2)*(S1p_bl - S1n_bl)
-    S2y_bl = -I*Rational(1,2)*(S2p_bl - S2n_bl)
+    S1y_bl = -I*Rational(1,2)*(S1p_bl - S1n_bl) #componente y de S1 na base local
+    S2y_bl = -I*Rational(1,2)*(S2p_bl - S2n_bl) #componente y de S2 na base local
 
     #Combinando operadores
 
     prod_comp_z = S1z_bl*S2z_bl #produto das componentes z
-
-    comb_ops_desenv = S1x_bl*S2x_bl + S1y_bl*S2y_bl + prod_comp_z #desenvolvimento do produto S1*S2
+    comb_ops_desenv = S1x_bl*S2x_bl + S1y_bl*S2y_bl + prod_comp_z #desenvolvimento do produto -S1*S2 
 
     #Fazendo a transformaçao dos operadores para a base acoplada
 
     comb_ops_ba = MATRIZ_BASE_ACOPLADA(comb_ops_desenv) #Diagonalizando a matriz ProdOpsDesenv
     prod_comp_z_ba = MATRIZ_BASE_ACOPLADA(prod_comp_z) #Diagonalizando o produto das componentes z
 
-    #Interações a serem adicionadas (opcionalmente) ao hamiltoniano de troca
-    
-    if add_campo == 'sim': termo_campo = bz*Sz_ba
-    if add_campo == 'nao': termo_campo = zeros(dim1*dim2,dim1*dim2)
+    #Termos da interação
 
-    if add_dipolar_axial == 'sim': termo_dipolar = D*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba)
-    if add_dipolar_axial == 'nao': termo_dipolar = zeros(dim1*dim2,dim1*dim2)
+    Hh_ba = -J*comb_ops_ba #Hamiltoniano de Heisenberg
+    H_zeeman = bz*Sz_ba #Hamiltoniano Zeemann
+    H_dip = D*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
 
-    #Hamiltoniano de Heisenberg na base acoplada:
+    if int_abs_zmn == 0: H_zeeman = H_zeeman.subs(bz,0) 
+    if int_abs_dip == 0: H_dip = H_dip.subs(D,0)
 
-    Hh_ba = -J*comb_ops_ba
+    #Extraindo a diagonal principal das matrizes das interações de Heinsenberg, Zeeman e dipolar
 
-    #Temos o hamiltoniano total com os termos de interação somados ao hamiltoniano de Heinsenberg:
+    diag_Hh_ba = list(Hh_ba.diagonal()) #Diagonal principal do hamiltoniano de Heisenberg
+    diag_zeeman = list(H_zeeman.diagonal()) #Diagonal principal do hamiltoniano de Zeeman
+    diag_dip = list(H_dip.diagonal()) #Diagonal principal do hamiltoniano dipolar axial
 
-    H_total = Hh_ba + termo_campo + termo_dipolar
+    #Armazenando a diagonal principal do hamiltoniano das interações
+
+    matriz_diags = Matrix([diag_Hh_ba, diag_zeeman, diag_dip])
+
+    #Hamiltoniano total:
+
+    H_total = Hh_ba + H_zeeman + H_dip
 
     return H_total
 
@@ -271,7 +284,7 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
     str_matriz_H = "" #inicializando a string da matriz do hamiltoniano
     str_c = "" #inicializando a string de caracteres "c" para o comando LaTeX
 
-    if add_campo == "nao" and add_dipolar_axial == "nao": nome_var_H = "H"      
+    if int_abs_zmn == 0 and int_abs_dip == 0: nome_var_H = "H"      
     else: nome_var_H = "H_{total}"
 
     for elemento in range(0, dim1**2*dim2**2): #esse laço varre toda a matriz do hamiltoniano, sendo que dim1**2*dim2**2 é o número de elementos da matriz
@@ -321,6 +334,8 @@ def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
 
 def IMPRIMIR_SAIDA():
 
+    #matriz_diags = matriz_diags/J
+
     rcParams['text.usetex'] = True
 
     plt.text(0, 1, GERADOR_LATEX(), fontsize=14)
@@ -332,122 +347,146 @@ def IMPRIMIR_SAIDA():
     ax.spines['bottom'].set_visible(False)
     ax.spines['left'].set_visible(False)
 
-    #HAMILTONIANO
+    HAMILTONIANO
     
     print("\nRepresentação do hamiltoniano de Heisenberg na base acoplada:\n")
     pprint(HAMILTONIANO(spin1,spin2))
 
-    #FUNÇÃO DE PARTIÇÃO
+    # #FUNÇÃO DE PARTIÇÃO
     
-    print("\nFunção de partição:\n")
-    print("Zn =",FUNCAO_DE_PARTICAO())
-    print("\n")
+    # print("\nFunção de partição:\n")
+    # print("Zn =",FUNCAO_DE_PARTICAO())
+    # print("\n")
 
-    #ENERGIA INTERNA REDUZIDA
+    # #ENERGIA INTERNA REDUZIDA
 
-    u = FUNCAO_DENSIDADE('energia_interna_reduzida')
+    # u = FUNCAO_DENSIDADE('energia_interna_reduzida')
     
-    print("Energia interna reduzida:\n")
-    print("u =",u)
-    print("\n")
-    print("J > 0 (ferromagnético):\n")
-    print("T → 0: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], oo, "+"))
-    print("T → ∞: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], 0, "+"))
-    print("\n")
-    print("J < 0 (antiferromagnético):\n")
-    print("T → 0: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], oo, "-"))
-    print("T → ∞: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], 0, "-"))
-    print("\n")
+    # print("Energia interna reduzida:\n")
+    # print("u =",u)
+    # print("\n")
+    # print("J > 0 (ferromagnético):\n")
+    # print("T → 0: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], oo, "+"))
+    # print("T → ∞: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], 0, "+"))
+    # print("\n")
+    # print("J < 0 (antiferromagnético):\n")
+    # print("T → 0: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], oo, "-"))
+    # print("T → ∞: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], 0, "-"))
+    # print("\n")
 
-    #ENTROPIA REDUZIDA
+    # #ENTROPIA REDUZIDA
 
-    s = FUNCAO_DENSIDADE('entropia_reduzida')
+    # s = FUNCAO_DENSIDADE('entropia_reduzida')
     
-    print("Entropia reduzida:\n")
-    print("s =",s)
-    print("\n")
-    print("J > 0 (ferromagnético):\n")
-    print("T → 0: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], oo, "+"))
-    print("T → ∞: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], 0, "+"))
-    print("\n")
-    print("J < 0 (antiferromagnético):\n")
-    print("T → 0: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], oo, "-"))
-    print("T → ∞: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], 0, "-"))
-    print("\n")
+    # print("Entropia reduzida:\n")
+    # print("s =",s)
+    # print("\n")
+    # print("J > 0 (ferromagnético):\n")
+    # print("T → 0: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], oo, "+"))
+    # print("T → ∞: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], 0, "+"))
+    # print("\n")
+    # print("J < 0 (antiferromagnético):\n")
+    # print("T → 0: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], oo, "-"))
+    # print("T → ∞: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], 0, "-"))
+    # print("\n")
 
-    #ENERGIA LIVRE DE HELMHOLTZ REDUZIDA
+    # #ENERGIA LIVRE DE HELMHOLTZ REDUZIDA
 
-    f = FUNCAO_DENSIDADE('energia_livre_helmholtz_reduzida')
+    # f = FUNCAO_DENSIDADE('energia_livre_helmholtz_reduzida')
     
-    print("Energia livre de Helmholtz reduzida:\n")
-    print("f =",f)
-    print("\n")
-    print("J > 0 (ferromagnético):\n")
-    print("T → 0: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], oo, "+"))
-    print("T → ∞: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], 0, "+"))
-    print("\n")
-    print("J < 0 (antiferromagnético):\n")
-    print("T → 0: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], oo, "-"))
-    print("T → ∞: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], 0, "-"))
-    print("\n")
+    # print("Energia livre de Helmholtz reduzida:\n")
+    # print("f =",f)
+    # print("\n")
+    # print("J > 0 (ferromagnético):\n")
+    # print("T → 0: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], oo, "+"))
+    # print("T → ∞: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], 0, "+"))
+    # print("\n")
+    # print("J < 0 (antiferromagnético):\n")
+    # print("T → 0: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], oo, "-"))
+    # print("T → ∞: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], 0, "-"))
+    # print("\n")
 
-    #CALOR ESPECÍFICO
+    # #CALOR ESPECÍFICO
 
-    c = FUNCAO_DENSIDADE('calor_especifico')
+    # c = FUNCAO_DENSIDADE('calor_especifico')
     
-    print("Calor específico:\n")
-    print("c =",c)
-    print("\n")
-    print("J > 0 (ferromagnético):\n")
-    print("T → 0: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], oo, "+"))
-    print("T → ∞: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], 0, "+"))
-    print("\n")
-    print("J < 0 (antiferromagnético):\n")
-    print("T → 0: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], oo, "-"))
-    print("T → ∞: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], 0, "-"))
-    print("\n")
+    # print("Calor específico:\n")
+    # print("c =",c)
+    # print("\n")
+    # print("J > 0 (ferromagnético):\n")
+    # print("T → 0: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], oo, "+"))
+    # print("T → ∞: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], 0, "+"))
+    # print("\n")
+    # print("J < 0 (antiferromagnético):\n")
+    # print("T → 0: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], oo, "-"))
+    # print("T → ∞: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], 0, "-"))
+    # print("\n")
 
-    #MAGNETIZAÇÃO REDUZIDA
+    # #MAGNETIZAÇÃO REDUZIDA
 
-    mz = FUNCAO_DENSIDADE('magnetizacao_reduzida')
+    # mz = FUNCAO_DENSIDADE('magnetizacao_reduzida')
 
-    print("Magnetização reduzida:\n")
-    print("mz =",mz)
-    print("\n")
+    # print("Magnetização reduzida:\n")
+    # print("mz =",mz)
+    # print("\n")
 
-    if mz!=0:
+    # if mz!=0:
 
-        print("J > 0 (ferromagnético):\n")
-        print("T → 0: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], oo, "+"))
-        print("T → ∞: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], 0, "+"))
-        print("\n")
-        print("J < 0 (antiferromagnético):\n")
-        print("T → 0: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], oo, "-"))
-        print("T → ∞: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], 0, "-"))
-        print("\n")
+    #     print("J > 0 (ferromagnético):\n")
+    #     print("T → 0: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], oo, "+"))
+    #     print("T → ∞: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], 0, "+"))
+    #     print("\n")
+    #     print("J < 0 (antiferromagnético):\n")
+    #     print("T → 0: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], oo, "-"))
+    #     print("T → ∞: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], 0, "-"))
+    #     print("\n")
 
-    #SUSCEPTIBILIDADE MAGNÉTICA REDUZIDA
+    # #SUSCEPTIBILIDADE MAGNÉTICA REDUZIDA
 
-    χ = FUNCAO_DENSIDADE('susceptibilidade_magnetica_reduzida')
+    # χ = FUNCAO_DENSIDADE('susceptibilidade_magnetica_reduzida')
 
-    print("Susceptibilidade magnética reduzida:\n")
-    print("χ =",χ)
-    print("\n")
-    print("J > 0 (ferromagnético):\n")
-    print("T → 0: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], oo, "+"))
-    print("T → ∞: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], 0, "+"))
-    print("\n")
-    print("J < 0 (antiferromagnético):\n")
-    print("T → 0: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], oo, "-"))
-    print("T → ∞: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], 0, "-"))
-    print("\n")
+    # print("Susceptibilidade magnética reduzida:\n")
+    # print("χ =",χ)
+    # print("\n")
+    # print("J > 0 (ferromagnético):\n")
+    # print("T → 0: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], oo, "+"))
+    # print("T → ∞: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], 0, "+"))
+    # print("\n")
+    # print("J < 0 (antiferromagnético):\n")
+    # print("T → 0: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], oo, "-"))
+    # print("T → ∞: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], 0, "-"))
+    # print("\n")
 
-    plt.show()
+    #plt.show()
 
 IMPRIMIR_SAIDA()
 
-"""
-#Plotando gráfico das quantidades magnéticas e termodinâmicas do sistema
+def DIAGRAMAS():
+
+    #diags_matrizes = diags_matrizes.subs(bz,J).subs(D,int_abs_dip*J)/J
+
+    # ax = plt.gca()
+    # ax.axes.get_xaxis().set_visible(False)
+    # ax.axes.get_yaxis().set_visible(False)
+    # ax.spines['top'].set_visible(False)
+    # ax.spines['right'].set_visible(False)
+    # ax.spines['bottom'].set_visible(False)
+    # ax.spines['left'].set_visible(False)
+    # x1_linha_trac1, y1_linha_trac1 = [3, 5], [1, 1]
+    # x2, y2 = [1, 10], [3, 2]
+    # plt.xlim(0,10)
+    # plt.ylim(0,10)
+    # plt.plot(x1, y1, x2, y2, marker = None, linestyle='--')
+    # plt.show()
+
+    #H_total_abs = HAMILTONIANO(spin1,spin2).subs(J, 1)
+
+    pprint(list(matriz_diags.subs(bz,int_abs_zmn*J).subs(D,int_abs_dip*J)/J))
+
+DIAGRAMAS()
+
+
+"""#Plotando gráfico das quantidades magnéticas e termodinâmicas do sistema
 
 #Função energia interna reduzida dividida por J
 
