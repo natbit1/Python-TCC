@@ -270,7 +270,7 @@ def LIMITE_PROPRIEDADES(funcao_entrada, valor_limite, sinal_J): #ESSA FUNÇÃO C
 
         return lim_J_neg
 
-# def GERADOR_LATEX(): #ESSA FUNÇÃO GERA UM COMANDO LATEX A PARTIR DE UM TEXTO
+def IMPRIMIR_SAIDA():
 
     H_total = HAMILTONIANO(spin1,spin2) #Hamiltoniano total
 
@@ -323,21 +323,11 @@ def LIMITE_PROPRIEDADES(funcao_entrada, valor_limite, sinal_J): #ESSA FUNÇÃO C
                 
     latex_matriz_H = "$" + nome_var_H + r" = \left(\begin{array}{" + str_c + "} " + str_matriz_H + r" \end{array}\right)$" #comando LaTeX
 
-    return latex_matriz_H
+    rcParams['text.usetex'] = True
 
-def IMPRIMIR_SAIDA():
-
-    # rcParams['text.usetex'] = True
-
-    # plt.text(0, 1, GERADOR_LATEX(), fontsize=14)
-    # ax = plt.gca()
-    # ax.axes.get_xaxis().set_visible(False)
-    # ax.axes.get_yaxis().set_visible(False)
-    # ax.spines['top'].set_visible(False)
-    # ax.spines['right'].set_visible(False)
-    # ax.spines['bottom'].set_visible(False)
-    # ax.spines['left'].set_visible(False)
-
+    plt.text(0, 1, latex_matriz_H, fontsize=14)
+    plt.text(0, 1, "diagrama", fontsize=14)
+   
     # HAMILTONIANO
     
     # print("\nRepresentação do hamiltoniano de Heisenberg na base acoplada:\n")
@@ -504,10 +494,13 @@ def DIAGRAMAS_ENERGIA():
     esp_colunas_2 = 3 #Espaçamento entre as colunas quando há duas interações
     esp_colunas_3 = 2 #Espaçamento entre as colunas quando há todas as interações
 
-    larg_linha_niveis = 5 #largura da linha dos níveis de energia
+    larg_linha_niveis = 6 #largura da linha dos níveis de energia
     larg_linha_trac = 1.5 #largura da linha tracejada entre as colunas
 
-    cor_linha_trac = 'black'
+    cor_linha_1 = 'blue' #cor da linha dos níveis de energia Heisenberg
+    cor_linha_2 = 'red' #cor da linha dos níveis de energia Heisenberg + Zeeman (ou dipolar)
+    cor_linha_3 = 'green' #cor da linha dos níveis de energia Heisenberg + dipolar + Zeeman
+    cor_linha_trac = 'black' #cor da linha tracejada
 
     min_x, max_x = 0, 10 #Limites de plotagem para o eixo x
 
@@ -528,7 +521,9 @@ def DIAGRAMAS_ENERGIA():
             niveis_hei_x = [(min_x + max_x - larg_coluna_1)/2, (min_x + max_x + larg_coluna_1)/2]
             niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
 
-            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = 'blue', linewidth=larg_linha_niveis)
+            marcador_hei = 
+
+            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = cor_linha_1, linewidth=larg_linha_niveis)
 
     #Caso houver Heisenberg + Zeeman OU dipolar, os níveis de energia de AMBAS interações também são plotados
 
@@ -541,7 +536,7 @@ def DIAGRAMAS_ENERGIA():
             niveis_hei_x = [(min_x + max_x - esp_colunas_2)/2 - larg_colunas_2, (min_x + max_x - esp_colunas_2)/2]
             niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
 
-            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = 'blue', linewidth=larg_linha_niveis)
+            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = cor_linha_1, linewidth=larg_linha_niveis)
 
         #Linhas conectando os níveis Heisenberg e Heisenberg + dipolar
 
@@ -564,7 +559,7 @@ def DIAGRAMAS_ENERGIA():
                 niveis_hei_zmn_x = [(min_x + max_x + esp_colunas_2)/2, (min_x + max_x + esp_colunas_2)/2 + larg_colunas_2]
                 niveis_hei_zmn_y = [cont_elements[1][i][0], cont_elements[1][i][0]]
 
-                plt.plot(niveis_hei_zmn_x, niveis_hei_zmn_y, marker = None, color = 'red', linewidth=larg_linha_niveis)
+                plt.plot(niveis_hei_zmn_x, niveis_hei_zmn_y, marker = None, color = cor_linha_2, linewidth=larg_linha_niveis)
 
         if int_abs_dip != 0:
 
@@ -575,7 +570,7 @@ def DIAGRAMAS_ENERGIA():
                 niveis_hei_dip_x = [(min_x + max_x + esp_colunas_2)/2, (min_x + max_x + esp_colunas_2)/2 + larg_colunas_2]
                 niveis_hei_dip_y = [cont_elements[1][i][0], cont_elements[1][i][0]]
 
-                plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = 'green', linewidth=larg_linha_niveis)
+                plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = cor_linha_2, linewidth=larg_linha_niveis)
 
     #Caso houver Heisenberg junto com Zeeman e dipolar, terá os diagramas de Heisenberg, Heisenberg + dipolar e Heisenberg + dipolar + Zeeman
 
@@ -588,7 +583,7 @@ def DIAGRAMAS_ENERGIA():
             niveis_hei_x = [(min_x + max_x - 3*larg_colunas_3)/2 - esp_colunas_3, (min_x + max_x - larg_colunas_3)/2 - esp_colunas_3]
             niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
 
-            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = 'blue', linewidth=larg_linha_niveis)
+            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = cor_linha_1, linewidth=larg_linha_niveis)
         
         #Níveis de energia de Heisenberg + dipolar
 
@@ -597,7 +592,7 @@ def DIAGRAMAS_ENERGIA():
             niveis_hei_dip_x = [(min_x + max_x - larg_colunas_3)/2, (min_x + max_x + larg_colunas_3)/2]
             niveis_hei_dip_y = [cont_elements[2][i][0], cont_elements[2][i][0]]
 
-            plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = 'red', linewidth=larg_linha_niveis)
+            plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = cor_linha_2, linewidth=larg_linha_niveis)
 
         #Níveis de energia de Heisenberg + dipolar + Zeeman
 
@@ -606,7 +601,7 @@ def DIAGRAMAS_ENERGIA():
             niveis_hei_dip_zmn_x = [(min_x + max_x + larg_colunas_3)/2 + esp_colunas_3, (min_x + max_x + 3*larg_colunas_3)/2 + esp_colunas_3]
             niveis_hei_dip_zmn_y = [cont_elements[3][i][0], cont_elements[3][i][0]]
 
-            plt.plot(niveis_hei_dip_zmn_x, niveis_hei_dip_zmn_y, marker = None, color = 'green', linewidth=larg_linha_niveis)
+            plt.plot(niveis_hei_dip_zmn_x, niveis_hei_dip_zmn_y, marker = None, color = cor_linha_3, linewidth=larg_linha_niveis)
 
         #Linhas tracejadas conectando os níveis 
 
