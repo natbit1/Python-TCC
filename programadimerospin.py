@@ -456,32 +456,30 @@ def DIAGRAMAS_ENERGIA():
 
     list_diag = [] #inicializando a lista de armazenamento das diagonais das matrizes
     cont_elements = [] #inicializando a lista de contagem dos elementos da diagonal
-    x_linhas_hei = []
-    y_linhas_hei = []
 
     #Fazendo todas combinações possíveis das interações
 
     H_hei_zmn = H_hei + H_zmn #Hamiltoniano de Heisenberg + Zeeman
     H_hei_dip = H_hei + H_dip #Hamiltoniano de Heisenberg + Dipolar
-    H_hei_zmn_dip = H_hei + H_zmn + H_dip #Hamiltoniano de Heisenberg + Zeeman + Dipolar
+    H_hei_dip_zmn = H_hei + H_dip + H_zmn #Hamiltoniano de Heisenberg + Dipolar + Zeeman
 
     #Extraindo e armazenando a diagonal principal das matrizes das interações presentes
 
     diag_H_hei = list(H_hei.diagonal()) #Diagonal principal hamiltoniano de Heisenberg
     diag_H_hei_zmn = list(H_hei_zmn.diagonal()) #Diagonal principal hamiltoniano de Heisenberg + Zeeman
     diag_H_hei_dip = list(H_hei_dip.diagonal()) #Diagonal principal hamiltoniano de Heisenberg + Dipolar
-    diag_H_hei_zmn_dip = list(H_hei_zmn_dip.diagonal()) #Diagonal principal hamiltoniano de Heisenberg + Zeeman + Dipolar
+    diag_H_hei_dip_zmn = list(H_hei_dip_zmn.diagonal()) #Diagonal principal hamiltoniano de Heisenberg + Dipolar + Zeeman
 
     list_diag.append(diag_H_hei)
 
     if int_abs_zmn != 0: list_diag.append(diag_H_hei_zmn)
     if int_abs_dip != 0: list_diag.append(diag_H_hei_dip)
-    if int_abs_zmn != 0 and int_abs_dip != 0: list_diag.append(diag_H_hei_zmn_dip)
+    if int_abs_zmn != 0 and int_abs_dip != 0: list_diag.append(diag_H_hei_dip_zmn)
 
     #Fazendo a contagem dos elementos das diagonais 
 
     if sinal_J == "+": matriz_diags_num = Matrix(list_diag).subs(bz,int_abs_zmn*J).subs(D,int_abs_dip*J)/J
-    else: matriz_diags_num = matriz_diags.subs(bz,-int_abs_zmn*J).subs(D,-int_abs_dip*J)/(-J)
+    else: matriz_diags_num = Matrix(list_diag).subs(bz,-int_abs_zmn*J).subs(D,-int_abs_dip*J)/(-J)
 
     list_diags_num = matriz_diags_num.tolist()
 
@@ -490,8 +488,10 @@ def DIAGRAMAS_ENERGIA():
     print(cont_elements)
 
     ax = plt.gca()
+
     ax.axes.get_xaxis().set_visible(False)
     ax.axes.get_yaxis().set_visible(False)
+
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
     ax.spines['bottom'].set_visible(False)
@@ -500,86 +500,130 @@ def DIAGRAMAS_ENERGIA():
     plt.xlim(0,10)
     plt.ylim(-10,10)
 
-    #Caso houver APENAS a interação de troca, APENAS os níveis de energia dela são plotados
+    #Caso houver APENAS Heisenberg, APENAS os níveis de energia dele são plotados
 
     if int_abs_zmn == 0 and int_abs_dip == 0:
 
         for i in range(0, len(cont_elements[0])): 
         
-            x_linhas_hei.append([3, 7])
-            y_linhas_hei.append([cont_elements[0][i][0], cont_elements[0][i][0]])
+            niveis_hei_x = [3, 7]
+            niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
 
-            plt.plot(x_linhas_hei[i], y_linhas_hei[i], marker = None, linestyle='--')
+            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = 'blue')
 
-    #Caso houver interação de troca com Zeeman OU dipolar, os níveis de energia de AMBAS interações são plotados
+    #Caso houver Heisenberg + Zeeman OU dipolar, os níveis de energia de AMBAS interações também são plotados
 
     elif (int_abs_zmn != 0 and int_abs_dip == 0) or (int_abs_zmn == 0 and int_abs_dip != 0):
 
-        #Níveis de energia da interação de troca
+        #Níveis de energia de Heisenberg
 
         for i in range(0, len(cont_elements[0])): 
             
-            x_linhas_hei.append([0, 3])
-            y_linhas_hei.append([cont_elements[0][i][0], cont_elements[0][i][0]])
+            niveis_hei_x = [0, 3]
+            niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
 
-            plt.plot(x_linhas_hei[i], y_linhas_hei[i], marker = None, linestyle='--')
-
-        #Níveis de energia da interação Zeeman
+            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = 'blue')
 
         if int_abs_zmn != 0:
 
+            #Níveis de energia de Heisenberg + Zeeman
+
             for i in range(0, len(cont_elements[1])):
 
-                x_linhas_hei.append([7, 10])
-                y_linhas_hei.append([cont_elements[1][i][0], cont_elements[1][i][0]])
+                niveis_hei_zmn_x = [7, 10]
+                niveis_hei_zmn_y = [cont_elements[1][i][0], cont_elements[1][i][0]]
 
-                plt.plot(x_linhas_hei[i], y_linhas_hei[i], marker = None, linestyle='--')
+                plt.plot(niveis_hei_zmn_x, niveis_hei_zmn_y, marker = None, color = 'red')
 
-        #Níveis de energia da interação dipolar
+            #Linhas conectando os níveis Heisenberg e Heisenberg + Zeeman
+
+            for i in range(0, dim1*dim2):
+
+                ln1_hei_zmn_x = [3, 5]
+                ln1_hei_zmn_y = [list_diags_num[0][i], list_diags_num[1][i]]
+
+                ln2_hei_zmn_x = [5, 7]
+                ln2_hei_zmn_y = [list_diags_num[1][i], list_diags_num[1][i]]
+
+                plt.plot(ln1_hei_zmn_x, ln1_hei_zmn_y, ln2_hei_zmn_x, ln2_hei_zmn_y, marker = None, color = 'black', linestyle='--')
 
         if int_abs_dip != 0:
 
+            #Níveis de energia de Heisenberg + dipolar
+
             for i in range(0, len(cont_elements[1])):
 
-                x_linhas_hei.append([7, 10])
-                y_linhas_hei.append([cont_elements[1][i][0], cont_elements[1][i][0]])
+                niveis_hei_dip_x = [7, 10]
+                niveis_hei_dip_y = [cont_elements[1][i][0], cont_elements[1][i][0]]
 
-                plt.plot(x_linhas_hei[i], y_linhas_hei[i], marker = None, linestyle='--')
+                plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = 'green')
 
-    #Caso houver troca junto zeeman e dipolar, os níveis de energia das TRÊS interações são plotados
+            #Linhas conectando os níveis Heisenberg e Heisenberg + dipolar
+
+            for i in range(0, dim1*dim2):
+
+                ln1_hei_dip_x = [3, 5]
+                ln1_hei_dip_y = [list_diags_num[0][i], list_diags_num[1][i]]
+
+                ln2_hei_dip_x = [5, 7]
+                ln2_hei_dip_y = [list_diags_num[1][i], list_diags_num[1][i]]
+
+                plt.plot(ln1_hei_dip_x, ln1_hei_dip_y, ln2_hei_dip_x, ln2_hei_dip_y, marker = None, color = 'black', linestyle='--')
+
+    #Caso houver Heisenberg junto com Zeeman e dipolar, terá os diagramas de Heisenberg, Heisenberg + dipolar e Heisenberg + dipolar + Zeeman
 
     else: 
 
-        #Níveis de energia da interação de troca
+        #Níveis de energia de Heisenberg
 
         for i in range(0, len(cont_elements[0])): 
             
-            x_linhas_hei.append([0, 3])
-            y_linhas_hei.append([cont_elements[0][i][0], cont_elements[0][i][0]])
+            niveis_hei_x = [0, 2]
+            niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
 
-            plt.plot(x_linhas_hei[i], y_linhas_hei[i], marker = None, linestyle='--')
+            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = 'blue')
         
-        #Níveis de energia da interação Zeeman
+        #Níveis de energia de Heisenberg + dipolar
 
-        for i in range(0, len(cont_elements[1])): 
+        for i in range(0, len(cont_elements[2])): 
             
-            x_linhas_hei.append([0, 3])
-            y_linhas_hei.append([cont_elements[1][i][0], cont_elements[1][i][0]])
+            niveis_hei_dip_x = [4, 6]
+            niveis_hei_dip_y = [cont_elements[2][i][0], cont_elements[2][i][0]]
 
-            plt.plot(x_linhas_hei[i], y_linhas_hei[i], marker = None, linestyle='--')
+            plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = 'red')
 
-        #Níveis de energia da interação dipolar
+        #Níveis de energia de Heisenberg + dipolar + Zeeman
 
         for i in range(0, len(cont_elements[3])): 
             
-            x_linhas_hei.append([0, 3])
-            y_linhas_hei.append([cont_elements[3][i][0], cont_elements[3][i][0]])
+            niveis_hei_dip_zmn_x = [8, 10]
+            niveis_hei_dip_zmn_y = [cont_elements[3][i][0], cont_elements[3][i][0]]
 
-            plt.plot(x_linhas_hei[i], y_linhas_hei[i], marker = None, linestyle='--')
+            plt.plot(niveis_hei_dip_zmn_x, niveis_hei_dip_zmn_y, marker = None, color = 'green')
 
+        #Linhas tracejadas conectando os níveis 
 
-    #x1, y1 = [3, 5], [1, 1]
-    #x2, y2 = [1, 10], [3, 2]
+        for i in range(0, dim1*dim2):
+
+            #Linhas conectando os níveis Heisenberg e Heisenberg + Dipolar
+
+            ln1_hei_dip_x = [2, 3]
+            ln1_hei_dip_y = [list_diags_num[0][i], list_diags_num[2][i]]
+
+            ln2_hei_dip_x = [3, 4]
+            ln2_hei_dip_y = [list_diags_num[2][i], list_diags_num[2][i]]
+
+            plt.plot(ln1_hei_dip_x, ln1_hei_dip_y, ln2_hei_dip_x, ln2_hei_dip_y, marker = None, color = 'black', linestyle='--')
+
+            #Linhas conectando os níveis Heisenberg + Dipolar e Heisenberg + Dipolar + Zeeman
+
+            ln1_hei_dip_zmn_x = [6, 7]
+            ln1_hei_dip_zmn_y = [list_diags_num[2][i], list_diags_num[3][i]]
+
+            ln2_hei_dip_zmn_x = [7, 8]
+            ln2_hei_dip_zmn_y = [list_diags_num[3][i], list_diags_num[3][i]]
+
+            plt.plot(ln1_hei_dip_zmn_x, ln1_hei_dip_zmn_y, ln2_hei_dip_zmn_x,  ln2_hei_dip_zmn_y, marker = None, color = 'black', linestyle='--')
 
     plt.show()
 
