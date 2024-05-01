@@ -485,8 +485,6 @@ def DIAGRAMAS_ENERGIA():
 
     for i in range(0, len(list_diags_num)): cont_elements.append(list(Counter(list_diags_num[i]).items()))
 
-    print(cont_elements)
-
     ax = plt.gca()
 
     ax.axes.get_xaxis().set_visible(False)
@@ -497,8 +495,29 @@ def DIAGRAMAS_ENERGIA():
     ax.spines['bottom'].set_visible(False)
     ax.spines['left'].set_visible(False)
 
-    plt.xlim(0,10)
-    plt.ylim(-10,10)
+    #Parâmetros de ajuste do diagrama
+
+    larg_coluna_1 = 4 #largura da coluna quando há apenas uma interação
+    larg_colunas_2 = 3 #largura das colunas quando há duas interações
+    larg_colunas_3 = 2 #largura das colunas quando há todas as interações
+
+    esp_colunas_2 = 3 #Espaçamento entre as colunas quando há duas interações
+    esp_colunas_3 = 2 #Espaçamento entre as colunas quando há todas as interações
+
+    larg_linha_niveis = 5 #largura da linha dos níveis de energia
+    larg_linha_trac = 1.5 #largura da linha tracejada entre as colunas
+
+    cor_linha_trac = 'black'
+
+    min_x, max_x = 0, 10 #Limites de plotagem para o eixo x
+
+    fator_ajuste = 1.2
+
+    min_energia = float(min(list(matriz_diags_num)))*fator_ajuste
+    max_energia = float(max(list(matriz_diags_num)))*fator_ajuste
+
+    plt.xlim(min_x,max_x)
+    plt.ylim(min_energia, max_energia)
 
     #Caso houver APENAS Heisenberg, APENAS os níveis de energia dele são plotados
 
@@ -506,10 +525,10 @@ def DIAGRAMAS_ENERGIA():
 
         for i in range(0, len(cont_elements[0])): 
         
-            niveis_hei_x = [3, 7]
+            niveis_hei_x = [(min_x + max_x - larg_coluna_1)/2, (min_x + max_x + larg_coluna_1)/2]
             niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
 
-            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = 'blue')
+            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = 'blue', linewidth=larg_linha_niveis)
 
     #Caso houver Heisenberg + Zeeman OU dipolar, os níveis de energia de AMBAS interações também são plotados
 
@@ -519,10 +538,22 @@ def DIAGRAMAS_ENERGIA():
 
         for i in range(0, len(cont_elements[0])): 
             
-            niveis_hei_x = [0, 3]
+            niveis_hei_x = [(min_x + max_x - esp_colunas_2)/2 - larg_colunas_2, (min_x + max_x - esp_colunas_2)/2]
             niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
 
-            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = 'blue')
+            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = 'blue', linewidth=larg_linha_niveis)
+
+        #Linhas conectando os níveis Heisenberg e Heisenberg + dipolar
+
+        for i in range(0, dim1*dim2):
+
+            ln1_hei_dip_x = [(min_x + max_x - esp_colunas_2)/2, (min_x + max_x)/2]
+            ln1_hei_dip_y = [list_diags_num[0][i], list_diags_num[1][i]]
+
+            ln2_hei_dip_x = [(min_x + max_x)/2, (min_x + max_x + esp_colunas_2)/2]
+            ln2_hei_dip_y = [list_diags_num[1][i], list_diags_num[1][i]]
+
+            plt.plot(ln1_hei_dip_x, ln1_hei_dip_y, ln2_hei_dip_x, ln2_hei_dip_y, marker = None, color = cor_linha_trac, linestyle='--', linewidth=larg_linha_trac)
 
         if int_abs_zmn != 0:
 
@@ -530,22 +561,10 @@ def DIAGRAMAS_ENERGIA():
 
             for i in range(0, len(cont_elements[1])):
 
-                niveis_hei_zmn_x = [7, 10]
+                niveis_hei_zmn_x = [(min_x + max_x + esp_colunas_2)/2, (min_x + max_x + esp_colunas_2)/2 + larg_colunas_2]
                 niveis_hei_zmn_y = [cont_elements[1][i][0], cont_elements[1][i][0]]
 
-                plt.plot(niveis_hei_zmn_x, niveis_hei_zmn_y, marker = None, color = 'red')
-
-            #Linhas conectando os níveis Heisenberg e Heisenberg + Zeeman
-
-            for i in range(0, dim1*dim2):
-
-                ln1_hei_zmn_x = [3, 5]
-                ln1_hei_zmn_y = [list_diags_num[0][i], list_diags_num[1][i]]
-
-                ln2_hei_zmn_x = [5, 7]
-                ln2_hei_zmn_y = [list_diags_num[1][i], list_diags_num[1][i]]
-
-                plt.plot(ln1_hei_zmn_x, ln1_hei_zmn_y, ln2_hei_zmn_x, ln2_hei_zmn_y, marker = None, color = 'black', linestyle='--')
+                plt.plot(niveis_hei_zmn_x, niveis_hei_zmn_y, marker = None, color = 'red', linewidth=larg_linha_niveis)
 
         if int_abs_dip != 0:
 
@@ -553,22 +572,10 @@ def DIAGRAMAS_ENERGIA():
 
             for i in range(0, len(cont_elements[1])):
 
-                niveis_hei_dip_x = [7, 10]
+                niveis_hei_dip_x = [(min_x + max_x + esp_colunas_2)/2, (min_x + max_x + esp_colunas_2)/2 + larg_colunas_2]
                 niveis_hei_dip_y = [cont_elements[1][i][0], cont_elements[1][i][0]]
 
-                plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = 'green')
-
-            #Linhas conectando os níveis Heisenberg e Heisenberg + dipolar
-
-            for i in range(0, dim1*dim2):
-
-                ln1_hei_dip_x = [3, 5]
-                ln1_hei_dip_y = [list_diags_num[0][i], list_diags_num[1][i]]
-
-                ln2_hei_dip_x = [5, 7]
-                ln2_hei_dip_y = [list_diags_num[1][i], list_diags_num[1][i]]
-
-                plt.plot(ln1_hei_dip_x, ln1_hei_dip_y, ln2_hei_dip_x, ln2_hei_dip_y, marker = None, color = 'black', linestyle='--')
+                plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = 'green', linewidth=larg_linha_niveis)
 
     #Caso houver Heisenberg junto com Zeeman e dipolar, terá os diagramas de Heisenberg, Heisenberg + dipolar e Heisenberg + dipolar + Zeeman
 
@@ -578,28 +585,28 @@ def DIAGRAMAS_ENERGIA():
 
         for i in range(0, len(cont_elements[0])): 
             
-            niveis_hei_x = [0, 2]
+            niveis_hei_x = [(min_x + max_x - 3*larg_colunas_3)/2 - esp_colunas_3, (min_x + max_x - larg_colunas_3)/2 - esp_colunas_3]
             niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
 
-            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = 'blue')
+            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = 'blue', linewidth=larg_linha_niveis)
         
         #Níveis de energia de Heisenberg + dipolar
 
         for i in range(0, len(cont_elements[2])): 
             
-            niveis_hei_dip_x = [4, 6]
+            niveis_hei_dip_x = [(min_x + max_x - larg_colunas_3)/2, (min_x + max_x + larg_colunas_3)/2]
             niveis_hei_dip_y = [cont_elements[2][i][0], cont_elements[2][i][0]]
 
-            plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = 'red')
+            plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = 'red', linewidth=larg_linha_niveis)
 
         #Níveis de energia de Heisenberg + dipolar + Zeeman
 
         for i in range(0, len(cont_elements[3])): 
             
-            niveis_hei_dip_zmn_x = [8, 10]
+            niveis_hei_dip_zmn_x = [(min_x + max_x + larg_colunas_3)/2 + esp_colunas_3, (min_x + max_x + 3*larg_colunas_3)/2 + esp_colunas_3]
             niveis_hei_dip_zmn_y = [cont_elements[3][i][0], cont_elements[3][i][0]]
 
-            plt.plot(niveis_hei_dip_zmn_x, niveis_hei_dip_zmn_y, marker = None, color = 'green')
+            plt.plot(niveis_hei_dip_zmn_x, niveis_hei_dip_zmn_y, marker = None, color = 'green', linewidth=larg_linha_niveis)
 
         #Linhas tracejadas conectando os níveis 
 
@@ -607,23 +614,23 @@ def DIAGRAMAS_ENERGIA():
 
             #Linhas conectando os níveis Heisenberg e Heisenberg + Dipolar
 
-            ln1_hei_dip_x = [2, 3]
+            ln1_hei_dip_x = [(min_x + max_x - larg_colunas_3)/2 - esp_colunas_3, (min_x + max_x - larg_colunas_3)/2 - esp_colunas_3/2]
             ln1_hei_dip_y = [list_diags_num[0][i], list_diags_num[2][i]]
 
-            ln2_hei_dip_x = [3, 4]
+            ln2_hei_dip_x = [(min_x + max_x - larg_colunas_3)/2 - esp_colunas_3/2, (min_x + max_x - larg_colunas_3)/2]
             ln2_hei_dip_y = [list_diags_num[2][i], list_diags_num[2][i]]
 
-            plt.plot(ln1_hei_dip_x, ln1_hei_dip_y, ln2_hei_dip_x, ln2_hei_dip_y, marker = None, color = 'black', linestyle='--')
+            plt.plot(ln1_hei_dip_x, ln1_hei_dip_y, ln2_hei_dip_x, ln2_hei_dip_y, marker = None, color = cor_linha_trac, linestyle='--', linewidth=larg_linha_trac)
 
             #Linhas conectando os níveis Heisenberg + Dipolar e Heisenberg + Dipolar + Zeeman
 
-            ln1_hei_dip_zmn_x = [6, 7]
+            ln1_hei_dip_zmn_x = [(min_x + max_x + larg_colunas_3)/2, (min_x + max_x + larg_colunas_3)/2 + esp_colunas_3/2]
             ln1_hei_dip_zmn_y = [list_diags_num[2][i], list_diags_num[3][i]]
 
-            ln2_hei_dip_zmn_x = [7, 8]
+            ln2_hei_dip_zmn_x = [(min_x + max_x + larg_colunas_3)/2 + esp_colunas_3/2, (min_x + max_x + larg_colunas_3)/2 + esp_colunas_3]
             ln2_hei_dip_zmn_y = [list_diags_num[3][i], list_diags_num[3][i]]
 
-            plt.plot(ln1_hei_dip_zmn_x, ln1_hei_dip_zmn_y, ln2_hei_dip_zmn_x,  ln2_hei_dip_zmn_y, marker = None, color = 'black', linestyle='--')
+            plt.plot(ln1_hei_dip_zmn_x, ln1_hei_dip_zmn_y, ln2_hei_dip_zmn_x,  ln2_hei_dip_zmn_y, marker = None, color = cor_linha_trac, linestyle='--', linewidth=larg_linha_trac)
 
     plt.show()
 
