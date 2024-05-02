@@ -548,10 +548,7 @@ def DIAGRAMAS_ENERGIA():
     larg_linha_niveis = 6 #largura da linha dos níveis de energia
     larg_linha_trac = 1.5 #largura da linha tracejada entre as colunas
 
-    cor_linha_1 = 'blue' #cor da linha dos níveis de energia Heisenberg
-    cor_linha_2 = 'red' #cor da linha dos níveis de energia Heisenberg + Zeeman (ou dipolar)
-    cor_linha_3 = 'green' #cor da linha dos níveis de energia Heisenberg + dipolar + Zeeman
-    cor_linha_trac = 'black' #cor da linha tracejada
+    cor_linha_trac = '#858585' #cor da linha tracejada
 
     #Tamanho da fonte das linhas de nível
 
@@ -603,6 +600,9 @@ def DIAGRAMAS_ENERGIA():
             indices_energia = [ind for ind, energia in enumerate(diag_H_hei) if energia == cont_elements[0][i][0]]
             str_latex_nivel = TEXTO_DIAGRAMA(cont_elements[0][i][0], indices_energia, diag_H_hei)
 
+            if cont_elements[0][i][0] == min(diag_H_hei): cor_linha_1 = '#5a948c'
+            else: cor_linha_1 = '#9dfcf0'
+
             plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = cor_linha_1, linewidth = larg_linha_niveis)
             plt.text((min_x + max_x)/2, cont_elements[0][i][0] + marg_texto_nivel_1, str_latex_nivel, fontsize = tam_txt_nvl_1, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
 
@@ -621,6 +621,9 @@ def DIAGRAMAS_ENERGIA():
 
             indices_energia = [ind for ind, energia in enumerate(diag_H_hei) if energia == cont_elements[0][i][0]]
             str_latex_nivel = TEXTO_DIAGRAMA(cont_elements[0][i][0], indices_energia, diag_H_hei)
+
+            if cont_elements[0][i][0] == min(diag_H_hei): cor_linha_1 = '#5a948c'
+            else: cor_linha_1 = '#9dfcf0'
 
             plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = cor_linha_1, linewidth = larg_linha_niveis)
             plt.text((min_x + max_x - esp_colunas_2 - larg_colunas_2)/2, cont_elements[0][i][0] + marg_texto_nivel_2, str_latex_nivel, fontsize = tam_txt_nvl_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
@@ -649,6 +652,9 @@ def DIAGRAMAS_ENERGIA():
                 indices_energia = [ind for ind, energia in enumerate(diag_H_hei_zmn) if energia == cont_elements[1][i][0]]
                 str_latex_nivel = TEXTO_DIAGRAMA(cont_elements[1][i][0], indices_energia, diag_H_hei_zmn)
 
+                if cont_elements[1][i][0] == min(diag_H_hei_zmn): cor_linha_2 = '#a36767'
+                else: cor_linha_2 = '#f29191'
+
                 plt.plot(niveis_hei_zmn_x, niveis_hei_zmn_y, marker = None, color = cor_linha_2, linewidth = larg_linha_niveis)
                 plt.text((min_x + max_x + esp_colunas_2 + larg_colunas_2)/2, cont_elements[1][i][0] + marg_texto_nivel_2, str_latex_nivel, fontsize = tam_txt_nvl_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
 
@@ -666,6 +672,9 @@ def DIAGRAMAS_ENERGIA():
 
                 indices_energia = [ind for ind, energia in enumerate(diag_H_hei_dip) if energia == cont_elements[1][i][0]]
                 str_latex_nivel = TEXTO_DIAGRAMA(cont_elements[1][i][0], indices_energia, diag_H_hei_dip)
+
+                if cont_elements[1][i][0] == min(diag_H_hei_dip): cor_linha_2 = '#a36767'
+                else: cor_linha_2 = '#f29191'
 
                 plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = cor_linha_2, linewidth = larg_linha_niveis)
                 plt.text((min_x + max_x + esp_colunas_2 + larg_colunas_2)/2, cont_elements[1][i][0] + marg_texto_nivel_2, str_latex_nivel, fontsize = tam_txt_nvl_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
@@ -687,6 +696,9 @@ def DIAGRAMAS_ENERGIA():
             indices_energia = [ind for ind, energia in enumerate(diag_H_hei) if energia == cont_elements[0][i][0]]
             str_latex_nivel = TEXTO_DIAGRAMA(cont_elements[0][i][0], indices_energia, diag_H_hei)
 
+            if cont_elements[0][i][0] == min(diag_H_hei): cor_linha_1 = '#5a948c'
+            else: cor_linha_1 = '#9dfcf0'
+
             plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = cor_linha_1, linewidth = larg_linha_niveis)
             plt.text((min_x + max_x)/2 - larg_colunas_3 - esp_colunas_3, cont_elements[0][i][0] + marg_texto_nivel_3, str_latex_nivel, fontsize = tam_txt_nvl_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
     
@@ -702,6 +714,9 @@ def DIAGRAMAS_ENERGIA():
             indices_energia = [ind for ind, energia in enumerate(diag_H_hei_dip) if energia == cont_elements[2][i][0]]
             str_latex_nivel = TEXTO_DIAGRAMA(cont_elements[2][i][0], indices_energia, diag_H_hei_dip)
 
+            if cont_elements[2][i][0] == min(diag_H_hei_dip): cor_linha_2 = '#a36767'
+            else: cor_linha_2 = '#f29191'
+
             plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = cor_linha_2, linewidth = larg_linha_niveis)
             plt.text((min_x + max_x)/2, cont_elements[2][i][0] + marg_texto_nivel_3, str_latex_nivel, fontsize = tam_txt_nvl_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
 
@@ -716,6 +731,9 @@ def DIAGRAMAS_ENERGIA():
 
             indices_energia = [ind for ind, energia in enumerate(diag_H_hei_dip_zmn) if energia == cont_elements[3][i][0]]
             str_latex_nivel = TEXTO_DIAGRAMA(cont_elements[3][i][0], indices_energia, diag_H_hei_dip_zmn)
+
+            if cont_elements[3][i][0] == min(diag_H_hei_dip_zmn): cor_linha_3 = '#869e5d'
+            else: cor_linha_3 = '#c7eb8a'
 
             plt.plot(niveis_hei_dip_zmn_x, niveis_hei_dip_zmn_y, marker = None, color = cor_linha_3, linewidth = larg_linha_niveis)
             plt.text((min_x + max_x)/2 + larg_colunas_3 + esp_colunas_3, cont_elements[3][i][0] + marg_texto_nivel_3, str_latex_nivel, fontsize = tam_txt_nvl_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
