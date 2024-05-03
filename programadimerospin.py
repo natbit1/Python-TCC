@@ -770,7 +770,9 @@ def INTERFACE_GRAFICA():
 
     janela = Tk()
 
-    larg_jan_pixels = janela.winfo_screenheight()
+    fator_tela = 0.898 #Porcentagem visível da altura da tela (sem a barra de tarefas do Windows)
+
+    larg_jan_pixels = int(fator_tela*janela.winfo_screenheight())
     
     janela.title("Cálculo de dímeros")
     janela.configure(background = '#211954')
@@ -810,8 +812,8 @@ def INTERFACE_GRAFICA():
 
     pos_lbl_spin1 = 0.03 #Posição da primeira label (spin 1)
 
-    marg_bot_entr = 0.25 #Margem do botão em relação à última entrada (δ)
-    marg_lbl_entr = 0.008 #Margem das entradas em relação à respectiva label
+    marg_bot_entr = 0.20 #Margem do botão em relação à última entrada (δ)
+    marg_lbl_entr = 0.00 #Margem das entradas em relação à respectiva label
     marg_entr_lbl = 0.02 #Margem entre a entrada e a label seguinte
 
     #Frames
@@ -873,14 +875,14 @@ def INTERFACE_GRAFICA():
 
     #Botões
 
-    bt_gerar = Button(frame_input, text="gerar", bd=3, bg='white', fg='white', font=('verdana',8,'bold'))
+    bt_gerar = Button(frame_input, text="gerar", bd=3, bg='white', fg='black', font=('verdana',8,'bold'))
     bt_gerar.place(relx = relx_entr_int_dip + lar_entradas + marg_bot_entr, rely=0.15, relwidth=0.1, relheight=0.7)
 
     DIAGRAMAS_ENERGIA()
 
-    # canvas = FigureCanvasTkAgg(plt.gcf(), master=frame_diagr)
-    # canvas.draw()
-    # canvas.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
+    canvas = FigureCanvasTkAgg(plt.gcf(), master=frame_diagr)
+    canvas.draw()
+    canvas.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
 
     janela.mainloop()
 
