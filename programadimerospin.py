@@ -6,13 +6,15 @@ from sympy.physics.matrices import Matrix
 from sympy.physics.quantum import TensorProduct
 from sympy.physics.quantum.cg import CG
 from sympy import *
+from tkinter import *
 from matplotlib import rcParams
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from collections import Counter
 import matplotlib.pyplot as plt
 import sympy as smp
 import numpy as np
 import matplotlib.ticker as ticker
 import matplotlib.gridspec as gridspec
-from collections import Counter
 
 #Criando símbolos para parâmetros e variáveis
 
@@ -439,8 +441,6 @@ def IMPRIMIR_SAIDA():
 
     # plt.show()
 
-IMPRIMIR_SAIDA()
-
 def TEXTO_DIAGRAMA(energia, indices_energia, lista_energias):
 
     str_latex_kets = ""
@@ -764,10 +764,129 @@ def DIAGRAMAS_ENERGIA():
 
             plt.plot(ln1_hei_dip_zmn_x, ln1_hei_dip_zmn_y, ln2_hei_dip_zmn_x, ln2_hei_dip_zmn_y, marker = None, color = cor_linha_trac, linestyle='--', linewidth = larg_linha_trac)
 
-    plt.show()
+def INTERFACE_GRAFICA():
 
+    global frame_diagrama
+
+    janela = Tk()
+
+    larg_jan_pixels = janela.winfo_screenheight()
+    
+    janela.title("Cálculo de dímeros")
+    janela.configure(background = '#211954')
+    janela.geometry(str(larg_jan_pixels) + "x" + str(larg_jan_pixels))
+    janela.resizable(False, False)
+
+    janela.update_idletasks()
+
+    largura_tela = janela.winfo_screenwidth()
+    largura_janela = janela.winfo_width()
+    pos_x_janela = (largura_tela - largura_janela) // 2
+
+    janela.geometry("+{}+{}".format(pos_x_janela, 0))
+    
+    marg_frame_input_x = 0.01 #Margem horizontal do frame dos inputs
+    marg_frame_diagr_x = 0.01 #Margem horizontal do frame dos diagramas
+    marg_frame_exprs_x = 0.01 #Margem horizontal do frame das expressões
+    marg_frame_grafs_x = 0.01 #Margem horizontal do frame dos gráficos
+
+    marg_inter_frams = 0.005 #Margem entre os frames
+    marg_frames_y = 0.01 #Margem dos frames superior e inferior em relação à borda
+
+    alt_frame_input = 0.065 #Altura do frame dos inputs
+    alt_frame_diagr = 0.3 #Altura do frame dos diagramas
+    alt_frame_exprs = 0.3 #Altura do frame das expressões
+    alt_frame_grafs = 0.3 #Altura do frame dos gráficos
+
+    marg_lbl_frame_input_y = 0.18 #Margem das labels em relação à borda superior
+    marg_ent_frame_input_y = 0.15 #Margem das entradas em relação à borda superior
+
+    lar_entradas = 0.06 #Largura das entradas
+    alt_entradas = 0.7 #Altura das entradas
+
+    font_labels = 'verdana' #Fonte das labels
+    cor_labels = 'white' #Cor das labels
+    tam_labels = 9 #Tamanho da fonte das labels
+
+    pos_lbl_spin1 = 0.03 #Posição da primeira label (spin 1)
+
+    marg_bot_entr = 0.25 #Margem do botão em relação à última entrada (δ)
+    marg_lbl_entr = 0.008 #Margem das entradas em relação à respectiva label
+    marg_entr_lbl = 0.02 #Margem entre a entrada e a label seguinte
+
+    #Frames
+
+    frame_input = Frame(janela, bd=4, bg='#040d21', highlightbackground='#2d2275', highlightthickness=2)
+    frame_input.place(relx = marg_frame_input_x, rely = marg_frames_y, relwidth = 1 - 2*marg_frame_input_x, relheight = alt_frame_input)
+
+    frame_diagr = Frame(janela, bd=4, bg='#040d21', highlightbackground='#2d2275', highlightthickness=2)
+    frame_diagr.place(relx = marg_frame_diagr_x, rely = marg_frames_y + alt_frame_input + marg_inter_frams, relwidth = 1 - 2*marg_frame_input_x, relheight = alt_frame_diagr)
+
+    frame_exprs = Frame(janela, bd=4, bg='#040d21', highlightbackground='#2d2275', highlightthickness=2)
+    frame_exprs.place(relx = marg_frame_exprs_x, rely = marg_frames_y + alt_frame_input + alt_frame_diagr + 2*marg_inter_frams, relwidth = 1 - 2*marg_frame_exprs_x, relheight = alt_frame_exprs)
+
+    frame_grafs = Frame(janela, bd=4, bg='#040d21', highlightbackground='#2d2275', highlightthickness=2)
+    frame_grafs.place(relx = marg_frame_grafs_x, rely = marg_frames_y + alt_frame_input + alt_frame_diagr + alt_frame_exprs + 3*marg_inter_frams, relwidth = 1 - 2*marg_frame_grafs_x, relheight = alt_frame_grafs)
+
+    #Labels
+
+    lbl_spin1 = Label(frame_input, text="Spin 1: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
+    lbl_spin2 = Label(frame_input, text="Spin 2: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
+    lbl_int_zmn = Label(frame_input, text="α: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
+    lbl_int_dip = Label(frame_input, text="δ: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
+
+    lrel_lbl_spin1 = lbl_spin1.winfo_reqwidth()/larg_jan_pixels
+    lrel_lbl_spin2 = lbl_spin2.winfo_reqwidth()/larg_jan_pixels
+    lrel_lbl_int_zmn = lbl_int_zmn.winfo_reqwidth()/larg_jan_pixels
+    lrel_lbl_int_dip = lbl_int_dip.winfo_reqwidth()/larg_jan_pixels
+
+    relx_lbl_spin1 = pos_lbl_spin1
+    relx_lbl_spin2 = relx_lbl_spin1 + lrel_lbl_spin1 + marg_lbl_entr + lar_entradas + marg_entr_lbl
+    relx_lbl_int_zmn = relx_lbl_spin2 + lrel_lbl_spin2 + marg_lbl_entr + lar_entradas + marg_entr_lbl
+    relx_lbl_int_dip = relx_lbl_int_zmn + lrel_lbl_int_zmn + marg_lbl_entr + lar_entradas + marg_entr_lbl
+
+    #Posicionando as labels 
+    
+    lbl_spin1.place(relx = relx_lbl_spin1, rely = marg_lbl_frame_input_y)
+    lbl_spin2.place(relx = relx_lbl_spin2, rely = marg_lbl_frame_input_y)
+    lbl_int_zmn.place(relx = relx_lbl_int_zmn, rely = marg_lbl_frame_input_y)
+    lbl_int_dip.place(relx = relx_lbl_int_dip, rely = marg_lbl_frame_input_y)
+
+    #Entradas
+
+    relx_entr_spin1 = relx_lbl_spin1 + lrel_lbl_spin1 + + marg_lbl_entr
+    relx_entr_spin2 = relx_lbl_spin2 + lrel_lbl_spin2 + marg_lbl_entr
+    relx_entr_int_zmn = relx_lbl_int_zmn + lrel_lbl_int_zmn + marg_lbl_entr
+    relx_entr_int_dip = relx_lbl_int_dip + lrel_lbl_int_dip + marg_lbl_entr
+
+    entrada_spin1 = Entry(frame_input)
+    entrada_spin1.place(relx = relx_entr_spin1, rely = marg_ent_frame_input_y, relwidth = lar_entradas, relheight = alt_entradas)
+
+    entrada_spin2 = Entry(frame_input)
+    entrada_spin2.place(relx = relx_entr_spin2, rely = marg_ent_frame_input_y, relwidth = lar_entradas, relheight = alt_entradas)
+
+    entrada_int_zmn = Entry(frame_input)
+    entrada_int_zmn.place(relx = relx_entr_int_zmn, rely = marg_ent_frame_input_y, relwidth = lar_entradas, relheight = alt_entradas)
+
+    entrada_int_dip = Entry(frame_input)
+    entrada_int_dip.place(relx = relx_entr_int_dip, rely = marg_ent_frame_input_y, relwidth = lar_entradas, relheight = alt_entradas)
+
+    #Botões
+
+    bt_gerar = Button(frame_input, text="gerar", bd=3, bg='white', fg='white', font=('verdana',8,'bold'))
+    bt_gerar.place(relx = relx_entr_int_dip + lar_entradas + marg_bot_entr, rely=0.15, relwidth=0.1, relheight=0.7)
+
+    DIAGRAMAS_ENERGIA()
+
+    # canvas = FigureCanvasTkAgg(plt.gcf(), master=frame_diagr)
+    # canvas.draw()
+    # canvas.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
+
+    janela.mainloop()
+
+IMPRIMIR_SAIDA()
+INTERFACE_GRAFICA()
 DIAGRAMAS_ENERGIA()
-
 
 """#Plotando gráfico das quantidades magnéticas e termodinâmicas do sistema
 
