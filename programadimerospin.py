@@ -63,18 +63,6 @@ rcParams['text.usetex'] = True
 
 #Escopo do programa
 
-def PRODUTO_INTERNO(spin_estado1,spin_estado2,m1,m2): #ESSA FUNÇÃO CALCULA O PRODUTO INTERNO ENTRE DOIS ESTADOS NA BASE LOCAL OU ACOPLADA (BRA-KET)
-    
-    if spin_estado1==spin_estado2 and m1==m2: return 1  #se os estados forem iguais, o produto interno é 1
-    else: return 0 #se forem diferentes, o produto interno é 0
-
-def PRODUTO_TENSORIAL(entidade, operador): #ESSA FUNÇÃO EXPANDE A MATRIZ DE UM OPERADOR ATRAVÉS DA OPERAÇÃO PRODUTO TENSORIAL
-
-    if entidade == 1: op_expand = TensorProduct(operador,eye(dim2))
-    if entidade == 2: op_expand = TensorProduct(eye(dim1),operador)
-
-    return op_expand
-
 def CONSTRUTOR_OPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERADOR DE SPIN NA BASE LOCAL OU ACOPLADA
 
     op = Matrix([]) #inicializando o operador op como uma matriz vazia
@@ -94,9 +82,9 @@ def CONSTRUTOR_OPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERA
 
             #um novo elemento é gerado a cada valor de m2
                 
-            if operador == 'componente_z': elemento_matriz = m2*ℏ*PRODUTO_INTERNO(s1,s2,m1,m2)
-            if operador == 'escada+': elemento_matriz = sqrt(spin*(spin + 1) - m2*(m2 + 1))*ℏ*PRODUTO_INTERNO(s1,s2,m1,m2+1)
-            if operador == 'escada-': elemento_matriz = sqrt(spin*(spin + 1) - m2*(m2 - 1))*ℏ*PRODUTO_INTERNO(s1,s2,m1,m2-1)
+            if operador == 'componente_z': elemento_matriz = m2*ℏ*int((s1, m1) == (s2, m2))
+            if operador == 'escada+': elemento_matriz = sqrt(spin*(spin + 1) - m2*(m2 + 1))*ℏ*int((s1, m1) == (s2, m2 + 1))
+            if operador == 'escada-': elemento_matriz = sqrt(spin*(spin + 1) - m2*(m2 - 1))*ℏ*int((s1, m1) == (s2, m2 - 1))
 
             linha_nova.append(elemento_matriz) #nova linha gerada
 
@@ -155,14 +143,14 @@ def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA 
 
     #Calculando as componentes e os operadores escada relativos a ambos os spins
     
-    S1z_bl = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'componente_z')) #componente z de S1 na base local
-    S2z_bl = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'componente_z')) #componente z de S2 na base local
+    S1z_bl = TensorProduct(CONSTRUTOR_OPERADOR('local', spin1, 'componente_z'), eye(dim2)) #componente z de S1 na base local
+    S2z_bl = TensorProduct(eye(dim1), CONSTRUTOR_OPERADOR('local', spin2, 'componente_z')) #componente z de S2 na base local
 
-    S1p_bl = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'escada+')) #operador de levantamento do spin 1 na base local
-    S1n_bl = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'escada-')) #operador de abaixamento do spin 1 na base local
+    S1p_bl = TensorProduct(CONSTRUTOR_OPERADOR('local', spin1, 'escada+'), eye(dim2)) #operador de levantamento do spin 1 na base local
+    S1n_bl = TensorProduct(eye(dim1), CONSTRUTOR_OPERADOR('local', spin1, 'escada-')) #operador de abaixamento do spin 1 na base local
 
-    S2p_bl = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'escada+')) #operador de levantamento do spin 2 na base local
-    S2n_bl = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'escada-')) #operador de abaixamento do spin 2 na base local
+    S2p_bl = TensorProduct(CONSTRUTOR_OPERADOR('local', spin2, 'escada+'), eye(dim2)) #operador de levantamento do spin 2 na base local
+    S2n_bl = TensorProduct(eye(dim1), CONSTRUTOR_OPERADOR('local', spin2, 'escada-')) #operador de abaixamento do spin 2 na base local
 
     Sz_ba = CONSTRUTOR_OPERADOR('acoplada', spin1 + spin2, 'componente_z') #componente z do spin total
 
