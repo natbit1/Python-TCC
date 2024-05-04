@@ -1,43 +1,921 @@
-import tkinter as tk
+#DETERMINAÇÃO DO COMPORTAMENTO MAGNÉTICO DE UM SISTEMA DE DÍMEROS DESACOPLADOS DE SPINS SUJEITOS À INTERAÇÃO DE TROCA + INTERAÇÃO DIPOLAR
 
-def toggle_selection(event):
-    x, y = event.x, event.y
-    for i, (x0, y0, x1, y1) in enumerate(checkboxes_coords):
-        if x0 <= x <= x1 and y0 <= y <= y1:
-            selected_options[i] = not selected_options[i]
-            update_checkboxes()
+#importando funções e bibliotecas
 
-def update_checkboxes():
-    canvas.delete("all")
-    for i, (selected, (x0, y0, x1, y1)) in enumerate(zip(selected_options, checkboxes_coords)):
-        canvas.create_oval(x0, y0, x1, y1, outline="black", width=2, fill="green" if selected else "white")
-        if selected:
-            center_x = (x0 + x1) / 2
-            center_y = (y0 + y1) / 2
-            canvas.create_oval(center_x - 5, center_y - 5, center_x + 5, center_y + 5, outline="black", width=0, fill="black")
+from sympy.physics.matrices import Matrix
+from sympy.physics.quantum import TensorProduct
+from sympy.physics.quantum.cg import CG
+from sympy import *
+from tkinter import *
+from matplotlib import rcParams
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from collections import Counter
+import matplotlib.pyplot as plt
+import sympy as smp
+import numpy as np
+import matplotlib.ticker as ticker
+import matplotlib.gridspec as gridspec
 
-def show_selection():
-    print("Opções selecionadas:", selected_options)
+#Criando símbolos para parâmetros e variáveis
 
-root = tk.Tk()
-root.title("Caixas de Marcação")
+J = Symbol('J', real=True, constant=True,  positive=True)  #Constante de acoplamento magnético
+N = Symbol('N', real=True, constant=True,  positive=True)  #Número de dímeros
+k = Symbol('k', real=True, constant=True,  positive=True)  #Constante de Boltzmann
+g = Symbol('g', real=True, constant=True,  positive=True)  #Constante giromagnética
+μz = Symbol('μz', real=True, constant=True, positive=True)  #Momento magnético na direção z
+μB = Symbol('μB', real=True, constant=True, positive=True)  #Magneton de Bohr
+μ0 = Symbol('μ0', real=True, constant=True, positive=True)  #Permeabilidade magnética do vácuo
+β = Symbol('β', real=True, constant=False, positive=True)  #Fator beta (β = 1/(kT))
+x = Symbol('x', real=True, constant=False, positive=True)  #Variável de substituição
+y = Symbol('y', real=True, constant=True, positive=False)  #Variável de substituição
+T = Symbol('T', real=True, constant=False, positive=True)  #Variável de substituição
+Bz = Symbol('Bz', real=True, constant=True, positive=True)  #Campo magnético na direção z
+bz = Symbol('bz', real=True, constant=False, positive=True)  #bz = g*μB*Bz
+D = Symbol('D', real=True, constant=True, positive=True) #Constante da interação dipolar
+vp = Symbol('D', real=True, constant=True, positive=True) #Constante auxiliar positiva para cálculo de limite
+vnp = Symbol('D', real=True, constant=True, positive=False) #Constante auxiliar não positiva para cálculo de limite
+α = Symbol('D', real=True, constant=True, positive=True) #Constante auxiliar não positiva para cálculo de limite
 
-selected_options = [False, False, False]
+#Dados de entrada (input)
 
-canvas = tk.Canvas(root, width=100, height=150)
-canvas.grid(row=0, column=0, columnspan=2)
+# spin1 = smp.Rational(input("spin 1: "))
+# spin2 = smp.Rational(input("spin 2: "))
 
-checkboxes_coords = [(10, 20 + i * 30, 30, 40 + i * 30) for i in range(3)]
+sinal_J = str(input("sinal de J: "))
+fator_J = int(sinal_J + '1')
 
-canvas.bind("<Button-1>", toggle_selection)
+# int_zmn_abs = smp.Rational(input("Intensidade Zeeman em valores absolutos: "))
+# int_dip_abs = smp.Rational(input("Intensidade Dipolar em valores absolutos: "))
 
-show_button = tk.Button(root, text="Mostrar Seleção", command=show_selection)
-show_button.grid(row=1, column=0, columnspan=2, pady=10)
+#Definindo parâmetros
 
-update_checkboxes()
+# dim1 = int(2*spin1+1) #dimensão do espaço de estados do spin 1
+# dim2 = int(2*spin2+1) #dimensão do espaço de estados do spin 2
 
-root.mainloop()
+# min_spin_total = ((spin1 - spin2)*(spin1 - spin2))**(1/2) #Valor minimo do spin total na base acoplada
+# max_spin_total = spin1 + spin2 #Valor maximo do spin total na base acoplada
 
+const_J = fator_J*J #Constante J (carrega o sinal positivo ou negativo)
+
+ℏ = 1  #Constante reduzida de Planck
+
+rcParams['text.usetex'] = True
+
+#Escopo do programa
+
+def PRODUTO_INTERNO(spin_estado1,spin_estado2,m1,m2): #ESSA FUNÇÃO CALCULA O PRODUTO INTERNO ENTRE DOIS ESTADOS NA BASE LOCAL OU ACOPLADA (BRA-KET)
+    
+    if spin_estado1==spin_estado2 and m1==m2: return 1  #se os estados forem iguais, o produto interno é 1
+    else: return 0 #se forem diferentes, o produto interno é 0
+
+def PRODUTO_TENSORIAL(entidade, operador): #ESSA FUNÇÃO EXPANDE A MATRIZ DE UM OPERADOR ATRAVÉS DA OPERAÇÃO PRODUTO TENSORIAL
+
+    if entidade == 1: op_expand = TensorProduct(operador,eye(dim2))
+    if entidade == 2: op_expand = TensorProduct(eye(dim1),operador)
+
+    return op_expand
+
+def CONSTRUTOR_OPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERADOR DE SPIN NA BASE LOCAL OU ACOPLADA
+
+    op = Matrix([]) #inicializando o operador op como uma matriz vazia
+
+    m1 = spin #inicializando m1 
+    s1 = spin #inicializando s1
+    count = 0 #inicializando contador de linhas
+        
+    while m1>=-s1: #esse laço gera as linhas da matriz do operador
+
+        linha_nova = [] #toda vez que uma linha é adicionada, a lista é inicializada
+        matriz_linha = 0 #toda vez que uma linha é adicionada, a matriz linha é inicializada
+        m2 = spin #(re)inicializando m2
+        s2 = spin #(re)inicializando s2
+
+        while m2>=-s2: #esse laço gera as colunas da matriz do operador
+
+            #um novo elemento é gerado a cada valor de m2
+                
+            if operador == 'componente_z': elemento_matriz = m2*ℏ*PRODUTO_INTERNO(s1,s2,m1,m2)
+            if operador == 'escada+': elemento_matriz = sqrt(spin*(spin + 1) - m2*(m2 + 1))*ℏ*PRODUTO_INTERNO(s1,s2,m1,m2+1)
+            if operador == 'escada-': elemento_matriz = sqrt(spin*(spin + 1) - m2*(m2 - 1))*ℏ*PRODUTO_INTERNO(s1,s2,m1,m2-1)
+
+            linha_nova.append(elemento_matriz) #nova linha gerada
+
+            m2 = m2-1 #m2 varre o intervalo de -s2 a +s2
+
+            if base=='acoplada' and m2<-s2: #na base acoplada, quando m2 atinge o valor extremo do spin
+
+                s2 = s2-1 #o spin é diminuido em 1 unidade
+                m2 = s2 #e m2 retorna ao maior valor
+
+        m1 = m1-1 #m1 varre o intervalo de -s1 a +s1
+        
+        if base=='acoplada' and m1<-s1: #na base acoplada, quando m2 atinge o valor extremo do spin
+
+            s1 = s1-1 #o spin é diminuido em 1 unidade
+            m1 = s1 #e m2 retorna ao maior valor
+                
+        matriz_linha = Matrix([linha_nova]) #a linha é convertida numa matriz para entrar na funcao row_insert
+        op = op.row_insert(count, matriz_linha) #linha inserida na matriz Op
+        count = count+1 #conta o número de linhas da matriz Op
+        
+    return op
+
+def MATRIZ_BASE_ACOPLADA(matriz_base_local): #ESSA FUNÇÃO TRANSFORMA UMA MATRIZ PARA A BASE ACOPLADA
+
+    lista_matriz_transf = [] #inicializando a lista da matriz mudança de base
+
+    for spin_total in np.arange(max_spin_total, min_spin_total-1,-1):
+        for comp_spin_total in np.arange(spin_total, -spin_total-1, -1):
+
+            linha_matrix_transf = [] #Toda vez que uma linha da matriz mudança de base e gerada, a linha seguinte começa a ser gerada
+            
+            for comp_z_spin1 in np.arange(spin1, -spin1-1,-1):
+                for comp_z_spin2 in np.arange(spin2, -spin2-1, -1):
+            
+                    coef_clebsch_gordan = CG(j1=spin1, m1=comp_z_spin1, j2=spin2, m2=comp_z_spin2, j3=spin_total, m3=comp_spin_total).doit() #coeficiente de Clebsch-Gordan
+                    linha_matrix_transf.append(coef_clebsch_gordan) #adicionando o coeficiente de Clebsch-Gordan como elemento da matriz mudança de base
+
+            lista_matriz_transf.append(linha_matrix_transf) #Adicionando linha à lista da matriz mudança de base
+
+    matriz_transf = Matrix(lista_matriz_transf)  #Matriz mudança de base (ou de transformação)
+    transp_matriz_transf = matriz_transf.transpose() #Transposta da matriz mudança de base (ou de transformação)
+
+    matriz_base_acoplada = matriz_transf*matriz_base_local*transp_matriz_transf #Matriz de entrada na base acoplada
+
+    return matriz_base_acoplada
+
+def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
+
+    #Variáveis globais
+
+    global Sz_ba
+    global H_hei
+    global H_zmn
+    global H_dip
+
+    #Calculando as componentes e os operadores escada relativos a ambos os spins
+    
+    S1z_bl = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'componente_z')) #componente z de S1 na base local
+    S2z_bl = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'componente_z')) #componente z de S2 na base local
+
+    S1p_bl = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'escada+')) #operador de levantamento do spin 1 na base local
+    S1n_bl = PRODUTO_TENSORIAL(1,CONSTRUTOR_OPERADOR('local', spin1, 'escada-')) #operador de abaixamento do spin 1 na base local
+
+    S2p_bl = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'escada+')) #operador de levantamento do spin 2 na base local
+    S2n_bl = PRODUTO_TENSORIAL(2,CONSTRUTOR_OPERADOR('local', spin2, 'escada-')) #operador de abaixamento do spin 2 na base local
+
+    Sz_ba = CONSTRUTOR_OPERADOR('acoplada', spin1 + spin2, 'componente_z') #componente z do spin total
+
+    S1x_bl = Rational(1,2)*(S1p_bl + S1n_bl) #componente x de S1 na base local
+    S2x_bl = Rational(1,2)*(S2p_bl + S2n_bl) #componente x de S2 na base local
+
+    S1y_bl = -I*Rational(1,2)*(S1p_bl - S1n_bl) #componente y de S1 na base local
+    S2y_bl = -I*Rational(1,2)*(S2p_bl - S2n_bl) #componente y de S2 na base local
+
+    #Combinando operadores
+
+    prod_comp_z = S1z_bl*S2z_bl #produto das componentes z
+    comb_ops_desenv = S1x_bl*S2x_bl + S1y_bl*S2y_bl + prod_comp_z #desenvolvimento do produto -S1*S2 
+
+    #Fazendo a transformaçao dos operadores para a base acoplada
+
+    prod_comp_z_ba = MATRIZ_BASE_ACOPLADA(prod_comp_z) #Diagonalizando o produto das componentes z
+    comb_ops_ba = MATRIZ_BASE_ACOPLADA(comb_ops_desenv) #Diagonalizando a matriz ProdOpsDesenv
+
+    #Termos do hamiltoniano total
+
+    H_hei = -const_J*comb_ops_ba #Hamiltoniano de Heisenberg
+    H_zmn = bz*Sz_ba #Hamiltoniano de Zeemann
+    H_dip = D*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
+
+    if int_zmn_abs == 0: H_zmn = H_zmn.subs(bz,0) 
+    if int_dip_abs == 0: H_dip = H_dip.subs(D,0)
+
+    #Hamiltoniano total:
+
+    H_total = H_hei + H_zmn + H_dip
+
+    return H_total
+
+def FUNCAO_DE_PARTICAO(): #ESSA FUNÇÃO CALCULA A FUNÇÃO DE PARTIÇÃO DO SISTEMA A PARTIR DO HAMILTONIANO
+
+    global exp_H #Variável global
+
+    exp_H = exp(-β*HAMILTONIANO(spin1,spin2)) #Matriz exponencial do Hamiltoniano
+    Z = exp_H.trace() #Calculando o traço da matriz exponencial -β*HAMILTONIANO()
+
+    return Z
+
+def FUNCAO_DENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TERMODINÂMICAS DO SISTEMA A PARTIR DA FUNÇÃO DE PARTIÇÃO
+    
+    #Variáveis globais
+
+    global S_total
+
+    #Funções termodinâmicas e magnéticas
+
+    if funcao == 'energia_interna_reduzida':
+
+        u = simplify(-diff(ln(FUNCAO_DE_PARTICAO()),β))
+
+        return u
+    
+    if funcao == 'entropia_reduzida':
+
+        s = simplify(k*(-β*diff(ln(FUNCAO_DE_PARTICAO()),β) + ln(FUNCAO_DE_PARTICAO())))
+
+        return s
+    
+    if funcao == 'energia_livre_helmholtz_reduzida':
+
+        f = -ln(FUNCAO_DE_PARTICAO())/β
+
+        return f
+    
+    if funcao == 'calor_especifico':
+
+        c = simplify((k*β**2)*diff(ln(FUNCAO_DE_PARTICAO()),β,2))
+
+        return c
+    
+    if funcao == 'magnetizacao_reduzida':
+
+        prod_Sz_exp = Sz_ba*exp_H
+        mz = -g*μB*prod_Sz_exp.trace()
+
+        return mz
+    
+    if funcao == 'susceptibilidade_magnetica_reduzida':
+
+        Sp_ba = CONSTRUTOR_OPERADOR('acoplada', max_spin_total, 'escada+') #operador de levantamento do spin total na base acoplada
+        Sn_ba = CONSTRUTOR_OPERADOR('acoplada', max_spin_total, 'escada-') #operador de abaixamento do spin total na base acoplada
+
+        Sx_ba = Rational(1,2)*(Sp_ba + Sn_ba) #componente x do spin total na base acoplada
+        Sy_ba = -I*Rational(1,2)*(Sp_ba - Sn_ba) #componente y do spin total na base acoplada
+
+        S2_ba = Sx_ba**2 + Sy_ba**2 + Sz_ba**2 #operador S2 na base acoplada
+
+        S_total = (S2_ba + Rational(1,4)*eye(dim1*dim2))**Rational(1,2) - Rational(1,2)*eye(dim1*dim2) #Matriz spin total
+
+        comb_S2_exp = (2*S_total + eye(dim1*dim2))*S2_ba*exp_H #expressão combinada de S2_ba e de exp_H
+
+        χ = smp.Rational(1,3)*(g*μB)**2*β*comb_S2_exp.trace()/FUNCAO_DE_PARTICAO()
+
+        return χ
+
+def LIMITE_PROPRIEDADES(func_entrada, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
+
+    if func_entrada[0] == 'entropia_reduzida': func = func_entrada[1]/k
+    elif func_entrada[0] == 'magnetizacao_reduzida': func = func_entrada[1]/(g*μB)
+    elif func_entrada[0] == 'susceptibilidade_magnetica_reduzida': func = func_entrada[1]/(β*(g*μB)**2)
+    else: func = func_entrada[1]
+
+    lim_func = limit(func,β,valor_limite)
+
+    return lim_func
+
+def IMPRIMIR_SAIDA():
+
+    # H_total = HAMILTONIANO(spin1,spin2) #Hamiltoniano total
+
+    # str_matriz_H = "" #inicializando a string da matriz do hamiltoniano
+    # str_c = "" #inicializando a string de caracteres "c" para o comando LaTeX
+
+    # if int_zmn_abs == 0 and int_dip_abs == 0: nome_var_H = "H"      
+    # else: nome_var_H = "H_{total}"
+
+    # for elemento in range(0, dim1**2*dim2**2): #esse laço varre toda a matriz do hamiltoniano, sendo que dim1**2*dim2**2 é o número de elementos da matriz
+
+    #     if elemento<dim1*dim2: str_c = str_c + "c" #o número de caracteres "c" é a dimensão máxima da matriz
+        
+    #     str_elemento = str(H_total[elemento]) #formatando cada elemento da matriz do hamiltoniano numa string
+    #     str_elemento_mod = str_elemento.replace(" ","")  #removendo os espaços vazios
+
+    #     if str_elemento[0]=='-': #Se o primeiro caractere da string for o sinal "-":
+
+    #         str_elemento_mod = str_elemento_mod + "+" #é somado o sinal "+" no final da string
+    #         sinal_termo = "-" #e o sinal é guardado
+            
+    #     else: #Caso contrário, se for o sinal "+":
+
+    #         str_elemento_mod = "+" + str_elemento_mod + "+" #é somado o sinal "+" no início e no fim da string
+    #         sinal_termo = "" #e uma string vazia é guardada na variável sinal_termo 
+
+    #     list_index_sinais = [i for i, char in enumerate(str_elemento_mod) if char == '+' or char == '-'] #lista dos índices dos sinais "+" e "-" da string modificada
+
+    #     for i in range(0,len(list_index_sinais)-1): #esse laço varre os termos (heisenberg, zeeman e dipolar) em cada elemento
+
+    #         str_termo = str_elemento_mod[list_index_sinais[i]:list_index_sinais[i+1]]
+
+    #         if i>0: sinal_termo = " " + str_termo[0] + " "
+
+    #         if "b" in str_termo: str_termo = str_termo[0:str_termo.index("b")+1] + "_" + str_termo[str_termo.index("b")+1:] #adicionando 
+    #         if "*" in str_termo: str_termo = str_termo[0:str_termo.index("*")] + str_termo[str_termo.index("*")+1:] #removendo o sinal "*" da string 
+    #         if "/" in str_termo:
+
+    #             str_num_termo = str_termo[1:str_termo.index("/")]
+    #             str_den_termo = str_termo[str_termo.index("/")+1:]
+
+    #             str_latex_termo = r"\frac{" + str_num_termo + "}{" + str_den_termo + "}"
+
+    #         else: str_latex_termo = str_termo[1:]
+
+    #         str_matriz_H = str_matriz_H + sinal_termo + str_latex_termo
+
+    #     if elemento < dim1**2*dim2**2 - 1 and (elemento+1)%(dim1*dim2)!=0: str_matriz_H = str_matriz_H + " & "
+    #     if elemento < dim1**2*dim2**2 - dim1*dim2 and (elemento+1)%(dim1*dim2)==0: str_matriz_H = str_matriz_H + r" \\ "
+                
+    # latex_matriz_H = "$" + nome_var_H + r" = \left(\begin{array}{" + str_c + "} " + str_matriz_H + r" \end{array}\right)$" #comando LaTeX
+
+    #plt.text(0, 1, latex_matriz_H, fontsize=14)
+   
+    # HAMILTONIANO
+    
+    # print("\nRepresentação do hamiltoniano de Heisenberg na base acoplada:\n")
+    # pprint(HAMILTONIANO(spin1,spin2))
+
+    # #FUNÇÃO DE PARTIÇÃO
+    
+    print("\nFunção de partição:\n")
+    print("Zn =",FUNCAO_DE_PARTICAO())
+    print("\n")
+
+    # #ENERGIA INTERNA REDUZIDA
+
+    # u = FUNCAO_DENSIDADE('energia_interna_reduzida')
+    
+    # print("Energia interna reduzida:\n")
+    # print("u =",u)
+    # print("\n")
+    # print("J > 0 (ferromagnético):\n")
+    # print("T → 0: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], oo, "+"))
+    # print("T → ∞: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], 0, "+"))
+    # print("\n")
+    # print("J < 0 (antiferromagnético):\n")
+    # print("T → 0: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], oo, "-"))
+    # print("T → ∞: u →",LIMITE_PROPRIEDADES(['energia_interna_reduzida', u], 0, "-"))
+    # print("\n")
+
+    # #ENTROPIA REDUZIDA
+
+    # s = FUNCAO_DENSIDADE('entropia_reduzida')
+    
+    # print("Entropia reduzida:\n")
+    # print("s =",s)
+    # print("\n")
+    # print("J > 0 (ferromagnético):\n")
+    # print("T → 0: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], oo, "+"))
+    # print("T → ∞: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], 0, "+"))
+    # print("\n")
+    # print("J < 0 (antiferromagnético):\n")
+    # print("T → 0: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], oo, "-"))
+    # print("T → ∞: s →",LIMITE_PROPRIEDADES(['entropia_reduzida', s], 0, "-"))
+    # print("\n")
+
+    # #ENERGIA LIVRE DE HELMHOLTZ REDUZIDA
+
+    # f = FUNCAO_DENSIDADE('energia_livre_helmholtz_reduzida')
+    
+    # print("Energia livre de Helmholtz reduzida:\n")
+    # print("f =",f)
+    # print("\n")
+    # print("J > 0 (ferromagnético):\n")
+    # print("T → 0: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], oo, "+"))
+    # print("T → ∞: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], 0, "+"))
+    # print("\n")
+    # print("J < 0 (antiferromagnético):\n")
+    # print("T → 0: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], oo, "-"))
+    # print("T → ∞: f →",LIMITE_PROPRIEDADES(['energia_livre_helmholtz_reduzida', f], 0, "-"))
+    # print("\n")
+
+    # #CALOR ESPECÍFICO
+
+    # c = FUNCAO_DENSIDADE('calor_especifico')
+    
+    # print("Calor específico:\n")
+    # print("c =",c)
+    # print("\n")
+    # print("J > 0 (ferromagnético):\n")
+    # print("T → 0: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], oo, "+"))
+    # print("T → ∞: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], 0, "+"))
+    # print("\n")
+    # print("J < 0 (antiferromagnético):\n")
+    # print("T → 0: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], oo, "-"))
+    # print("T → ∞: c →",LIMITE_PROPRIEDADES(['calor_especifico', c], 0, "-"))
+    # print("\n")
+
+    # #MAGNETIZAÇÃO REDUZIDA
+
+    # mz = FUNCAO_DENSIDADE('magnetizacao_reduzida')
+
+    # print("Magnetização reduzida:\n")
+    # print("mz =",mz)
+    # print("\n")
+
+    # if mz!=0:
+
+    #     print("J > 0 (ferromagnético):\n")
+    #     print("T → 0: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], oo, "+"))
+    #     print("T → ∞: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], 0, "+"))
+    #     print("\n")
+    #     print("J < 0 (antiferromagnético):\n")
+    #     print("T → 0: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], oo, "-"))
+    #     print("T → ∞: mz →",LIMITE_PROPRIEDADES(['magnetizacao_reduzida', mz], 0, "-"))
+    #     print("\n")
+
+    #SUSCEPTIBILIDADE MAGNÉTICA REDUZIDA
+
+    χ = FUNCAO_DENSIDADE('susceptibilidade_magnetica_reduzida')
+
+    print("Susceptibilidade magnética reduzida:\n")
+    print("χ =",χ)
+    # print("\n")
+    # print("J > 0 (ferromagnético):\n")
+    # print("T → 0: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], oo, "+"))
+    # print("T → ∞: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], 0, "+"))
+    # print("\n")
+    # print("J < 0 (antiferromagnético):\n")
+    # print("T → 0: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], oo, "-"))
+    # print("T → ∞: χ →",LIMITE_PROPRIEDADES(['susceptibilidade_magnetica_reduzida', χ], 0, "-"))
+    # print("\n")
+
+    # plt.show()
+
+def TEXTO_DIAGRAMA(energia, indices_energia, lista_energias):
+
+    str_latex_kets = ""
+
+    lista_niveis = sorted(list(set(lista_energias))) #Obtendo lista de níveis de energia
+
+    str_energia = str(energia) #formatando o valor da energia numa string
+
+    if str_energia[0]=='-': sinal_energia = "-" #Se o primeiro caractere da string for o sinal negativo, ele é guardado
+    else: #Caso contrário,
+        
+        str_energia = "+" + str_energia #é somado um sinal positivo no início da string
+        sinal_energia = "" #e a variável sinal_termo assume um valor vazio
+
+    if sinal_J == "+": str_J = "J"
+    else: str_J = "|J|"
+
+    if "/" in str_energia: #Se houver barra de divisão na string, o numerador e o denominador da fração são separados
+
+        str_num_energia = str_energia[1:str_energia.index("/")]
+
+        if str_num_energia == "1": str_num_energia = ""
+
+        str_den_energia = str_energia[str_energia.index("/")+1:]
+        str_latex_energia = r"\frac{" + str_num_energia + str_J + "}{" + str_den_energia + "}"
+
+    else: 
+        
+        str_num_energia = str_energia[1:]
+
+        if str_num_energia == "1": str_num_energia = ""
+
+        str_latex_energia = str_num_energia + str_J
+
+    str_latex_energia = "$E_" + str(lista_niveis.index(energia) + 1) + " = " + sinal_energia + str_latex_energia + "$"
+
+    #Construindo a lista de estados da base acoplada
+
+    diag_spin_total = list(S_total.diagonal())
+    diag_Sz_ba = list(Sz_ba.diagonal())
+    lista_estados = list(zip(diag_spin_total, diag_Sz_ba))
+
+    for j in range(0, len(indices_energia)):
+
+        estado = lista_estados[indices_energia[j]]
+        ket = r"$\left|" + str(estado[0]) + ", " + str(estado[1]) + r"\right\rangle$"
+
+        str_latex_kets = str_latex_kets + ', ' + ket
+
+    #texto_nivel = texto_nivel[1:]
+    str_latex_nivel = r"\bf{" + str_latex_energia + "; " + str_latex_kets[1:] + "}"
+
+    return str_latex_nivel
+
+def DIAGRAMAS_ENERGIA(): 
+
+    global spin1
+    global spin2
+    global int_zmn_abs
+    global int_dip_abs
+    global dim1
+    global dim2
+    global min_spin_total
+    global max_spin_total
+
+    spin1 = Rational(entr_spin1.get())
+    spin2 = Rational(entr_spin2.get())
+    int_zmn_abs = Rational(entr_int_zmn.get())
+    int_dip_abs = Rational(entr_int_dip.get())
+
+    dim1 = int(2*spin1+1) #dimensão do espaço de estados do spin 1
+    dim2 = int(2*spin2+1) #dimensão do espaço de estados do spin 2
+
+    min_spin_total = ((spin1 - spin2)*(spin1 - spin2))**(1/2) #Valor minimo do spin total na base acoplada
+    max_spin_total = spin1 + spin2 #Valor maximo do spin total na base acoplada
+
+    IMPRIMIR_SAIDA()
+
+    #Inicializando variáveis
+
+    lista_diags_num = [] #lista de armazenamento das diagonais das matrizes
+    cont_elements = [] #lista de contagem dos elementos da diagonal
+
+    #Fazendo todas combinações possíveis das interações
+
+    H_hei_zmn = H_hei + H_zmn #Hamiltoniano de Heisenberg + Zeeman
+    H_hei_dip = H_hei + H_dip #Hamiltoniano de Heisenberg + Dipolar
+    H_hei_dip_zmn = H_hei + H_dip + H_zmn #Hamiltoniano de Heisenberg + Dipolar + Zeeman
+
+    #Extraindo a diagonal principal das matrizes das interações em valores absolutos 
+
+    diag_H_hei = list(H_hei.diagonal()/J) #Diagonal principal hamiltoniano de Heisenberg
+    diag_H_hei_zmn = list(H_hei_zmn.diagonal().subs(bz,int_zmn_abs*J)/J) #Diagonal principal hamiltoniano de Heisenberg + Zeeman
+    diag_H_hei_dip = list(H_hei_dip.diagonal().subs(D,int_dip_abs*J)/J) #Diagonal principal hamiltoniano de Heisenberg + Dipolar
+    diag_H_hei_dip_zmn = list(H_hei_dip_zmn.diagonal().subs(bz,int_zmn_abs*J).subs(D,int_dip_abs*J)/J) #Diagonal principal hamiltoniano de Heisenberg + Dipolar + Zeeman
+
+    #Construindo a matriz das diagonais
+
+    lista_diags_num.append(diag_H_hei)
+
+    if int_zmn_abs != 0: lista_diags_num.append(diag_H_hei_zmn)
+    if int_dip_abs != 0: lista_diags_num.append(diag_H_hei_dip)
+    if int_zmn_abs != 0 and int_dip_abs != 0: lista_diags_num.append(diag_H_hei_dip_zmn)
+
+    lista_nums = [valor for sublist in lista_diags_num for valor in sublist]
+
+    #Fazendo a contagem dos elementos das diagonais
+
+    for i in range(0, len(lista_diags_num)): cont_elements.append(list(Counter(lista_diags_num[i]).items()))
+
+    #Parâmetros de ajuste do diagrama
+
+    min_x, max_x = 0, 10 #Limites de plotagem para o eixo x
+
+    fator_ajuste = 1.2 #Fator de ajuste de expansão vertical
+
+    min_energia = float(min(lista_nums))*fator_ajuste #Mínimo de energia
+    max_energia = float(max(lista_nums))*fator_ajuste #Máximo de energia
+
+    larg_coluna_1 = 4 #largura da coluna quando há apenas uma interação
+    larg_colunas_2 = 3 #largura das colunas quando há duas interações
+    larg_colunas_3 = 2 #largura das colunas quando há todas as interações
+
+    esp_colunas_2 = 3 #Espaçamento entre as colunas quando há duas interações
+    esp_colunas_3 = 2 #Espaçamento entre as colunas quando há todas as interações
+
+    larg_linha_niveis = 6 #largura da linha dos níveis de energia
+    larg_linha_trac = 1.5 #largura da linha tracejada entre as colunas
+
+    cor_linha_trac = '#858585' #cor da linha tracejada
+
+    #Tamanho da fonte das linhas de nível
+
+    tam_txt_nvl_1 = 20 #Heisenberg
+    tam_txt_nvl_2 = 15 #Heisenberg + Zeeman ou Heisenberg + Dipolar
+    tam_txt_nvl_3 = 10 #Heisenberg + Dipolar + Zeeman
+
+    #Margem do texto em relação às linhas de nível
+
+    marg_texto_nivel_1 = 0.06*(max_energia - min_energia) #Heisenberg
+    marg_texto_nivel_2 = 0.05*(max_energia - min_energia) #Heisenberg + Zeeman ou Heisenberg + Dipolar
+    marg_texto_nivel_3 = 0.04*(max_energia - min_energia) #Tamanho da fonte (Heisenberg + Dipolar + Zeeman
+
+    #Legenda das colunas
+
+    leg_hei = "Heisenberg isotrópico" #Heisenberg
+    leg_hei_zmn = "Heisenberg isotrópico + Zeeman" #Heisenberg + Zeeman
+    leg_hei_dip = "Heisenberg isotrópico + Dipolar axial" #Heisenberg + Dipolar
+    leg_hei_dip_zmn = "Heisenberg isotrópico + Dipolar axial + Zeeman" #Heisenberg + Dipolar + Zeeman
+
+    #Tamanho da fonte
+
+    tam_leg_cols_1 = 30 #Heisenberg
+    tam_leg_cols_2 = 22 #Heisenberg + Zeeman ou Heisenberg + Dipolar
+    tam_leg_cols_3 = 14 #Heisenberg + Dipolar + Zeeman
+
+    #Margem em relação à linha de nível mais baixa
+
+    marg_leg_cols_1 = 0.12*(max_energia - min_energia) #Heisenberg
+    marg_leg_cols_2 = 0.11*(max_energia - min_energia) #Heisenberg + Zeeman ou Heisenberg + Dipolar
+    marg_leg_cols_3 = 0.10*(max_energia - min_energia) #Tamanho da fonte (Heisenberg + Dipolar + Zeeman
+
+    cor_texto_diagrama = 'black' #cor do texto
+
+    plt.clf() #Deletando gráfico anterior
+
+    plt.axis('off') #Desativando eixos
+
+    plt.xlim(min_x,max_x)
+    plt.ylim(min_energia, max_energia)
+
+    #Caso houver APENAS Heisenberg, APENAS os níveis de energia dele são plotados
+
+    if int_zmn_abs == 0 and int_dip_abs == 0:
+
+        for i in range(0, len(cont_elements[0])):
+        
+            niveis_hei_x = [(min_x + max_x - larg_coluna_1)/2, (min_x + max_x + larg_coluna_1)/2]
+            niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
+
+            indices_energia = [ind for ind, energia in enumerate(diag_H_hei) if energia == cont_elements[0][i][0]]
+            str_latex_nivel = TEXTO_DIAGRAMA(cont_elements[0][i][0], indices_energia, diag_H_hei)
+
+            if cont_elements[0][i][0] == min(diag_H_hei): cor_linha_1 = '#5a948c'
+            else: cor_linha_1 = '#9dfcf0'
+
+            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = cor_linha_1, linewidth = larg_linha_niveis)
+            plt.text((min_x + max_x)/2, cont_elements[0][i][0] + marg_texto_nivel_1, str_latex_nivel, fontsize = tam_txt_nvl_1, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+
+        plt.text((min_x + max_x)/2, min(diag_H_hei) - marg_leg_cols_1, leg_hei, fontsize = tam_leg_cols_1, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+
+    #Caso houver Heisenberg + Zeeman OU dipolar, os níveis de energia de AMBAS interações também são plotados
+
+    elif (int_zmn_abs != 0 and int_dip_abs == 0) or (int_zmn_abs == 0 and int_dip_abs != 0):
+
+        #Níveis de energia de Heisenberg
+
+        for i in range(0, len(cont_elements[0])): 
+            
+            niveis_hei_x = [(min_x + max_x - esp_colunas_2)/2 - larg_colunas_2, (min_x + max_x - esp_colunas_2)/2]
+            niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
+
+            indices_energia = [ind for ind, energia in enumerate(diag_H_hei) if energia == cont_elements[0][i][0]]
+            str_latex_nivel = TEXTO_DIAGRAMA(cont_elements[0][i][0], indices_energia, diag_H_hei)
+
+            if cont_elements[0][i][0] == min(diag_H_hei): cor_linha_1 = '#5a948c'
+            else: cor_linha_1 = '#9dfcf0'
+
+            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = cor_linha_1, linewidth = larg_linha_niveis)
+            plt.text((min_x + max_x - esp_colunas_2 - larg_colunas_2)/2, cont_elements[0][i][0] + marg_texto_nivel_2, str_latex_nivel, fontsize = tam_txt_nvl_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+        
+        #Linhas conectando os níveis Heisenberg e Heisenberg + dipolar
+
+        for i in range(0, dim1*dim2):
+
+            ln1_hei_dip_x = [(min_x + max_x - esp_colunas_2)/2, (min_x + max_x)/2]
+            ln1_hei_dip_y = [lista_diags_num[0][i], lista_diags_num[1][i]]
+
+            ln2_hei_dip_x = [(min_x + max_x)/2, (min_x + max_x + esp_colunas_2)/2]
+            ln2_hei_dip_y = [lista_diags_num[1][i], lista_diags_num[1][i]]
+
+            plt.plot(ln1_hei_dip_x, ln1_hei_dip_y, ln2_hei_dip_x, ln2_hei_dip_y, marker = None, color = cor_linha_trac, linestyle='--', linewidth = larg_linha_trac)
+
+        if int_zmn_abs != 0:
+
+            #Níveis de energia de Heisenberg + Zeeman
+
+            for i in range(0, len(cont_elements[1])):
+
+                niveis_hei_zmn_x = [(min_x + max_x + esp_colunas_2)/2, (min_x + max_x + esp_colunas_2)/2 + larg_colunas_2]
+                niveis_hei_zmn_y = [cont_elements[1][i][0], cont_elements[1][i][0]]
+
+                indices_energia = [ind for ind, energia in enumerate(diag_H_hei_zmn) if energia == cont_elements[1][i][0]]
+                str_latex_nivel = TEXTO_DIAGRAMA(cont_elements[1][i][0], indices_energia, diag_H_hei_zmn)
+
+                if cont_elements[1][i][0] == min(diag_H_hei_zmn): cor_linha_2 = '#a36767'
+                else: cor_linha_2 = '#f29191'
+
+                plt.plot(niveis_hei_zmn_x, niveis_hei_zmn_y, marker = None, color = cor_linha_2, linewidth = larg_linha_niveis)
+                plt.text((min_x + max_x + esp_colunas_2 + larg_colunas_2)/2, cont_elements[1][i][0] + marg_texto_nivel_2, str_latex_nivel, fontsize = tam_txt_nvl_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+
+            plt.text((min_x + max_x - esp_colunas_2 - larg_colunas_2)/2, min(diag_H_hei_zmn) - marg_leg_cols_2, leg_hei, fontsize = tam_leg_cols_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+            plt.text((min_x + max_x + esp_colunas_2 + larg_colunas_2)/2, min(diag_H_hei_zmn) - marg_leg_cols_2, leg_hei_zmn, fontsize = tam_leg_cols_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+
+        if int_dip_abs != 0:
+
+            #Níveis de energia de Heisenberg + dipolar
+
+            for i in range(0, len(cont_elements[1])):
+
+                niveis_hei_dip_x = [(min_x + max_x + esp_colunas_2)/2, (min_x + max_x + esp_colunas_2)/2 + larg_colunas_2]
+                niveis_hei_dip_y = [cont_elements[1][i][0], cont_elements[1][i][0]]
+
+                indices_energia = [ind for ind, energia in enumerate(diag_H_hei_dip) if energia == cont_elements[1][i][0]]
+                str_latex_nivel = TEXTO_DIAGRAMA(cont_elements[1][i][0], indices_energia, diag_H_hei_dip)
+
+                if cont_elements[1][i][0] == min(diag_H_hei_dip): cor_linha_2 = '#a36767'
+                else: cor_linha_2 = '#f29191'
+
+                plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = cor_linha_2, linewidth = larg_linha_niveis)
+                plt.text((min_x + max_x + esp_colunas_2 + larg_colunas_2)/2, cont_elements[1][i][0] + marg_texto_nivel_2, str_latex_nivel, fontsize = tam_txt_nvl_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+    
+            plt.text((min_x + max_x - esp_colunas_2 - larg_colunas_2)/2, min(diag_H_hei_dip) - marg_leg_cols_2, leg_hei, fontsize = tam_leg_cols_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+            plt.text((min_x + max_x + esp_colunas_2 + larg_colunas_2)/2, min(diag_H_hei_dip) - marg_leg_cols_2, leg_hei_dip, fontsize = tam_leg_cols_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+
+    #Caso houver Heisenberg junto com Zeeman e dipolar, terá os diagramas de Heisenberg, Heisenberg + dipolar e Heisenberg + dipolar + Zeeman
+
+    else: 
+
+        #Níveis de energia de Heisenberg
+
+        for i in range(0, len(cont_elements[0])): 
+            
+            niveis_hei_x = [(min_x + max_x - 3*larg_colunas_3)/2 - esp_colunas_3, (min_x + max_x - larg_colunas_3)/2 - esp_colunas_3]
+            niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
+
+            indices_energia = [ind for ind, energia in enumerate(diag_H_hei) if energia == cont_elements[0][i][0]]
+            str_latex_nivel = TEXTO_DIAGRAMA(cont_elements[0][i][0], indices_energia, diag_H_hei)
+
+            if cont_elements[0][i][0] == min(diag_H_hei): cor_linha_1 = '#5a948c'
+            else: cor_linha_1 = '#9dfcf0'
+
+            plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = cor_linha_1, linewidth = larg_linha_niveis)
+            plt.text((min_x + max_x)/2 - larg_colunas_3 - esp_colunas_3, cont_elements[0][i][0] + marg_texto_nivel_3, str_latex_nivel, fontsize = tam_txt_nvl_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+    
+        plt.text((min_x + max_x)/2 - larg_colunas_3 - esp_colunas_3, min(diag_H_hei_dip_zmn) - marg_leg_cols_3, leg_hei, fontsize = tam_leg_cols_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+        
+        #Níveis de energia de Heisenberg + dipolar
+
+        for i in range(0, len(cont_elements[2])): 
+            
+            niveis_hei_dip_x = [(min_x + max_x - larg_colunas_3)/2, (min_x + max_x + larg_colunas_3)/2]
+            niveis_hei_dip_y = [cont_elements[2][i][0], cont_elements[2][i][0]]
+
+            indices_energia = [ind for ind, energia in enumerate(diag_H_hei_dip) if energia == cont_elements[2][i][0]]
+            str_latex_nivel = TEXTO_DIAGRAMA(cont_elements[2][i][0], indices_energia, diag_H_hei_dip)
+
+            if cont_elements[2][i][0] == min(diag_H_hei_dip): cor_linha_2 = '#a36767'
+            else: cor_linha_2 = '#f29191'
+
+            plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = cor_linha_2, linewidth = larg_linha_niveis)
+            plt.text((min_x + max_x)/2, cont_elements[2][i][0] + marg_texto_nivel_3, str_latex_nivel, fontsize = tam_txt_nvl_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+
+        plt.text((min_x + max_x)/2, min(diag_H_hei_dip_zmn) - marg_leg_cols_3, leg_hei_dip, fontsize = tam_leg_cols_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+
+        #Níveis de energia de Heisenberg + dipolar + Zeeman
+
+        for i in range(0, len(cont_elements[3])): 
+            
+            niveis_hei_dip_zmn_x = [(min_x + max_x + larg_colunas_3)/2 + esp_colunas_3, (min_x + max_x + 3*larg_colunas_3)/2 + esp_colunas_3]
+            niveis_hei_dip_zmn_y = [cont_elements[3][i][0], cont_elements[3][i][0]]
+
+            indices_energia = [ind for ind, energia in enumerate(diag_H_hei_dip_zmn) if energia == cont_elements[3][i][0]]
+            str_latex_nivel = TEXTO_DIAGRAMA(cont_elements[3][i][0], indices_energia, diag_H_hei_dip_zmn)
+
+            if cont_elements[3][i][0] == min(diag_H_hei_dip_zmn): cor_linha_3 = '#869e5d'
+            else: cor_linha_3 = '#c7eb8a'
+
+            plt.plot(niveis_hei_dip_zmn_x, niveis_hei_dip_zmn_y, marker = None, color = cor_linha_3, linewidth = larg_linha_niveis)
+            plt.text((min_x + max_x)/2 + larg_colunas_3 + esp_colunas_3, cont_elements[3][i][0] + marg_texto_nivel_3, str_latex_nivel, fontsize = tam_txt_nvl_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+
+        plt.text((min_x + max_x)/2 + larg_colunas_3 + esp_colunas_3, min(diag_H_hei_dip_zmn) - marg_leg_cols_3, leg_hei_dip_zmn, fontsize = tam_leg_cols_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+
+        #Linhas tracejadas conectando os níveis 
+
+        for i in range(0, dim1*dim2):
+
+            #Linhas conectando os níveis Heisenberg e Heisenberg + Dipolar
+
+            ln1_hei_dip_x = [(min_x + max_x - larg_colunas_3)/2 - esp_colunas_3, (min_x + max_x - larg_colunas_3)/2 - esp_colunas_3/2]
+            ln1_hei_dip_y = [lista_diags_num[0][i], lista_diags_num[2][i]]
+
+            ln2_hei_dip_x = [(min_x + max_x - larg_colunas_3)/2 - esp_colunas_3/2, (min_x + max_x - larg_colunas_3)/2]
+            ln2_hei_dip_y = [lista_diags_num[2][i], lista_diags_num[2][i]]
+
+            plt.plot(ln1_hei_dip_x, ln1_hei_dip_y, ln2_hei_dip_x, ln2_hei_dip_y, marker = None, color = cor_linha_trac, linestyle='--', linewidth = larg_linha_trac)
+
+            #Linhas conectando os níveis Heisenberg + Dipolar e Heisenberg + Dipolar + Zeeman
+
+            ln1_hei_dip_zmn_x = [(min_x + max_x + larg_colunas_3)/2, (min_x + max_x + larg_colunas_3)/2 + esp_colunas_3/2]
+            ln1_hei_dip_zmn_y = [lista_diags_num[2][i], lista_diags_num[3][i]]
+
+            ln2_hei_dip_zmn_x = [(min_x + max_x + larg_colunas_3)/2 + esp_colunas_3/2, (min_x + max_x + larg_colunas_3)/2 + esp_colunas_3]
+            ln2_hei_dip_zmn_y = [lista_diags_num[3][i], lista_diags_num[3][i]]
+
+            plt.plot(ln1_hei_dip_zmn_x, ln1_hei_dip_zmn_y, ln2_hei_dip_zmn_x, ln2_hei_dip_zmn_y, marker = None, color = cor_linha_trac, linestyle='--', linewidth = larg_linha_trac)
+
+    canvas.draw()
+
+def INTERFACE_GRAFICA():
+
+    global canvas
+    global entr_spin1
+    global entr_spin2
+    global entr_int_zmn
+    global entr_int_dip
+
+    janela = Tk()
+
+    fator_tela = 0.898 #Porcentagem visível da altura da tela (sem a barra de tarefas do Windows)
+
+    larg_jan_pixels = int(fator_tela*janela.winfo_screenheight())
+    
+    janela.title("Cálculo de dímeros")
+    janela.configure(background = '#211954')
+    janela.geometry(str(larg_jan_pixels) + "x" + str(larg_jan_pixels))
+    janela.resizable(True, True)
+
+    janela.update_idletasks()
+
+    largura_tela = janela.winfo_screenwidth()
+    largura_janela = janela.winfo_width()
+    pos_x_janela = (largura_tela - largura_janela) // 2
+
+    janela.geometry("+{}+{}".format(pos_x_janela, 0))
+    
+    marg_frame_input_x = 0.01 #Margem horizontal do frame dos inputs
+    marg_frame_diagr_x = 0.01 #Margem horizontal do frame dos diagramas
+    marg_frame_exprs_x = 0.01 #Margem horizontal do frame das expressões
+    marg_frame_grafs_x = 0.01 #Margem horizontal do frame dos gráficos
+
+    marg_inter_frams = 0.005 #Margem entre os frames
+    marg_frames_y = 0.01 #Margem dos frames superior e inferior em relação à borda
+
+    alt_frame_input = 0.065 #Altura do frame dos inputs
+    alt_frame_diagr = 0.35 #Altura do frame dos diagramas
+    alt_frame_exprs = 0.2 #Altura do frame das expressões
+    alt_frame_grafs = 0.35 #Altura do frame dos gráficos
+
+    marg_lbl_frame_input_y = 0.18 #Margem das labels em relação à borda superior
+    marg_ent_frame_input_y = 0.15 #Margem das entradas em relação à borda superior
+
+    lar_entradas = 0.06 #Largura das entradas
+    alt_entradas = 0.7 #Altura das entradas
+
+    font_labels = 'verdana' #Fonte das labels
+    cor_labels = 'white' #Cor das labels
+    tam_labels = 9 #Tamanho da fonte das labels
+
+    pos_lbl_spin1 = 0.03 #Posição da primeira label (spin 1)
+
+    marg_bot_entr = 0.20 #Margem do botão em relação à última entrada (δ)
+    marg_lbl_entr = 0.00 #Margem das entradas em relação à respectiva label
+    marg_entr_lbl = 0.02 #Margem entre a entrada e a label seguinte
+
+    #Frames
+
+    frame_input = Frame(janela, bd=4, bg='#040d21', highlightbackground='#2d2275', highlightthickness=2)
+    frame_input.place(relx = marg_frame_input_x, rely = marg_frames_y, relwidth = 1 - 2*marg_frame_input_x, relheight = alt_frame_input)
+
+    frame_diagr = Frame(janela, bd=4, bg='#040d21', highlightbackground='#2d2275', highlightthickness=2)
+    frame_diagr.place(relx = marg_frame_diagr_x, rely = marg_frames_y + alt_frame_input + marg_inter_frams, relwidth = 1 - 2*marg_frame_input_x, relheight = alt_frame_diagr)
+
+    frame_exprs = Frame(janela, bd=4, bg='#040d21', highlightbackground='#2d2275', highlightthickness=2)
+    frame_exprs.place(relx = marg_frame_exprs_x, rely = marg_frames_y + alt_frame_input + alt_frame_diagr + 2*marg_inter_frams, relwidth = 1 - 2*marg_frame_exprs_x, relheight = alt_frame_exprs)
+
+    frame_grafs = Frame(janela, bd=4, bg='#040d21', highlightbackground='#2d2275', highlightthickness=2)
+    frame_grafs.place(relx = marg_frame_grafs_x, rely = marg_frames_y + alt_frame_input + alt_frame_diagr + alt_frame_exprs + 3*marg_inter_frams, relwidth = 1 - 2*marg_frame_grafs_x, relheight = alt_frame_grafs)
+
+    #Labels
+
+    lbl_spin1 = Label(frame_input, text="Spin 1: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
+    lbl_spin2 = Label(frame_input, text="Spin 2: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
+    lbl_int_zmn = Label(frame_input, text="α: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
+    lbl_int_dip = Label(frame_input, text="δ: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
+
+    lrel_lbl_spin1 = lbl_spin1.winfo_reqwidth()/larg_jan_pixels
+    lrel_lbl_spin2 = lbl_spin2.winfo_reqwidth()/larg_jan_pixels
+    lrel_lbl_int_zmn = lbl_int_zmn.winfo_reqwidth()/larg_jan_pixels
+    lrel_lbl_int_dip = lbl_int_dip.winfo_reqwidth()/larg_jan_pixels
+
+    relx_lbl_spin1 = pos_lbl_spin1
+    relx_lbl_spin2 = relx_lbl_spin1 + lrel_lbl_spin1 + marg_lbl_entr + lar_entradas + marg_entr_lbl
+    relx_lbl_int_zmn = relx_lbl_spin2 + lrel_lbl_spin2 + marg_lbl_entr + lar_entradas + marg_entr_lbl
+    relx_lbl_int_dip = relx_lbl_int_zmn + lrel_lbl_int_zmn + marg_lbl_entr + lar_entradas + marg_entr_lbl
+
+    #Posicionando as labels 
+    
+    lbl_spin1.place(relx = relx_lbl_spin1, rely = marg_lbl_frame_input_y)
+    lbl_spin2.place(relx = relx_lbl_spin2, rely = marg_lbl_frame_input_y)
+    lbl_int_zmn.place(relx = relx_lbl_int_zmn, rely = marg_lbl_frame_input_y)
+    lbl_int_dip.place(relx = relx_lbl_int_dip, rely = marg_lbl_frame_input_y)
+
+    #Entradas
+
+    relx_entr_spin1 = relx_lbl_spin1 + lrel_lbl_spin1 + + marg_lbl_entr
+    relx_entr_spin2 = relx_lbl_spin2 + lrel_lbl_spin2 + marg_lbl_entr
+    relx_entr_int_zmn = relx_lbl_int_zmn + lrel_lbl_int_zmn + marg_lbl_entr
+    relx_entr_int_dip = relx_lbl_int_dip + lrel_lbl_int_dip + marg_lbl_entr
+
+    entr_spin1 = Entry(frame_input)
+    entr_spin1.place(relx = relx_entr_spin1, rely = marg_ent_frame_input_y, relwidth = lar_entradas, relheight = alt_entradas)
+
+    entr_spin2 = Entry(frame_input)
+    entr_spin2.place(relx = relx_entr_spin2, rely = marg_ent_frame_input_y, relwidth = lar_entradas, relheight = alt_entradas)
+
+    entr_int_zmn = Entry(frame_input)
+    entr_int_zmn.place(relx = relx_entr_int_zmn, rely = marg_ent_frame_input_y, relwidth = lar_entradas, relheight = alt_entradas)
+
+    entr_int_dip = Entry(frame_input)
+    entr_int_dip.place(relx = relx_entr_int_dip, rely = marg_ent_frame_input_y, relwidth = lar_entradas, relheight = alt_entradas)
+
+    #Botões
+
+    canvas = FigureCanvasTkAgg(plt.gcf(), master=frame_diagr)
+    canvas.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
+
+    bt_gerar = Button(frame_input, text="gerar", bd=3, bg='white', fg='black', font=('verdana',8,'bold'), command=DIAGRAMAS_ENERGIA)
+    bt_gerar.place(relx = relx_entr_int_dip + lar_entradas + marg_bot_entr, rely=0.15, relwidth=0.1, relheight=0.7)
+
+    janela.mainloop()
+
+INTERFACE_GRAFICA()
+
+"""#Plotando gráfico das quantidades magnéticas e termodinâmicas do sistema
 
 #Função energia interna reduzida dividida por J
 
