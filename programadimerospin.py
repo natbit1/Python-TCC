@@ -976,9 +976,9 @@ def INTERFACE_GRAFICA():
 
     janela.mainloop()
 
-def SELECIONAR_CB(event): #Essa função permite que a seleção do checkbox seja feita com o mouse
+def SELECIONAR_CB(evento): #Essa função permite que a seleção do checkbox seja feita com o mouse
 
-    x, y = event.x, event.y #capturando as coordenadas do botão esquerdo do mouse ao ser pressionado
+    x, y = evento.x, evento.y #capturando as coordenadas do botão esquerdo do mouse ao ser pressionado
 
     for i, (x0, y0, x1, y1) in enumerate(coords_checkboxes): 
 
