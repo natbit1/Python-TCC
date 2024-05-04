@@ -41,8 +41,8 @@ vnp = Symbol('D', real=True, constant=True, positive=False) #Constante auxiliar 
 # spin1 = smp.Rational(input("spin 1: "))
 # spin2 = smp.Rational(input("spin 2: "))
 
-sinal_J = str(input("sinal de J: "))
-fator_J = int(sinal_J + '1')
+# sinal_J = str(input("sinal de J: "))
+# fator_J = int(sinal_J + '1')
 
 # int_zmn_abs = smp.Rational(input("Intensidade Zeeman em valores absolutos: "))
 # int_dip_abs = smp.Rational(input("Intensidade Dipolar em valores absolutos: "))
@@ -55,7 +55,7 @@ fator_J = int(sinal_J + '1')
 # min_spin_total = ((spin1 - spin2)*(spin1 - spin2))**(1/2) #Valor minimo do spin total na base acoplada
 # max_spin_total = spin1 + spin2 #Valor maximo do spin total na base acoplada
 
-const_J = fator_J*J #Constante J (carrega o sinal positivo ou negativo)
+# const_J = fator_J*J #Constante J (carrega o sinal positivo ou negativo)
 
 ℏ = 1  #Constante reduzida de Planck
 
@@ -455,7 +455,7 @@ def TEXTO_DIAGRAMA(energia, indices_energia, lista_energias):
         str_energia = "+" + str_energia #é somado um sinal positivo no início da string
         sinal_energia = "" #e a variável sinal_termo assume um valor vazio
 
-    if sinal_J == "+": str_J = "J"
+    if val_logico_cb[0] == True: str_J = "J"
     else: str_J = "|J|"
 
     if "/" in str_energia: #Se houver barra de divisão na string, o numerador e o denominador da fração são separados
@@ -505,11 +505,14 @@ def DIAGRAMAS_ENERGIA():
     global dim2
     global min_spin_total
     global max_spin_total
+    global const_J
 
     spin1 = Rational(entr_spin1.get())
     spin2 = Rational(entr_spin2.get())
     int_zmn_abs = Rational(entr_int_zmn.get())
     int_dip_abs = Rational(entr_int_dip.get())
+
+    const_J = (int(val_logico_cb[0]) - int(val_logico_cb[1]))*J
 
     dim1 = int(2*spin1+1) #dimensão do espaço de estados do spin 1
     dim2 = int(2*spin2+1) #dimensão do espaço de estados do spin 2
@@ -797,6 +800,9 @@ def INTERFACE_GRAFICA():
     global entr_spin2
     global entr_int_zmn
     global entr_int_dip
+    global coords_checkboxes
+    global val_logico_cb
+    global canva_checkbox
 
     janela = Tk()
 
@@ -813,6 +819,7 @@ def INTERFACE_GRAFICA():
 
     largura_tela = janela.winfo_screenwidth()
     largura_janela = janela.winfo_width()
+    #altura_janela = janela.winfo_height()
     pos_x_janela = (largura_tela - largura_janela) // 2
 
     janela.geometry("+{}+{}".format(pos_x_janela, 0))
@@ -840,11 +847,20 @@ def INTERFACE_GRAFICA():
     cor_labels = 'white' #Cor das labels
     tam_labels = 9 #Tamanho da fonte das labels
 
-    pos_lbl_spin1 = 0.03 #Posição da primeira label (spin 1)
+    pos_lbl_spin1 = 0.01 #Posição da primeira label (spin 1)
 
-    marg_bot_entr = 0.20 #Margem do botão em relação à última entrada (δ)
-    marg_lbl_entr = 0.00 #Margem das entradas em relação à respectiva label
+    marg_lbl_entr = 0.00 #Margem das labels em relação à respectiva entrada
     marg_entr_lbl = 0.02 #Margem entre a entrada e a label seguinte
+
+    marg_cvcb_entr = 0.01 #margem do canva do checkbox em relação à última entrada
+    rely_canva = 0.019 #posição y do canva
+    marg_botao_cvcb = 0.05 #Margem do botao em relação ao último checkbox
+
+    marg_lbl_canva_x = 10 #margem da primeira label em relação à borda esquerda
+    marg_cb_canva_y = 8 #margem do checkbox em relação à borda superior do canva
+    diam_checkbox = 18 #diâmetro do checkbox
+    marg_cb_lbl = 10 #margem do checkbox em relação à label seguinte
+    marg_lbl_cb = 0 #Margem das labels em relação aos respectivos checkboxes
 
     #Frames
 
@@ -860,7 +876,7 @@ def INTERFACE_GRAFICA():
     frame_grafs = Frame(janela, bd=4, bg='#040d21', highlightbackground='#2d2275', highlightthickness=2)
     frame_grafs.place(relx = marg_frame_grafs_x, rely = marg_frames_y + alt_frame_input + alt_frame_diagr + alt_frame_exprs + 3*marg_inter_frams, relwidth = 1 - 2*marg_frame_grafs_x, relheight = alt_frame_grafs)
 
-    #Labels
+    #Labels entradas
 
     lbl_spin1 = Label(frame_input, text="Spin 1: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
     lbl_spin2 = Label(frame_input, text="Spin 2: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
@@ -876,6 +892,8 @@ def INTERFACE_GRAFICA():
     relx_lbl_spin2 = relx_lbl_spin1 + lrel_lbl_spin1 + marg_lbl_entr + lar_entradas + marg_entr_lbl
     relx_lbl_int_zmn = relx_lbl_spin2 + lrel_lbl_spin2 + marg_lbl_entr + lar_entradas + marg_entr_lbl
     relx_lbl_int_dip = relx_lbl_int_zmn + lrel_lbl_int_zmn + marg_lbl_entr + lar_entradas + marg_entr_lbl
+    #relx_lbl_J_pos = relx_lbl_int_dip + lrel_lbl_int_zmn + marg_lbl_entr + lar_entradas + marg_entr_lbl
+    #relx_lbl_J_neg = relx_lbl_J_pos + lrel_lbl_J_pos + marg_lbl_entr + lar_entradas + marg_entr_lbl
 
     #Posicionando as labels 
     
@@ -903,15 +921,90 @@ def INTERFACE_GRAFICA():
     entr_int_dip = Entry(frame_input)
     entr_int_dip.place(relx = relx_entr_int_dip, rely = marg_ent_frame_input_y, relwidth = lar_entradas, relheight = alt_entradas)
 
+    #Checkboxes e labels
+
+    larg_canva_cb = 50
+    alt_canva_cb = 50
+
+    canva_checkbox = Canvas(janela, width = larg_canva_cb, height = alt_canva_cb, bg='#040d21', highlightthickness = 0)
+
+    lbl_J_pos = Label(canva_checkbox, text="J > 0: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'), width=0)
+    lbl_J_neg = Label(canva_checkbox, text="J < 0: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
+
+    larg_J_pos = lbl_J_pos.winfo_reqwidth()
+    larg_J_neg = lbl_J_neg.winfo_reqwidth()
+
+    larg_canva_cb = 2*(marg_lbl_canva_x + diam_checkbox + marg_lbl_cb) + larg_J_pos + larg_J_neg + marg_cb_lbl #Largura do canva
+    alt_canva_cb = 2*marg_cb_canva_y + diam_checkbox #Altura do canva
+    relx_canva_cb = relx_entr_int_dip + lar_entradas + marg_cvcb_entr #poição relativa x do canva
+    
+    lbl_J_pos.place(relx = marg_lbl_canva_x/larg_canva_cb, rely = 0.20)
+    lbl_J_neg.place(relx = 1 - (marg_lbl_canva_x + diam_checkbox + marg_lbl_cb + larg_J_neg)/larg_canva_cb, rely = 0.20)
+    
+    canva_checkbox.config(width = larg_canva_cb, height = alt_canva_cb)
+    canva_checkbox.place(relx = relx_canva_cb, rely = rely_canva)
+
+    posx1_checkbox1 = marg_lbl_canva_x + larg_J_pos + marg_lbl_cb  #coordenada x1 do checkbox 1
+    posx2_checkbox1 = posx1_checkbox1 + diam_checkbox #coordenada x2 do checkbox 1
+    posy1_checkbox1 = marg_cb_canva_y #coordenada y1 do checkbox 1
+    posy2_checkbox1 = posy1_checkbox1 + diam_checkbox #coordenada y2 do checkbox 1
+
+    posx1_checkbox2 = posx2_checkbox1 + marg_cb_lbl + larg_J_neg + marg_lbl_cb #coordenada x1 do checkbox 2
+    posx2_checkbox2 = posx1_checkbox2 + diam_checkbox #coordenada x2 do checkbox 2
+    posy1_checkbox2 = posy1_checkbox1 #coordenada y1 do checkbox 2
+    posy2_checkbox2 = posy2_checkbox1 #coordenada y2 do checkbox 2
+
+    coords_checkboxes = [(posx1_checkbox1, posy1_checkbox1, posx2_checkbox1, posy2_checkbox1), (posx1_checkbox2, posy1_checkbox2, posx2_checkbox2, posy2_checkbox2)]
+
+    #Labels checkbox 
+
+    val_logico_cb = [False, False]
+
+    canva_checkbox.bind("<Button-1>", SELECIONAR_CB)
+
+    MARCAR_CB()
+
     #Botões
+
+    relx_bot = relx_canva_cb + larg_canva_cb/largura_janela + marg_botao_cvcb
+
+    bt_gerar = Button(frame_input, text="Calcular", bd=3, bg='white', fg='black', font=('verdana',8,'bold'), command=DIAGRAMAS_ENERGIA)
+    bt_gerar.place(relx = relx_bot, rely = marg_lbl_frame_input_y, relwidth=0.1, relheight=0.7)
 
     canvas = FigureCanvasTkAgg(plt.gcf(), master=frame_diagr)
     canvas.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
 
-    bt_gerar = Button(frame_input, text="gerar", bd=3, bg='white', fg='black', font=('verdana',8,'bold'), command=DIAGRAMAS_ENERGIA)
-    bt_gerar.place(relx = relx_entr_int_dip + lar_entradas + marg_bot_entr, rely=0.15, relwidth=0.1, relheight=0.7)
-
     janela.mainloop()
+
+def SELECIONAR_CB(event): #Essa função permite que a seleção do checkbox seja feita com o mouse
+
+    x, y = event.x, event.y #capturando as coordenadas do botão esquerdo do mouse ao ser pressionado
+
+    for i, (x0, y0, x1, y1) in enumerate(coords_checkboxes): 
+
+        if x0 <= x <= x1 and y0 <= y <= y1 and val_logico_cb[i] == False: #se as coordenadas do botão do mouse estiver sobre o checkbox e se o valor lógico dele for falso
+
+            val_logico_cb[i] = True #ele muda para verdadeiro
+            val_logico_cb[i-1] = False #o outro checkbox muda para falso
+
+            MARCAR_CB() #e a marcação no interior do checkbox aparece
+
+def MARCAR_CB(): #Essa função cria a marcação no interior do checkbox quando ele é selecionado
+
+    canva_checkbox.delete("all") #limpando o canva dos checkboxes
+
+    for i, (valor_logico, (x0, y0, x1, y1)) in enumerate(zip(val_logico_cb, coords_checkboxes)):
+
+        canva_checkbox.create_oval(x0, y0, x1, y1, outline="black", width=2, fill="green" if valor_logico else "white") #Criando o círculo dos checkboxes
+
+        if valor_logico: #se o valor lógico de um checkbox for TRUE,
+
+            #as coordenadas do centro do círculo são calculadas
+
+            center_x = (x0 + x1) / 2 
+            center_y = (y0 + y1) / 2
+
+            canva_checkbox.create_oval(center_x - 5, center_y - 5, center_x + 5, center_y + 5, outline="black", width=0, fill="black") #e o círculo interno é criado com uma margem especificada
 
 INTERFACE_GRAFICA()
 
