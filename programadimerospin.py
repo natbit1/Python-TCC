@@ -63,194 +63,250 @@ rcParams['text.usetex'] = True
 
 #Escopo do programa
 
-def CONSTRUTOR_OPERADOR(base, spin, operador): #ESSA FUNÇÃO CONSTRÓI UM OPERADOR DE SPIN NA BASE LOCAL OU ACOPLADA
+class Sistema:
 
-    op = Matrix([]) #inicializando o operador op como uma matriz vazia
+    def __init__(self, spins):
 
-    m1 = spin #inicializando m1 
-    s1 = spin #inicializando s1
-    count = 0 #inicializando contador de linhas
+        self.spins = spins
+        self.Numspins = len(spins)
+
+    def Hamiltoniano(self): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
+
+        #Variáveis globais
+
+        global Sz_ba
+        global H_hei
+        global H_zmn
+        global H_dip
+        global base_local
+        global base_acoplada
+
+        #Calculando as componentes e os operadores escada relativos a ambos os spins
         
-    while m1>=-s1: #esse laço gera as linhas da matriz do operador
+        base_local = Base('local')
+        base_acoplada = Base('acoplada')
 
-        linha_nova = [] #toda vez que uma linha é adicionada, a lista é inicializada
-        matriz_linha = 0 #toda vez que uma linha é adicionada, a matriz linha é inicializada
-        m2 = spin #(re)inicializando m2
-        s2 = spin #(re)inicializando s2
+        S1z_bl = base_local.RepMatricial('S1z') #componente z de S1 na base local
+        S2z_bl = base_local.RepMatricial('S2z') #componente z de S2 na base local
 
-        while m2>=-s2: #esse laço gera as colunas da matriz do operador
+        S1p_bl = base_local.RepMatricial('S1+') #operador de levantamento do spin 1 na base local
+        S1n_bl = base_local.RepMatricial('S1-') #operador de abaixamento do spin 1 na base local
 
-            #um novo elemento é gerado a cada valor de m2
-                
-            if operador == 'componente_z': elemento_matriz = m2*ℏ*int((s1, m1) == (s2, m2))
-            if operador == 'escada+': elemento_matriz = sqrt(spin*(spin + 1) - m2*(m2 + 1))*ℏ*int((s1, m1) == (s2, m2 + 1))
-            if operador == 'escada-': elemento_matriz = sqrt(spin*(spin + 1) - m2*(m2 - 1))*ℏ*int((s1, m1) == (s2, m2 - 1))
+        S2p_bl = base_local.RepMatricial('S2+') #operador de levantamento do spin 2 na base local
+        S2n_bl = base_local.RepMatricial('S2-') #operador de abaixamento do spin 2 na base local
 
-            linha_nova.append(elemento_matriz) #nova linha gerada
+        Sz_ba = base_acoplada.RepMatricial('Sz') #componente z do spin total
 
-            m2 = m2-1 #m2 varre o intervalo de -s2 a +s2
+        S1x_bl = Rational(1,2)*(S1p_bl + S1n_bl) #componente x de S1 na base local
+        S2x_bl = Rational(1,2)*(S2p_bl + S2n_bl) #componente x de S2 na base local
 
-            if base=='acoplada' and m2<-s2: #na base acoplada, quando m2 atinge o valor extremo do spin
+        S1y_bl = -I*Rational(1,2)*(S1p_bl - S1n_bl) #componente y de S1 na base local
+        S2y_bl = -I*Rational(1,2)*(S2p_bl - S2n_bl) #componente y de S2 na base local
 
-                s2 = s2-1 #o spin é diminuido em 1 unidade
-                m2 = s2 #e m2 retorna ao maior valor
+        #Combinando operadores
 
-        m1 = m1-1 #m1 varre o intervalo de -s1 a +s1
+        prod_comp_z = S1z_bl*S2z_bl #produto das componentes z
+        comb_ops_desenv = S1x_bl*S2x_bl + S1y_bl*S2y_bl + prod_comp_z #desenvolvimento do produto -S1*S2 
+
+        #Fazendo a transformaçao dos operadores para a base acoplada
+
+        prod_comp_z_ba = TransfRep.RepOpBaseFinal(prod_comp_z) #Diagonalizando o produto das componentes z
+        comb_ops_ba = TransfRep.RepOpBaseFinal(comb_ops_desenv) #Diagonalizando a matriz ProdOpsDesenv
+
+        #Termos do hamiltoniano total
+
+        H_hei = -const_J*comb_ops_ba #Hamiltoniano de Heisenberg
+        H_zmn = bz*Sz_ba #Hamiltoniano de Zeemann
+        H_dip = D*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
+
+        if int_zmn_abs == 0: H_zmn = H_zmn.subs(bz,0) 
+        if int_dip_abs == 0: H_dip = H_dip.subs(D,0)
+
+        #Hamiltoniano total:
+
+        H_total = H_hei + H_zmn + H_dip
+
+        return H_total
+    
+    def FUNCAO_DE_PARTICAO(): #ESSA FUNÇÃO CALCULA A FUNÇÃO DE PARTIÇÃO DO SISTEMA A PARTIR DO HAMILTONIANO
+
+        global exp_H #Variável global
+
+        exp_H = exp(-β*HAMILTONIANO(spin1,spin2)) #Matriz exponencial do Hamiltoniano
+        Z = exp_H.trace() #Calculando o traço da matriz exponencial -β*HAMILTONIANO()
+
+        return Z
+
+    def FUNCAO_DENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TERMODINÂMICAS DO SISTEMA A PARTIR DA FUNÇÃO DE PARTIÇÃO
         
-        if base=='acoplada' and m1<-s1: #na base acoplada, quando m2 atinge o valor extremo do spin
+        #Variáveis globais
 
-            s1 = s1-1 #o spin é diminuido em 1 unidade
-            m1 = s1 #e m2 retorna ao maior valor
-                
-        matriz_linha = Matrix([linha_nova]) #a linha é convertida numa matriz para entrar na funcao row_insert
-        op = op.row_insert(count, matriz_linha) #linha inserida na matriz Op
-        count = count+1 #conta o número de linhas da matriz Op
+        global S_total
+
+        #Funções termodinâmicas e magnéticas
+
+        if funcao == 'energia_interna_reduzida':
+
+            u = simplify(-diff(ln(FUNCAO_DE_PARTICAO()),β))
+
+            return u
         
-    return op
+        if funcao == 'entropia_reduzida':
 
-def MATRIZ_BASE_ACOPLADA(matriz_base_local): #ESSA FUNÇÃO TRANSFORMA UMA MATRIZ PARA A BASE ACOPLADA
+            s = simplify(k*(-β*diff(ln(FUNCAO_DE_PARTICAO()),β) + ln(FUNCAO_DE_PARTICAO())))
 
-    lista_matriz_transf = [] #inicializando a lista da matriz mudança de base
+            return s
+        
+        if funcao == 'energia_livre_helmholtz_reduzida':
 
-    for spin_total in np.arange(max_spin_total, min_spin_total-1,-1):
-        for comp_spin_total in np.arange(spin_total, -spin_total-1, -1):
+            f = -ln(FUNCAO_DE_PARTICAO())/β
 
-            linha_matrix_transf = [] #Toda vez que uma linha da matriz mudança de base e gerada, a linha seguinte começa a ser gerada
+            return f
+        
+        if funcao == 'calor_especifico':
+
+            c = simplify((k*β**2)*diff(ln(FUNCAO_DE_PARTICAO()),β,2))
+
+            return c
+        
+        if funcao == 'magnetizacao_reduzida':
+
+            prod_Sz_exp = Sz_ba*exp_H
+            mz = -g*μB*prod_Sz_exp.trace()
+
+            return mz
+        
+        if funcao == 'susceptibilidade_magnetica_reduzida':
+
+            S2_ba = base_acoplada.RepMatricial('Sq') #operador S2 na base acoplada
+
+            S_total = (S2_ba + Rational(1,4)*eye(dim1*dim2))**Rational(1,2) - Rational(1,2)*eye(dim1*dim2) #Matriz spin total
+
+            comb_S2_exp = (2*S_total + eye(dim1*dim2))*S2_ba*exp_H #expressão combinada de S2_ba e de exp_H
+
+            χ = smp.Rational(1,3)*(g*μB)**2*β*comb_S2_exp.trace()/FUNCAO_DE_PARTICAO()
+
+            return χ
+
+class Base:
+
+    def __init__(self, base):
+
+        sistema = Sistema([Rational(1/2), Rational(1/2)])
+        self.base = base
+        self.val_bool = self.base=='acoplada'
+        self.lista_spins = sistema.spins
+        self.num_spins = sistema.Numspins
+        self.num_params = 2*self.num_spins
+        self.obs_comp = ['S'+(self.num_spins-int(self.val_bool)-1)*str(spin)+char for char in ['q', 'z'] for spin in range(1, 
+                        self.num_spins-int(self.val_bool)+1)]
+        
+    def AutoEstados(self):
+
+        spin_min = (int(self.val_bool) - int(not self.val_bool))*np.diff([0] + sorted(self.lista_spins[0:int(self.val_bool)+1]))[-1]
+        spin_max = sum(self.lista_spins[0:int(self.val_bool)+1])
+        compz_spins = [spin_max for i in range(len(self.lista_spins))]
+        vetor_estados = []
+
+        while compz_spins[0] >= spin_min:
+
+            if self.base == 'local': min_params , max_params = -self.lista_spins[-1], self.lista_spins[-1] - 2*int(self.num_spins==1)
+            else: min_params , max_params = -compz_spins[0], compz_spins[0] - 1
+
+            while compz_spins[-1] >= min_params:
+
+                estados = self.lista_spins + compz_spins
+                estados = tuple(estados)
+                vetor_estados.append(estados)
+                compz_spins[-1] = compz_spins[-1] - 1
+
+            compz_spins[0], compz_spins[-1] = compz_spins[0] - 1, max_params
+
+        return vetor_estados
+
+    def AutoValores(self, operador):
+
+        ests = self.AutoEstados()
+        self.op = operador
+        val_bool = 'q' in operador
+        autovalores = [prod([ests[est][self.obs_comp.index(self.op)]*ℏ + ft for ft in range(int(val_bool) + 1)]) for est in range(len(ests))]
+
+        return autovalores
+
+    def ProdutoInterno(self, estado1, estado2):
+
+        self.estado1 = estado1
+        self.estado2 = estado2
+        lista_DK = [KroneckerDelta(self.estado1[param], self.estado2[param]) for param in range(self.num_params)]
+        prod_interno = prod(lista_DK)
+
+        return prod_interno 
+
+    def RepMatricial(self, operador):
+
+        self.operador = operador
+        ests = self.AutoEstados()
+
+        if self.operador in self.obs_comp:                
             
-            for comp_z_spin1 in np.arange(spin1, -spin1-1,-1):
-                for comp_z_spin2 in np.arange(spin2, -spin2-1, -1):
-            
-                    coef_clebsch_gordan = CG(j1=spin1, m1=comp_z_spin1, j2=spin2, m2=comp_z_spin2, j3=spin_total, m3=comp_spin_total).doit() #coeficiente de Clebsch-Gordan
-                    linha_matrix_transf.append(coef_clebsch_gordan) #adicionando o coeficiente de Clebsch-Gordan como elemento da matriz mudança de base
+            autovalores = self.AutoValores(self.operador)
+            lista_op = [[autovalores[col]*self.ProdutoInterno(ests[lin],ests[col]) for lin in range(len(ests))] for col in range(len(ests))]
+        
+        else:
 
-            lista_matriz_transf.append(linha_matrix_transf) #Adicionando linha à lista da matriz mudança de base
+            char_op = operador[-2]
+            const_op = int(self.operador(-1) + str(1))
+            obs_ent_spin = [self.obs_comp[i] for i in range(self.num_params) if char_op in self.obs_comp[i]]
+            aut_vals_Sq = self.AutoValores(obs_ent_spin[0])
+            aut_vals_Sz = self.AutoValores(obs_ent_spin[1])
+            lista_op = [[(aut_vals_Sq[lin] - aut_vals_Sz[lin]*(aut_vals_Sz[lin] + const_op))**Rational(1/2)*self.ProdutoInterno(ests[lin], 
+                        ests[col + 1] + [0]*self.num_params) for lin in range(len(ests))] for col in range(len(ests))]
 
-    matriz_transf = Matrix(lista_matriz_transf)  #Matriz mudança de base (ou de transformação)
-    transp_matriz_transf = matriz_transf.transpose() #Transposta da matriz mudança de base (ou de transformação)
+        matriz_operador = Matrix(lista_op)
 
-    matriz_base_acoplada = matriz_transf*matriz_base_local*transp_matriz_transf #Matriz de entrada na base acoplada
+        return matriz_operador 
 
-    return matriz_base_acoplada
+class TransfRep:
 
-def HAMILTONIANO(spin1,spin2): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
+    def __init__(self, transf):
 
-    #Variáveis globais
+        self.transf = transf
 
-    global Sz_ba
-    global H_hei
-    global H_zmn
-    global H_dip
+    def CoefCG(self, estado_bl, estado_ba):
 
-    #Calculando as componentes e os operadores escada relativos a ambos os spins
+        self.estado_bl = estado_bl
+        self.estado_ba = estado_ba
+        spin1 , comp_z_spin1 = self.estado_bl[0] , self.estado_bl[2]
+        spin2 , comp_z_spin2 = self.estado_bl[1] , self.estado_bl[3]
+        spin_total , comp_z_spin_tot = self.estado_ba[2] , self.estado_ba[3]
+        coef_CG = CG(j1=spin1, m1=comp_z_spin1, j2=spin2, m2=comp_z_spin2, j3=spin_total, m3=comp_z_spin_tot).doit()
+
+        return coef_CG
     
-    S1z_bl = TensorProduct(CONSTRUTOR_OPERADOR('local', spin1, 'componente_z'), eye(dim2)) #componente z de S1 na base local
-    S2z_bl = TensorProduct(eye(dim1), CONSTRUTOR_OPERADOR('local', spin2, 'componente_z')) #componente z de S2 na base local
+    def MatrizTransf(self):
 
-    S1p_bl = TensorProduct(CONSTRUTOR_OPERADOR('local', spin1, 'escada+'), eye(dim2)) #operador de levantamento do spin 1 na base local
-    S1n_bl = TensorProduct(eye(dim1), CONSTRUTOR_OPERADOR('local', spin1, 'escada-')) #operador de abaixamento do spin 1 na base local
+        base_local = Base('local').AutoEstados()
+        base_acoplada = Base('acoplada').AutoEstados()
+        MatrizTransf = [[self.CoefCG(base_local[lin],base_acoplada[col]) for lin in range(len(base_local))] 
+                        for col in range(len(base_acoplada))]
+        MatrizTransf = Matrix(MatrizTransf)
 
-    S2p_bl = TensorProduct(CONSTRUTOR_OPERADOR('local', spin2, 'escada+'), eye(dim2)) #operador de levantamento do spin 2 na base local
-    S2n_bl = TensorProduct(eye(dim1), CONSTRUTOR_OPERADOR('local', spin2, 'escada-')) #operador de abaixamento do spin 2 na base local
-
-    Sz_ba = CONSTRUTOR_OPERADOR('acoplada', spin1 + spin2, 'componente_z') #componente z do spin total
-
-    S1x_bl = Rational(1,2)*(S1p_bl + S1n_bl) #componente x de S1 na base local
-    S2x_bl = Rational(1,2)*(S2p_bl + S2n_bl) #componente x de S2 na base local
-
-    S1y_bl = -I*Rational(1,2)*(S1p_bl - S1n_bl) #componente y de S1 na base local
-    S2y_bl = -I*Rational(1,2)*(S2p_bl - S2n_bl) #componente y de S2 na base local
-
-    #Combinando operadores
-
-    prod_comp_z = S1z_bl*S2z_bl #produto das componentes z
-    comb_ops_desenv = S1x_bl*S2x_bl + S1y_bl*S2y_bl + prod_comp_z #desenvolvimento do produto -S1*S2 
-
-    #Fazendo a transformaçao dos operadores para a base acoplada
-
-    prod_comp_z_ba = MATRIZ_BASE_ACOPLADA(prod_comp_z) #Diagonalizando o produto das componentes z
-    comb_ops_ba = MATRIZ_BASE_ACOPLADA(comb_ops_desenv) #Diagonalizando a matriz ProdOpsDesenv
-
-    #Termos do hamiltoniano total
-
-    H_hei = -const_J*comb_ops_ba #Hamiltoniano de Heisenberg
-    H_zmn = bz*Sz_ba #Hamiltoniano de Zeemann
-    H_dip = D*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
-
-    if int_zmn_abs == 0: H_zmn = H_zmn.subs(bz,0) 
-    if int_dip_abs == 0: H_dip = H_dip.subs(D,0)
-
-    #Hamiltoniano total:
-
-    H_total = H_hei + H_zmn + H_dip
-
-    return H_total
-
-def FUNCAO_DE_PARTICAO(): #ESSA FUNÇÃO CALCULA A FUNÇÃO DE PARTIÇÃO DO SISTEMA A PARTIR DO HAMILTONIANO
-
-    global exp_H #Variável global
-
-    exp_H = exp(-β*HAMILTONIANO(spin1,spin2)) #Matriz exponencial do Hamiltoniano
-    Z = exp_H.trace() #Calculando o traço da matriz exponencial -β*HAMILTONIANO()
-
-    return Z
-
-def FUNCAO_DENSIDADE(funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TERMODINÂMICAS DO SISTEMA A PARTIR DA FUNÇÃO DE PARTIÇÃO
+        return MatrizTransf
     
-    #Variáveis globais
+    def RepOpBaseFinal(self, operador):
 
-    global S_total
+        self.operador = operador
+        matriz_transf = self.matriz_transf()
+        transp_transf = matriz_transf.transpose()
+        val_bool = self.transf[0]=='local'
+        operador_final = (int(val_bool)*matriz_transf + int(not val_bool)*transp_transf)*self.operador*(int(not val_bool)*matriz_transf
+                        + int(val_bool)*transp_transf)
 
-    #Funções termodinâmicas e magnéticas
+        return operador_final
 
-    if funcao == 'energia_interna_reduzida':
-
-        u = simplify(-diff(ln(FUNCAO_DE_PARTICAO()),β))
-
-        return u
-    
-    if funcao == 'entropia_reduzida':
-
-        s = simplify(k*(-β*diff(ln(FUNCAO_DE_PARTICAO()),β) + ln(FUNCAO_DE_PARTICAO())))
-
-        return s
-    
-    if funcao == 'energia_livre_helmholtz_reduzida':
-
-        f = -ln(FUNCAO_DE_PARTICAO())/β
-
-        return f
-    
-    if funcao == 'calor_especifico':
-
-        c = simplify((k*β**2)*diff(ln(FUNCAO_DE_PARTICAO()),β,2))
-
-        return c
-    
-    if funcao == 'magnetizacao_reduzida':
-
-        prod_Sz_exp = Sz_ba*exp_H
-        mz = -g*μB*prod_Sz_exp.trace()
-
-        return mz
-    
-    if funcao == 'susceptibilidade_magnetica_reduzida':
-
-        Sp_ba = CONSTRUTOR_OPERADOR('acoplada', max_spin_total, 'escada+') #operador de levantamento do spin total na base acoplada
-        Sn_ba = CONSTRUTOR_OPERADOR('acoplada', max_spin_total, 'escada-') #operador de abaixamento do spin total na base acoplada
-
-        Sx_ba = Rational(1,2)*(Sp_ba + Sn_ba) #componente x do spin total na base acoplada
-        Sy_ba = -I*Rational(1,2)*(Sp_ba - Sn_ba) #componente y do spin total na base acoplada
-
-        S2_ba = Sx_ba**2 + Sy_ba**2 + Sz_ba**2 #operador S2 na base acoplada
-
-        S_total = (S2_ba + Rational(1,4)*eye(dim1*dim2))**Rational(1,2) - Rational(1,2)*eye(dim1*dim2) #Matriz spin total
-
-        comb_S2_exp = (2*S_total + eye(dim1*dim2))*S2_ba*exp_H #expressão combinada de S2_ba e de exp_H
-
-        χ = smp.Rational(1,3)*(g*μB)**2*β*comb_S2_exp.trace()/FUNCAO_DE_PARTICAO()
-
-        return χ
-
+base = Base('acoplada').obs_comp
+print(base)
+"""
 def LIMITE_PROPRIEDADES(func_entrada, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
 
     if func_entrada[0] == 'entropia_reduzida': func = func_entrada[1]/k
@@ -995,7 +1051,7 @@ def MARCAR_CB(): #Essa função cria a marcação no interior do checkbox quando
             canva_checkbox.create_oval(center_x - 5, center_y - 5, center_x + 5, center_y + 5, outline="black", width=0, fill="black") #e o círculo interno é criado com uma margem especificada
 
 INTERFACE_GRAFICA()
-
+"""
 """#Plotando gráfico das quantidades magnéticas e termodinâmicas do sistema
 
 #Função energia interna reduzida dividida por J
