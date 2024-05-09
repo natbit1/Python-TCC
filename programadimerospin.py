@@ -198,8 +198,8 @@ class Base:
         self.lista_spins = sistema.spins
         self.num_spins = sistema.Numspins
         self.num_params = 2*self.num_spins
-        self.obs_comp = ['S'+(self.num_spins-int(self.val_bool)-1)*str(spin)+char for char in ['q', 'z'] for spin in range(1, 
-                        self.num_spins-int(self.val_bool)+1)]
+        cond_ind = self.num_spins-int(self.val_bool)
+        self.obs_comp = ['S' + (cond_ind-1)*str(spin) + char for char in ['q', 'z'] for spin in range(1, cond_ind+1)]
         
     def AutoEstados(self):
 
@@ -229,7 +229,8 @@ class Base:
         ests = self.AutoEstados()
         self.op = operador
         val_bool = 'q' in operador
-        autovalores = [prod([ests[est][self.obs_comp.index(self.op)]*ℏ + ft for ft in range(int(val_bool) + 1)]) for est in range(len(ests))]
+        autovalores = [prod([ests[est][self.obs_comp.index(self.op)+2*self.val_bool]*ℏ + fat for fat in range(int(val_bool) + 1)]) for 
+                       est in range(len(ests))]
 
         return autovalores
 
@@ -237,7 +238,7 @@ class Base:
 
         self.estado1 = estado1
         self.estado2 = estado2
-        lista_DK = [KroneckerDelta(self.estado1[param], self.estado2[param]) for param in range(self.num_params)]
+        lista_DK = [KroneckerDelta(self.estado1[par], self.estado2[par]) for par in range(self.num_params)]
         prod_interno = prod(lista_DK)
 
         return prod_interno 
@@ -255,12 +256,12 @@ class Base:
         else:
 
             char_op = operador[-2]
-            const_op = int(self.operador(-1) + str(1))
-            obs_ent_spin = [self.obs_comp[i] for i in range(self.num_params) if char_op in self.obs_comp[i]]
+            const_op = int(self.operador[-1] + str(1))
+            obs_ent_spin = [self.obs_comp[i] for i in range(len(self.obs_comp)) if char_op in self.obs_comp[i]]
             aut_vals_Sq = self.AutoValores(obs_ent_spin[0])
             aut_vals_Sz = self.AutoValores(obs_ent_spin[1])
             lista_op = [[(aut_vals_Sq[lin] - aut_vals_Sz[lin]*(aut_vals_Sz[lin] + const_op))**Rational(1/2)*self.ProdutoInterno(ests[lin], 
-                        ests[col + 1] + [0]*self.num_params) for lin in range(len(ests))] for col in range(len(ests))]
+                        (ests + [(0,)*self.num_params])[col + 1]) for lin in range(len(ests))] for col in range(len(ests))]
 
         matriz_operador = Matrix(lista_op)
 
@@ -304,8 +305,8 @@ class TransfRep:
 
         return operador_final
 
-base = Base('acoplada').obs_comp
-print(base)
+base = Base('acoplada').RepMatricial('S+')
+pprint(base)
 """
 def LIMITE_PROPRIEDADES(func_entrada, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
 
