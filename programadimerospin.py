@@ -1192,9 +1192,9 @@ class GUI:
 
         val_logico_cb = [False, False]
 
-        canva_checkbox.bind("<Button-1>", SelecionarCB())
+        canva_checkbox.bind("<Button-1>", SelecionarCB)
 
-        self.MarcarCB()
+        MarcarCB()
 
         #Botões
 
