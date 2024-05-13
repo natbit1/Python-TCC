@@ -72,7 +72,7 @@ class Sistema:
         self.Numspins = len(conj_spins)
         self.sinal_J = sinal_J
         self.int_inter_abs = int_inter_abs
-        self.Numinter = len(self._in)
+        self.Numinter = len(self.int_inter_abs)
 
     def Hamiltoniano(self): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
 
@@ -325,22 +325,33 @@ class Plotagem:
 
     def Diagramas(self): 
 
-        global spin1
-        global spin2
-        global int_zmn_abs
-        global int_dip_abs
-        global dim1
-        global dim2
-        global min_spin_total
-        global max_spin_total
-        global const_J
+        global spin1, spin2
+        global min_x, max_x #Limites de plotagem para o eixo x
+
+        global fator_ajuste #Fator de ajuste de expansão vertical
+
+        global min_energia #Mínimo de energia
+        global max_energia #Máximo de energia
+
+        global larg_colunas
+        global esp_colunas
+
+        global larg_linha_niveis #largura da linha dos níveis de energia
+        global larg_linha_trac #largura da linha tracejada entre as colunas
+
+        global marg_texto_nivel
+
+        global cor_texto_diagrama #cor do texto
+        global tam_txt_nvl
+
+        global cor_linha_trac
 
         spin1 = Rational(entr_spin1.get())
         spin2 = Rational(entr_spin2.get())
         int_zmn_abs = Rational(entr_int_zmn.get())
         int_dip_abs = Rational(entr_int_dip.get())
         
-        sinal_J = int(val_logico_cb[0])*'+' - int(val_logico_cb[1])*'-'
+        sinal_J = int(val_logico_cb[0])*'+' + int(val_logico_cb[1])*'-'
 
         dim1 = int(2*spin1+1) #dimensão do espaço de estados do spin 1
         dim2 = int(2*spin2+1) #dimensão do espaço de estados do spin 2
@@ -371,11 +382,10 @@ class Plotagem:
 
         #Construindo a matriz das diagonais
 
-        lista_diags_num.append(diag_H_hei)
-
-        if int_zmn_abs != 0: lista_diags_num.append(diag_H_hei_zmn)
-        if int_dip_abs != 0: lista_diags_num.append(diag_H_hei_dip)
-        if int_zmn_abs != 0 and int_dip_abs != 0: lista_diags_num.append(diag_H_hei_dip_zmn)
+        if int_zmn_abs == 0 and int_dip_abs == 0: lista_diags_num = [diag_H_hei]
+        if int_zmn_abs != 0 and int_dip_abs == 0: lista_diags_num = [diag_H_hei, diag_H_hei_zmn]
+        if int_zmn_abs == 0 and int_dip_abs != 0: lista_diags_num = [diag_H_hei, diag_H_hei_dip]
+        if int_zmn_abs != 0 and int_dip_abs != 0: lista_diags_num = [diag_H_hei, diag_H_hei_dip, diag_H_hei_dip_zmn]
 
         lista_nums = [valor for sublist in lista_diags_num for valor in sublist]
 
@@ -392,12 +402,8 @@ class Plotagem:
         min_energia = float(min(lista_nums))*fator_ajuste #Mínimo de energia
         max_energia = float(max(lista_nums))*fator_ajuste #Máximo de energia
 
-        larg_coluna_1 = 4 #largura da coluna quando há apenas uma interação
-        larg_colunas_2 = 3 #largura das colunas quando há duas interações
-        larg_colunas_3 = 2 #largura das colunas quando há todas as interações
-
-        esp_colunas_2 = 3 #Espaçamento entre as colunas quando há duas interações
-        esp_colunas_3 = 2 #Espaçamento entre as colunas quando há todas as interações
+        larg_colunas = [4, 3, 2] #largura da coluna para uma, duas e três interações
+        esp_colunas = [0, 3, 2] #Espaçamento entre as colunas para uma, duas e três interações
 
         larg_linha_niveis = 6 #largura da linha dos níveis de energia
         larg_linha_trac = 1.5 #largura da linha tracejada entre as colunas
@@ -406,15 +412,15 @@ class Plotagem:
 
         #Tamanho da fonte das linhas de nível
 
-        tam_txt_nvl_1 = 20 #Heisenberg
-        tam_txt_nvl_2 = 15 #Heisenberg + Zeeman ou Heisenberg + Dipolar
-        tam_txt_nvl_3 = 10 #Heisenberg + Dipolar + Zeeman
+        tam_txt_nvl = [20, #Heisenberg
+                       15, #Heisenberg + Zeeman ou Heisenberg + Dipolar
+                       10] #Heisenberg + Dipolar + Zeeman
 
         #Margem do texto em relação às linhas de nível
 
-        marg_texto_nivel_1 = 0.06*(max_energia - min_energia) #Heisenberg
-        marg_texto_nivel_2 = 0.05*(max_energia - min_energia) #Heisenberg + Zeeman ou Heisenberg + Dipolar
-        marg_texto_nivel_3 = 0.04*(max_energia - min_energia) #Tamanho da fonte (Heisenberg + Dipolar + Zeeman
+        marg_texto_nivel = [0.06*(max_energia - min_energia), #Heisenberg
+                            0.05*(max_energia - min_energia), #Heisenberg + Zeeman ou Heisenberg + Dipolar
+                            0.04*(max_energia - min_energia)] #Tamanho da fonte (Heisenberg + Dipolar + Zeeman
 
         #Legenda das colunas
 
@@ -448,19 +454,7 @@ class Plotagem:
 
         if int_zmn_abs == 0 and int_dip_abs == 0:
 
-            for i in range(0, len(cont_elements[0])):
-            
-                niveis_hei_x = [(min_x + max_x - larg_coluna_1)/2, (min_x + max_x + larg_coluna_1)/2]
-                niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
-
-                indices_energia = [ind for ind, energia in enumerate(diag_H_hei) if energia == cont_elements[0][i][0]]
-                str_latex_nivel = self.TextoDiagrama(cont_elements[0][i][0], indices_energia, diag_H_hei)
-
-                if cont_elements[0][i][0] == min(diag_H_hei): cor_linha_1 = '#5a948c'
-                else: cor_linha_1 = '#9dfcf0'
-
-                plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = cor_linha_1, linewidth = larg_linha_niveis)
-                plt.text((min_x + max_x)/2, cont_elements[0][i][0] + marg_texto_nivel_1, str_latex_nivel, fontsize = tam_txt_nvl_1, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+            for i in range(0, len(cont_elements[0])): self.LinhasNíveis(cont_elements[0][i][0], diag_H_hei, 1, 1)
 
             plt.text((min_x + max_x)/2, min(diag_H_hei) - marg_leg_cols_1, leg_hei, fontsize = tam_leg_cols_1, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
 
@@ -470,73 +464,29 @@ class Plotagem:
 
             #Níveis de energia de Heisenberg
 
-            for i in range(0, len(cont_elements[0])): 
-                
-                niveis_hei_x = [(min_x + max_x - esp_colunas_2)/2 - larg_colunas_2, (min_x + max_x - esp_colunas_2)/2]
-                niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
-
-                indices_energia = [ind for ind, energia in enumerate(diag_H_hei) if energia == cont_elements[0][i][0]]
-                str_latex_nivel = self.TextoDiagrama(cont_elements[0][i][0], indices_energia, diag_H_hei)
-
-                if cont_elements[0][i][0] == min(diag_H_hei): cor_linha_1 = '#5a948c'
-                else: cor_linha_1 = '#9dfcf0'
-
-                plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = cor_linha_1, linewidth = larg_linha_niveis)
-                plt.text((min_x + max_x - esp_colunas_2 - larg_colunas_2)/2, cont_elements[0][i][0] + marg_texto_nivel_2, str_latex_nivel, fontsize = tam_txt_nvl_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+            for i in range(0, len(cont_elements[0])): self.LinhasNíveis(cont_elements[0][i][0], diag_H_hei, 1, 2)
             
             #Linhas conectando os níveis Heisenberg e Heisenberg + dipolar
 
-            for i in range(0, dim1*dim2):
-
-                ln1_hei_dip_x = [(min_x + max_x - esp_colunas_2)/2, (min_x + max_x)/2]
-                ln1_hei_dip_y = [lista_diags_num[0][i], lista_diags_num[1][i]]
-
-                ln2_hei_dip_x = [(min_x + max_x)/2, (min_x + max_x + esp_colunas_2)/2]
-                ln2_hei_dip_y = [lista_diags_num[1][i], lista_diags_num[1][i]]
-
-                plt.plot(ln1_hei_dip_x, ln1_hei_dip_y, ln2_hei_dip_x, ln2_hei_dip_y, marker = None, color = cor_linha_trac, linestyle='--', linewidth = larg_linha_trac)
+            for i in range(0, dim1*dim2): self.LinhasTracejadas(lista_diags_num[0][i], lista_diags_num[1][i], 1, 2)
 
             if int_zmn_abs != 0:
 
                 #Níveis de energia de Heisenberg + Zeeman
 
-                for i in range(0, len(cont_elements[1])):
+                for i in range(0, len(cont_elements[1])): self.LinhasNíveis(cont_elements[1][i][0], diag_H_hei_zmn, 2, 2)
 
-                    niveis_hei_zmn_x = [(min_x + max_x + esp_colunas_2)/2, (min_x + max_x + esp_colunas_2)/2 + larg_colunas_2]
-                    niveis_hei_zmn_y = [cont_elements[1][i][0], cont_elements[1][i][0]]
-
-                    indices_energia = [ind for ind, energia in enumerate(diag_H_hei_zmn) if energia == cont_elements[1][i][0]]
-                    str_latex_nivel = self.TextoDiagrama(cont_elements[1][i][0], indices_energia, diag_H_hei_zmn)
-
-                    if cont_elements[1][i][0] == min(diag_H_hei_zmn): cor_linha_2 = '#a36767'
-                    else: cor_linha_2 = '#f29191'
-
-                    plt.plot(niveis_hei_zmn_x, niveis_hei_zmn_y, marker = None, color = cor_linha_2, linewidth = larg_linha_niveis)
-                    plt.text((min_x + max_x + esp_colunas_2 + larg_colunas_2)/2, cont_elements[1][i][0] + marg_texto_nivel_2, str_latex_nivel, fontsize = tam_txt_nvl_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
-
-                plt.text((min_x + max_x - esp_colunas_2 - larg_colunas_2)/2, min(diag_H_hei_zmn) - marg_leg_cols_2, leg_hei, fontsize = tam_leg_cols_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
-                plt.text((min_x + max_x + esp_colunas_2 + larg_colunas_2)/2, min(diag_H_hei_zmn) - marg_leg_cols_2, leg_hei_zmn, fontsize = tam_leg_cols_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+                plt.text((min_x + max_x - esp_colunas[1] - larg_colunas[1])/2, min(diag_H_hei_zmn) - marg_leg_cols_2, leg_hei, fontsize = tam_leg_cols_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+                plt.text((min_x + max_x + esp_colunas[1] + larg_colunas[1])/2, min(diag_H_hei_zmn) - marg_leg_cols_2, leg_hei_zmn, fontsize = tam_leg_cols_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
 
             if int_dip_abs != 0:
 
                 #Níveis de energia de Heisenberg + dipolar
 
-                for i in range(0, len(cont_elements[1])):
-
-                    niveis_hei_dip_x = [(min_x + max_x + esp_colunas_2)/2, (min_x + max_x + esp_colunas_2)/2 + larg_colunas_2]
-                    niveis_hei_dip_y = [cont_elements[1][i][0], cont_elements[1][i][0]]
-
-                    indices_energia = [ind for ind, energia in enumerate(diag_H_hei_dip) if energia == cont_elements[1][i][0]]
-                    str_latex_nivel = self.TextoDiagrama(cont_elements[1][i][0], indices_energia, diag_H_hei_dip)
-
-                    if cont_elements[1][i][0] == min(diag_H_hei_dip): cor_linha_2 = '#a36767'
-                    else: cor_linha_2 = '#f29191'
-
-                    plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = cor_linha_2, linewidth = larg_linha_niveis)
-                    plt.text((min_x + max_x + esp_colunas_2 + larg_colunas_2)/2, cont_elements[1][i][0] + marg_texto_nivel_2, str_latex_nivel, fontsize = tam_txt_nvl_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+                for i in range(0, len(cont_elements[1])): self.LinhasNíveis(cont_elements[1][i][0], diag_H_hei_dip, 2, 2)
         
-                plt.text((min_x + max_x - esp_colunas_2 - larg_colunas_2)/2, min(diag_H_hei_dip) - marg_leg_cols_2, leg_hei, fontsize = tam_leg_cols_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
-                plt.text((min_x + max_x + esp_colunas_2 + larg_colunas_2)/2, min(diag_H_hei_dip) - marg_leg_cols_2, leg_hei_dip, fontsize = tam_leg_cols_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+                plt.text((min_x + max_x - esp_colunas[1] - larg_colunas[1])/2, min(diag_H_hei_dip) - marg_leg_cols_2, leg_hei, fontsize = tam_leg_cols_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+                plt.text((min_x + max_x + esp_colunas[1] + larg_colunas[1])/2, min(diag_H_hei_dip) - marg_leg_cols_2, leg_hei_dip, fontsize = tam_leg_cols_2, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
 
         #Caso houver Heisenberg junto com Zeeman e dipolar, terá os diagramas de Heisenberg, Heisenberg + dipolar e Heisenberg + dipolar + Zeeman
 
@@ -544,57 +494,21 @@ class Plotagem:
 
             #Níveis de energia de Heisenberg
 
-            for i in range(0, len(cont_elements[0])): 
-                
-                niveis_hei_x = [(min_x + max_x - 3*larg_colunas_3)/2 - esp_colunas_3, (min_x + max_x - larg_colunas_3)/2 - esp_colunas_3]
-                niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
-
-                indices_energia = [ind for ind, energia in enumerate(diag_H_hei) if energia == cont_elements[0][i][0]]
-                str_latex_nivel = self.TextoDiagrama(cont_elements[0][i][0], indices_energia, diag_H_hei)
-
-                if cont_elements[0][i][0] == min(diag_H_hei): cor_linha_1 = '#5a948c'
-                else: cor_linha_1 = '#9dfcf0'
-
-                plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = cor_linha_1, linewidth = larg_linha_niveis)
-                plt.text((min_x + max_x)/2 - larg_colunas_3 - esp_colunas_3, cont_elements[0][i][0] + marg_texto_nivel_3, str_latex_nivel, fontsize = tam_txt_nvl_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+            for i in range(0, len(cont_elements[0])): self.LinhasNíveis(cont_elements[0][i][0], diag_H_hei, 1, 3)
         
-            plt.text((min_x + max_x)/2 - larg_colunas_3 - esp_colunas_3, min(diag_H_hei_dip_zmn) - marg_leg_cols_3, leg_hei, fontsize = tam_leg_cols_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+            plt.text((min_x + max_x)/2 - esp_colunas[2] - larg_colunas[2], min(diag_H_hei) - marg_leg_cols_3, leg_hei, fontsize = tam_leg_cols_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
             
             #Níveis de energia de Heisenberg + dipolar
 
-            for i in range(0, len(cont_elements[2])): 
-                
-                niveis_hei_dip_x = [(min_x + max_x - larg_colunas_3)/2, (min_x + max_x + larg_colunas_3)/2]
-                niveis_hei_dip_y = [cont_elements[2][i][0], cont_elements[2][i][0]]
-
-                indices_energia = [ind for ind, energia in enumerate(diag_H_hei_dip) if energia == cont_elements[2][i][0]]
-                str_latex_nivel = self.TextoDiagrama(cont_elements[2][i][0], indices_energia, diag_H_hei_dip)
-
-                if cont_elements[2][i][0] == min(diag_H_hei_dip): cor_linha_2 = '#a36767'
-                else: cor_linha_2 = '#f29191'
-
-                plt.plot(niveis_hei_dip_x, niveis_hei_dip_y, marker = None, color = cor_linha_2, linewidth = larg_linha_niveis)
-                plt.text((min_x + max_x)/2, cont_elements[2][i][0] + marg_texto_nivel_3, str_latex_nivel, fontsize = tam_txt_nvl_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+            for i in range(0, len(cont_elements[1])): self.LinhasNíveis(cont_elements[1][i][0], leg_hei_dip, 2, 3)
 
             plt.text((min_x + max_x)/2, min(diag_H_hei_dip_zmn) - marg_leg_cols_3, leg_hei_dip, fontsize = tam_leg_cols_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
 
             #Níveis de energia de Heisenberg + dipolar + Zeeman
 
-            for i in range(0, len(cont_elements[3])): 
-                
-                niveis_hei_dip_zmn_x = [(min_x + max_x + larg_colunas_3)/2 + esp_colunas_3, (min_x + max_x + 3*larg_colunas_3)/2 + esp_colunas_3]
-                niveis_hei_dip_zmn_y = [cont_elements[3][i][0], cont_elements[3][i][0]]
+            for i in range(0, len(cont_elements[2])): self.LinhasNíveis(cont_elements[2][i][0], diag_H_hei_dip_zmn, 3, 3)
 
-                indices_energia = [ind for ind, energia in enumerate(diag_H_hei_dip_zmn) if energia == cont_elements[3][i][0]]
-                str_latex_nivel = self.TextoDiagrama(cont_elements[3][i][0], indices_energia, diag_H_hei_dip_zmn)
-
-                if cont_elements[3][i][0] == min(diag_H_hei_dip_zmn): cor_linha_3 = '#869e5d'
-                else: cor_linha_3 = '#c7eb8a'
-
-                plt.plot(niveis_hei_dip_zmn_x, niveis_hei_dip_zmn_y, marker = None, color = cor_linha_3, linewidth = larg_linha_niveis)
-                plt.text((min_x + max_x)/2 + larg_colunas_3 + esp_colunas_3, cont_elements[3][i][0] + marg_texto_nivel_3, str_latex_nivel, fontsize = tam_txt_nvl_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
-
-            plt.text((min_x + max_x)/2 + larg_colunas_3 + esp_colunas_3, min(diag_H_hei_dip_zmn) - marg_leg_cols_3, leg_hei_dip_zmn, fontsize = tam_leg_cols_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+            plt.text((min_x + max_x)/2 + esp_colunas[2] + larg_colunas[2], min(diag_H_hei_dip_zmn) - marg_leg_cols_3, leg_hei_dip_zmn, fontsize = tam_leg_cols_3, fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
 
             #Linhas tracejadas conectando os níveis 
 
@@ -602,99 +516,110 @@ class Plotagem:
 
                 #Linhas conectando os níveis Heisenberg e Heisenberg + Dipolar
 
-                ln1_hei_dip_x = [(min_x + max_x - larg_colunas_3)/2 - esp_colunas_3, (min_x + max_x - larg_colunas_3)/2 - esp_colunas_3/2]
-                ln1_hei_dip_y = [lista_diags_num[0][i], lista_diags_num[2][i]]
-
-                ln2_hei_dip_x = [(min_x + max_x - larg_colunas_3)/2 - esp_colunas_3/2, (min_x + max_x - larg_colunas_3)/2]
-                ln2_hei_dip_y = [lista_diags_num[2][i], lista_diags_num[2][i]]
-
-                plt.plot(ln1_hei_dip_x, ln1_hei_dip_y, ln2_hei_dip_x, ln2_hei_dip_y, marker = None, color = cor_linha_trac, linestyle='--', linewidth = larg_linha_trac)
+                self.LinhasTracejadas(lista_diags_num[0][i], lista_diags_num[1][i], 1, 3)
 
                 #Linhas conectando os níveis Heisenberg + Dipolar e Heisenberg + Dipolar + Zeeman
 
-                ln1_hei_dip_zmn_x = [(min_x + max_x + larg_colunas_3)/2, (min_x + max_x + larg_colunas_3)/2 + esp_colunas_3/2]
-                ln1_hei_dip_zmn_y = [lista_diags_num[2][i], lista_diags_num[3][i]]
-
-                ln2_hei_dip_zmn_x = [(min_x + max_x + larg_colunas_3)/2 + esp_colunas_3/2, (min_x + max_x + larg_colunas_3)/2 + esp_colunas_3]
-                ln2_hei_dip_zmn_y = [lista_diags_num[3][i], lista_diags_num[3][i]]
-
-                plt.plot(ln1_hei_dip_zmn_x, ln1_hei_dip_zmn_y, ln2_hei_dip_zmn_x, ln2_hei_dip_zmn_y, marker = None, color = cor_linha_trac, linestyle='--', linewidth = larg_linha_trac)
+                self.LinhasTracejadas(lista_diags_num[1][i], lista_diags_num[2][i], 2, 3)
 
         canvas.draw()
 
-    # def LinhasNíveis():
+    def LinhasNíveis(self, nivel_energia, niveis, pos, num_inter):
+        
+        self.nivel = nivel_energia
+        self.pos = pos
+        self.niveis = niveis
+        self.num_inter = num_inter
 
-    #     for i in range(0, len(cont_elements[0])):
+        coord_x_inicial = (min_x + max_x + (2*self.pos - self.num_inter - 2)*larg_colunas[self.num_inter - 1] + (2*self.pos - self.num_inter - 1)*esp_colunas[self.num_inter - 1])/2
+        coord_x_final = coord_x_inicial + larg_colunas[self.num_inter - 1]
+        nivel_coords_x = [coord_x_inicial, coord_x_final]
+        nivel_coords_y = [nivel_energia, nivel_energia]
+
+        indices_energia = [ind for ind, energia in enumerate(self.niveis) if energia == nivel_energia]
+        #str_latex_nivel = self.TextoDiagrama(nivel_energia, indices_energia, self.niveis)
+
+        if nivel_energia == min(self.niveis): cor_linha_1 = '#5a948c'
+        else: cor_linha_1 = '#9dfcf0'
+
+        plt.plot(nivel_coords_x, nivel_coords_y, marker = None, color = cor_linha_1, linewidth = larg_linha_niveis)
+        # plt.text((2*coord_x_inicial + larg_colunas[self.num_inter - 1])/2, nivel_energia + marg_texto_nivel[self.num_inter - 1], str_latex_nivel, fontsize = tam_txt_nvl_1, 
+        #             fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+
+    def LinhasTracejadas(self, nivel_energia1, nivel_energia2, pos, num_inter):
+
+        self.nivel1 = nivel_energia1
+        self.nivel2 = nivel_energia2
+        self.pos = pos
+        self.num_inter = num_inter
+
+        linha1_x_inicial = (min_x + max_x + (2*self.pos - self.num_inter - 2)*larg_colunas[self.num_inter - 1] + (2*self.pos - self.num_inter - 1)*esp_colunas[self.num_inter - 1])/2 + larg_colunas[self.num_inter - 1]
+        linha1_x_final = linha1_x_inicial + esp_colunas[self.num_inter - 1]/2
+
+        linha2_x_inicial = linha1_x_final
+        linha2_x_final = linha2_x_inicial + esp_colunas[self.num_inter - 1]/2
+
+        linha1_coord_x = [linha1_x_inicial, linha1_x_final]
+        linha1_coord_y = [nivel_energia1, nivel_energia2]
+
+        linha2_coord_x = [linha2_x_inicial, linha2_x_final]
+        linha2_coord_y = [nivel_energia2, nivel_energia2]
+
+        plt.plot(linha1_coord_x, linha1_coord_y, linha2_coord_x, linha2_coord_y, marker = None, color = cor_linha_trac, linestyle='--', linewidth = larg_linha_trac)
+
+    # def TextoDiagrama(self, energia, indices_energia, lista_energias):
+
+    #     self.energia = energia 
+    #     self.lista_energias = lista_energias
+    #     self.indices_energia = indices_energia
+    #     str_latex_kets = ""
+
+    #     lista_niveis = sorted(list(set(self.lista_energias))) #Obtendo lista de níveis de energia
+
+    #     str_energia = str(self.energia) #formatando o valor da energia numa string
+
+    #     if str_energia[0]=='-': sinal_energia = "-" #Se o primeiro caractere da string for o sinal negativo, ele é guardado
+    #     else: #Caso contrário,
             
-    #         niveis_hei_x = [(min_x + max_x - larg_coluna_1)/2, (min_x + max_x + larg_coluna_1)/2]
-    #         niveis_hei_y = [cont_elements[0][i][0], cont_elements[0][i][0]]
+    #         str_energia = "+" + str_energia #é somado um sinal positivo no início da string
+    #         sinal_energia = "" #e a variável sinal_termo assume um valor vazio
 
-    #         indices_energia = [ind for ind, energia in enumerate(diag_H_hei) if energia == cont_elements[0][i][0]]
-    #         str_latex_nivel = texto_diagrama(cont_elements[0][i][0], indices_energia, diag_H_hei)
+    #     if val_logico_cb[0] == True: str_J = "J"
+    #     else: str_J = "|J|"
 
-    #         if cont_elements[0][i][0] == min(diag_H_hei): cor_linha_1 = '#5a948c'
-    #         else: cor_linha_1 = '#9dfcf0'
+    #     if "/" in str_energia: #Se houver barra de divisão na string, o numerador e o denominador da fração são separados
 
-    #         plt.plot(niveis_hei_x, niveis_hei_y, marker = None, color = cor_linha_1, linewidth = larg_linha_niveis)
-    #         plt.text((min_x + max_x)/2, cont_elements[0][i][0] + marg_texto_nivel_1, str_latex_nivel, fontsize = tam_txt_nvl_1, 
-    #                  fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+    #         str_num_energia = str_energia[1:str_energia.index("/")]
 
-    def TextoDiagrama(self, energia, indices_energia, lista_energias):
+    #         if str_num_energia == "1": str_num_energia = ""
 
-        self.energia = energia 
-        self.lista_energias = lista_energias
-        self.indices_energia = indices_energia
-        str_latex_kets = ""
+    #         str_den_energia = str_energia[str_energia.index("/")+1:]
+    #         str_latex_energia = r"\frac{" + str_num_energia + str_J + "}{" + str_den_energia + "}"
 
-        lista_niveis = sorted(list(set(self.lista_energias))) #Obtendo lista de níveis de energia
-
-        str_energia = str(self.energia) #formatando o valor da energia numa string
-
-        if str_energia[0]=='-': sinal_energia = "-" #Se o primeiro caractere da string for o sinal negativo, ele é guardado
-        else: #Caso contrário,
+    #     else: 
             
-            str_energia = "+" + str_energia #é somado um sinal positivo no início da string
-            sinal_energia = "" #e a variável sinal_termo assume um valor vazio
+    #         str_num_energia = str_energia[1:]
 
-        if val_logico_cb[0] == True: str_J = "J"
-        else: str_J = "|J|"
+    #         if str_num_energia == "1": str_num_energia = ""
 
-        if "/" in str_energia: #Se houver barra de divisão na string, o numerador e o denominador da fração são separados
+    #         str_latex_energia = str_num_energia + str_J
 
-            str_num_energia = str_energia[1:str_energia.index("/")]
+    #     str_latex_energia = "$E_" + str(lista_niveis.index(self.energia) + 1) + " = " + sinal_energia + str_latex_energia + "$"
 
-            if str_num_energia == "1": str_num_energia = ""
+    #     #Construindo a lista de estados da base acoplada
 
-            str_den_energia = str_energia[str_energia.index("/")+1:]
-            str_latex_energia = r"\frac{" + str_num_energia + str_J + "}{" + str_den_energia + "}"
+    #     estados_ba = Descrição('acoplada',[spin1, spin2]).Estados()
 
-        else: 
-            
-            str_num_energia = str_energia[1:]
+    #     for j in range(0, len(self.indices_energia)):
 
-            if str_num_energia == "1": str_num_energia = ""
+    #         estado = str(estados_ba[self.indices_energia[j]])
+    #         ket = r"$\left" + estado[0:-1] + r"\right\rangle$"
+    #         str_latex_kets = str_latex_kets + ', ' + ket
 
-            str_latex_energia = str_num_energia + str_J
+    #     #texto_nivel = texto_nivel[1:]
+    #     str_latex_nivel = r"\bf{" + str_latex_energia + "; " + str_latex_kets[1:] + "}"
 
-        str_latex_energia = "$E_" + str(lista_niveis.index(energia) + 1) + " = " + sinal_energia + str_latex_energia + "$"
-
-        #Construindo a lista de estados da base acoplada
-
-        diag_spin_total = list(S_total.diagonal())
-        diag_Sz_ba = list(Sz_ba.diagonal())
-        lista_estados = list(zip(diag_spin_total, diag_Sz_ba))
-
-        for j in range(0, len(indices_energia)):
-
-            estado = lista_estados[indices_energia[j]]
-            ket = r"$\left|" + str(estado[0]) + ", " + str(estado[1]) + r"\right\rangle$"
-
-            str_latex_kets = str_latex_kets + ', ' + ket
-
-        texto_nivel = texto_nivel[1:]
-        str_latex_nivel = r"\bf{" + str_latex_energia + "; " + str_latex_kets[1:] + "}"
-
-        return str_latex_nivel
+    #     return str_latex_nivel
 
     # def Graficos():
 
@@ -1192,9 +1117,9 @@ class GUI:
 
         val_logico_cb = [False, False]
 
-        canva_checkbox.bind("<Button-1>", SelecionarCB)
+        canva_checkbox.bind("<Button-1>", self.SelecionarCB)
 
-        MarcarCB()
+        self.MarcarCB()
 
         #Botões
 
@@ -1208,34 +1133,34 @@ class GUI:
 
         janela.mainloop()
 
-def SelecionarCB(evento): #Essa função permite que a seleção do checkbox seja feita com o mouse
+    def SelecionarCB(self, evento): #Essa função permite que a seleção do checkbox seja feita com o mouse
 
-        x, y = evento.x, evento.y #capturando as coordenadas do botão esquerdo do mouse ao ser pressionado
+            x, y = evento.x, evento.y #capturando as coordenadas do botão esquerdo do mouse ao ser pressionado
 
-        for i, (x0, y0, x1, y1) in enumerate(coords_checkboxes): 
+            for i, (x0, y0, x1, y1) in enumerate(coords_checkboxes): 
 
-            if x0 <= x <= x1 and y0 <= y <= y1 and val_logico_cb[i] == False: #se as coordenadas do botão do mouse estiver sobre o checkbox e se o valor lógico dele for falso
+                if x0 <= x <= x1 and y0 <= y <= y1 and val_logico_cb[i] == False: #se as coordenadas do botão do mouse estiver sobre o checkbox e se o valor lógico dele for falso
 
-                val_logico_cb[i] = True #ele muda para verdadeiro
-                val_logico_cb[i-1] = False #o outro checkbox muda para falso
+                    val_logico_cb[i] = True #ele muda para verdadeiro
+                    val_logico_cb[i-1] = False #o outro checkbox muda para falso
 
-                MarcarCB() #e a marcação no interior do checkbox aparece
+                    self.MarcarCB() #e a marcação no interior do checkbox aparece
 
-def MarcarCB(): #Essa função cria a marcação no interior do checkbox quando ele é selecionado
+    def MarcarCB(self): #Essa função cria a marcação no interior do checkbox quando ele é selecionado
 
-    canva_checkbox.delete("all") #limpando o canva dos checkboxes
+        canva_checkbox.delete("all") #limpando o canva dos checkboxes
 
-    for i, (valor_logico, (x0, y0, x1, y1)) in enumerate(zip(val_logico_cb, coords_checkboxes)):
+        for i, (valor_logico, (x0, y0, x1, y1)) in enumerate(zip(val_logico_cb, coords_checkboxes)):
 
-        canva_checkbox.create_oval(x0, y0, x1, y1, outline="black", width=2, fill="green" if valor_logico else "white") #Criando o círculo dos checkboxes
+            canva_checkbox.create_oval(x0, y0, x1, y1, outline="black", width=2, fill="green" if valor_logico else "white") #Criando o círculo dos checkboxes
 
-        if valor_logico: #se o valor lógico de um checkbox for TRUE,
+            if valor_logico: #se o valor lógico de um checkbox for TRUE,
 
-            #as coordenadas do centro do círculo são calculadas
+                #as coordenadas do centro do círculo são calculadas
 
-            center_x = (x0 + x1) / 2 
-            center_y = (y0 + y1) / 2
+                center_x = (x0 + x1) / 2 
+                center_y = (y0 + y1) / 2
 
-            canva_checkbox.create_oval(center_x - 5, center_y - 5, center_x + 5, center_y + 5, outline="black", width=0, fill="black") #e o círculo interno é criado com uma margem especificada
+                canva_checkbox.create_oval(center_x - 5, center_y - 5, center_x + 5, center_y + 5, outline="black", width=0, fill="black") #e o círculo interno é criado com uma margem especificada
 
 interface = GUI('USUARIO').ConfigInterface()
