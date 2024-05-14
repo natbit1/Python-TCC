@@ -327,25 +327,15 @@ class Plotagem:
 
         global spin1, spin2
         global min_x, max_x #Limites de plotagem para o eixo x
-
-        global fator_ajuste #Fator de ajuste de expansão vertical
-
-        global min_energia #Mínimo de energia
-        global max_energia #Máximo de energia
-
         global larg_colunas
         global esp_colunas
-
         global larg_linha_niveis #largura da linha dos níveis de energia
         global larg_linha_trac #largura da linha tracejada entre as colunas
-
         global marg_texto_nivel
-
         global cor_texto_diagrama #cor do texto
         global tam_txt_nvl
         global niv_deg_inter
         global cor_linha_trac
-
         global marg_leg_cols
         global tam_leg_cols
         global legenda
@@ -420,6 +410,8 @@ class Plotagem:
 
         cor_linha_trac = '#858585' #cor da linha tracejada
 
+        #Cor das linhas de nível
+
         cor_linha_niveis = ['blue',
                             'green',
                             'red']
@@ -468,7 +460,6 @@ class Plotagem:
 
         self.LinhasNíveis()
         self.LinhasTracejadas()
-
         canvas.draw()
 
     def LinhasNíveis(self):
@@ -488,7 +479,8 @@ class Plotagem:
 
                 str_latex_nivel = self.TextoDiagrama(coluna, nivel)
 
-                plt.plot(nivel_coords_x, nivel_coords_y, marker = None, color = cor_linha_niveis[niv_deg_inter.index(coluna)], linewidth = larg_linha_niveis)
+                plt.plot(nivel_coords_x, nivel_coords_y, marker = None, color = cor_linha_niveis[niv_deg_inter.index(coluna)], 
+                         linewidth = larg_linha_niveis)
                 plt.text((coord_x_inicial + coord_x_final)/2, nivel[0] + marg_texto_nivel[num_inter - 1], str_latex_nivel, 
                          fontsize = tam_txt_nvl[num_inter - 1], fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
 
@@ -501,7 +493,8 @@ class Plotagem:
 
         for coluna in range(num_inter - 1):
 
-            linha1_x_inicial = (min_x + max_x + (2*coluna - num_inter)*larg_colunas[num_inter - 1] + (2*coluna - num_inter + 1)*esp_colunas[num_inter - 1])/2 + larg_colunas[num_inter - 1]
+            linha1_x_inicial = (min_x + max_x + (2*coluna - num_inter)*larg_colunas[num_inter - 1] + (2*coluna - num_inter + 1)*
+                                esp_colunas[num_inter - 1])/2 + larg_colunas[num_inter - 1]
             linha1_x_final = linha1_x_inicial + esp_colunas[num_inter - 1]/2
             linha2_x_inicial = linha1_x_final
             linha2_x_final = linha2_x_inicial + esp_colunas[num_inter - 1]/2
@@ -513,7 +506,8 @@ class Plotagem:
                 linha2_coord_x = [linha2_x_inicial, linha2_x_final]
                 linha2_coord_y = [energ_comb_inter[coluna+1][linha], energ_comb_inter[coluna+1][linha]]
 
-                plt.plot(linha1_coord_x, linha1_coord_y, linha2_coord_x, linha2_coord_y, marker = None, color = cor_linha_trac, linestyle='--', linewidth = larg_linha_trac)
+                plt.plot(linha1_coord_x, linha1_coord_y, linha2_coord_x, linha2_coord_y, marker = None, color = cor_linha_trac, 
+                         linestyle='--', linewidth = larg_linha_trac)
 
     def TextoDiagrama(self, lista_nvl_inter, niv_energia):
 
@@ -1074,6 +1068,7 @@ class GUI:
         bt_gerar = Button(frame_input, text="Calcular", bd=3, bg='white', fg='black', font=('verdana',8,'bold'), command=Plotagem('plot').Diagramas)
         bt_gerar.place(relx = relx_bot, rely = marg_lbl_frame_input_y, relwidth=0.1, relheight=0.7)
 
+        plt.gcf().set_facecolor('#f0f0f0')
         canvas = FigureCanvasTkAgg(plt.gcf(), master=frame_diagr)
         canvas.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
 
