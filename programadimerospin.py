@@ -329,20 +329,22 @@ class Plotagem:
         global min_x, max_x #Limites de plotagem para o eixo x
         global larg_colunas
         global esp_colunas
-        global larg_linha_niveis #largura da linha dos níveis de energia
+        global larg_linha_nivel #largura da linha dos níveis de energia
         global larg_linha_trac #largura da linha tracejada entre as colunas
         global marg_texto_nivel
         global cor_texto_diagrama #cor do texto
         global tam_txt_nvl
         global niv_deg_inter
         global cor_linha_trac
-        global marg_leg_cols
+        global rely_leg_cols
         global tam_leg_cols
         global legenda
         global energ_comb_inter
         global dim1, dim2
         global lista_energias
         global cor_linha_niveis
+        global lista_combs_inters
+        global dif_x
 
         spin1 = Rational(entr_spin1.get())
         spin2 = Rational(entr_spin2.get())
@@ -371,6 +373,8 @@ class Plotagem:
         diag_H_hei_dip = list(H_hei_dip.diagonal().subs(D,int_dip_abs*J)/J) #Diagonal principal hamiltoniano de Heisenberg + Dipolar
         diag_H_hei_dip_zmn = list(H_hei_dip_zmn.diagonal().subs(bz,int_zmn_abs*J).subs(D,int_dip_abs*J)/J) #Diagonal principal hamiltoniano de Heisenberg + Dipolar + Zeeman
 
+        lista_combs_inters = [diag_H_hei, diag_H_hei_zmn, diag_H_hei_dip, diag_H_hei_dip_zmn]
+
         #Construindo a matriz das diagonais
 
         if int_zmn_abs == 0 and int_dip_abs == 0: energ_comb_inter = [diag_H_hei]
@@ -388,33 +392,45 @@ class Plotagem:
 
         min_x, max_x = 0, 10 #Limites de plotagem para o eixo x
 
-        fator_ajuste = 1.2 #Fator de ajuste de expansão vertical
+        fator_ajuste = 1.3 #Fator de ajuste de expansão vertical
 
         min_energia = float(min(lista_energias))*fator_ajuste #Mínimo de energia
         max_energia = float(max(lista_energias))*fator_ajuste #Máximo de energia
 
+        dif_x = max_x - min_x
+        dif_energia = max_energia - min_energia
+
         #Largura das colunas
 
-        larg_colunas = [4.5, #uma interação
-                        3.5, #duas interações
-                        2.4] #três interações
+        larg_colunas = [0.29*dif_x, #uma interação
+                        0.27*dif_x, #duas interações
+                        0.25*dif_x] #três interações
         
         #Espaçamento entre as colunas 
         
-        esp_colunas = [0, #uma interação
-                       4.5, #duas interações
-                       1.3] #três interações
+        esp_colunas = [0.00*dif_x, #uma interação
+                       0.15*dif_x, #duas interações
+                       0.10*dif_x] #três interações
 
-        larg_linha_niveis = 4 #largura da linha dos níveis de energia
-        larg_linha_trac = 1.5 #largura da linha tracejada entre as colunas
+        #largura relativa da linha dos níveis de energia
+
+        larg_linha_nivel = [0.9*larg_colunas[0], #uma interação
+                            0.9*larg_colunas[1], #duas interações
+                            0.9*larg_colunas[2]] #três interações
+        
+        #largura da linha tracejada entre as colunas
+
+        larg_linha_trac = [0.0, #uma interação
+                           0.5*esp_colunas[1], #duas interações
+                           0.7*esp_colunas[2]] #três interações
 
         cor_linha_trac = '#858585' #cor da linha tracejada
 
         #Cor das linhas de nível
 
-        cor_linha_niveis = ['blue',
-                            'green',
-                            'red']
+        cor_linha_niveis = ['#bff4ff',
+                            '#ffbfbf',
+                            '#bfffc2']
 
         #Tamanho da fonte das linhas de nível
 
@@ -424,33 +440,29 @@ class Plotagem:
 
         #Margem do texto em relação às linhas de nível
 
-        marg_texto_nivel = [0.08*(max_energia - min_energia), #Heisenberg
-                            0.07*(max_energia - min_energia), #Heisenberg + Zeeman ou Heisenberg + Dipolar
-                            0.06*(max_energia - min_energia)] #Tamanho da fonte (Heisenberg + Dipolar + Zeeman
+        marg_texto_nivel = [0.08*dif_energia, #Heisenberg
+                            0.07*dif_energia, #Heisenberg + Zeeman ou Heisenberg + Dipolar
+                            0.06*dif_energia] #Tamanho da fonte (Heisenberg + Dipolar + Zeeman
 
         #Legenda das colunas
 
-        legenda = ["Heisenberg isotrópico", #Heisenberg
-                   "Heisenberg isotrópico + Zeeman", #Heisenberg + Zeeman
-                   "Heisenberg isotrópico + Dipolar axial", #Heisenberg + Dipolar
-                   "Heisenberg isotrópico + Dipolar axial + Zeeman"] #Heisenberg + Dipolar + Zeeman
+        legenda = ["H", #Heisenberg
+                   "H + Z", #Heisenberg + Zeeman
+                   "H + D", #Heisenberg + Dipolar
+                   "H + D + Z"] #Heisenberg + Dipolar + Zeeman
 
         #Tamanho da fonte
 
-        tam_leg_cols = [26, #Heisenberg
-                        18, #Heisenberg + Zeeman ou Heisenberg + Dipolar
-                        10] #Heisenberg + Dipolar + Zeeman
+        tam_leg_cols = [10, #1 interação
+                        10, #2 interações
+                        10] #Todas interações
+        
+        rely_leg_cols = 0.05 #Posição relativa y das legendas 
 
-        #Margem em relação à linha de nível mais baixa
-
-        marg_leg_cols = [0.14*(max_energia - min_energia), #Heisenberg
-                         0.13*(max_energia - min_energia), #Heisenberg + Zeeman ou Heisenberg + Dipolar
-                         0.12*(max_energia - min_energia)] #Tamanho da fonte (Heisenberg + Dipolar + Zeeman
-
-        cor_texto_diagrama = 'black' #cor do texto
+        cor_texto_diagrama = 'white' #cor do texto
 
         plt.clf() #Deletando gráfico anterior
-
+        
         plt.axis('off') #Desativando eixos
 
         plt.xlim(min_x,max_x)
@@ -460,6 +472,10 @@ class Plotagem:
 
         self.LinhasNíveis()
         self.LinhasTracejadas()
+
+        plt.subplots_adjust(left=0.02, right=0.98, top=0.95, bottom=0.1)
+        plt.gcf().set_facecolor(cor_frames)
+        canvas.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
         canvas.draw()
 
     def LinhasNíveis(self):
@@ -468,24 +484,27 @@ class Plotagem:
 
         for coluna in niv_deg_inter:
 
-            coord_x_inicial = (min_x + max_x + (2*niv_deg_inter.index(coluna) - num_inter)*larg_colunas[num_inter - 1] + 
-                              (2*niv_deg_inter.index(coluna) - num_inter + 1)*esp_colunas[num_inter - 1])/2
-            coord_x_final = coord_x_inicial + larg_colunas[num_inter - 1]
+            x_inicial = (min_x + max_x + (2*niv_deg_inter.index(coluna)-num_inter)*larg_colunas[num_inter - 1] + (2*niv_deg_inter.index(coluna)
+                        - num_inter + 1)*esp_colunas[num_inter - 1])/2
+            x_final = x_inicial + larg_colunas[num_inter - 1]
+
+            relx_leg_col = (x_inicial+x_final)/(2*dif_x)
             
             for nivel in coluna:
 
-                nivel_coords_x = [coord_x_inicial, coord_x_final]
+                nivel_coords_x = [x_inicial, x_final]
                 nivel_coords_y = [nivel[0], nivel[0]]
 
                 str_latex_nivel = self.TextoDiagrama(coluna, nivel)
 
-                plt.plot(nivel_coords_x, nivel_coords_y, marker = None, color = cor_linha_niveis[niv_deg_inter.index(coluna)], 
-                         linewidth = larg_linha_niveis)
-                plt.text((coord_x_inicial + coord_x_final)/2, nivel[0] + marg_texto_nivel[num_inter - 1], str_latex_nivel, 
-                         fontsize = tam_txt_nvl[num_inter - 1], fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+                plt.plot(nivel_coords_x, nivel_coords_y, marker = None, color = cor_linha_niveis[niv_deg_inter.index(coluna)], linewidth = 
+                         larg_linha_nivel[num_inter - 1])
+                plt.text((x_inicial+x_final)/2, nivel[0] + marg_texto_nivel[num_inter-1], str_latex_nivel, fontsize=tam_txt_nvl[num_inter - 1], 
+                         fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
 
-            plt.text((coord_x_inicial + coord_x_final)/2, min(lista_energias) - marg_leg_cols[num_inter - 1], legenda[num_inter - 1], 
-                     fontsize = tam_leg_cols[num_inter - 1], fontweight='bold', color = cor_texto_diagrama, ha='center', va='center')
+            plt.text(relx_leg_col, rely_leg_cols, legenda[lista_combs_inters.index(energ_comb_inter[niv_deg_inter.index(coluna)])], fontsize = 
+                     tam_leg_cols[num_inter - 1], fontweight='bold', color = cor_texto_diagrama, ha='center', va='center', 
+                     transform=plt.gcf().transFigure)
 
     def LinhasTracejadas(self):
 
@@ -507,7 +526,7 @@ class Plotagem:
                 linha2_coord_y = [energ_comb_inter[coluna+1][linha], energ_comb_inter[coluna+1][linha]]
 
                 plt.plot(linha1_coord_x, linha1_coord_y, linha2_coord_x, linha2_coord_y, marker = None, color = cor_linha_trac, 
-                         linestyle='--', linewidth = larg_linha_trac)
+                         linestyle='--', linewidth = larg_linha_trac[num_inter - 1])
 
     def TextoDiagrama(self, lista_nvl_inter, niv_energia):
 
@@ -899,6 +918,7 @@ class GUI:
         global coords_checkboxes
         global val_logico_cb
         global canva_checkbox
+        global cor_frames
 
         janela = Tk()
 
@@ -933,6 +953,9 @@ class GUI:
         alt_frame_exprs = 0.16 #Altura do frame das expressões
         alt_frame_grafs = 0.37 #Altura do frame dos gráficos
 
+        cor_frames = '#000000'
+        cor_borda_frames = '#2d2275'
+
         marg_lbl_frame_input_y = 0.18 #Margem das labels em relação à borda superior
         marg_ent_frame_input_y = 0.15 #Margem das entradas em relação à borda superior
 
@@ -960,24 +983,24 @@ class GUI:
 
         #Frames
 
-        frame_input = Frame(janela, bd=4, bg='#040d21', highlightbackground='#2d2275', highlightthickness=2)
+        frame_input = Frame(janela, bd=4, bg=cor_frames, highlightbackground=cor_borda_frames, highlightthickness=2)
         frame_input.place(relx = marg_frame_input_x, rely = marg_frames_y, relwidth = 1 - 2*marg_frame_input_x, relheight = alt_frame_input)
 
-        frame_diagr = Frame(janela, bd=4, bg='#040d21', highlightbackground='#2d2275', highlightthickness=2)
+        frame_diagr = Frame(janela, bd=4, bg=cor_frames, highlightbackground=cor_borda_frames, highlightthickness=2)
         frame_diagr.place(relx = marg_frame_diagr_x, rely = marg_frames_y + alt_frame_input + marg_inter_frams, relwidth = 1 - 2*marg_frame_input_x, relheight = alt_frame_diagr)
 
-        frame_exprs = Frame(janela, bd=4, bg='#040d21', highlightbackground='#2d2275', highlightthickness=2)
+        frame_exprs = Frame(janela, bd=4, bg=cor_frames, highlightbackground=cor_borda_frames, highlightthickness=2)
         frame_exprs.place(relx = marg_frame_exprs_x, rely = marg_frames_y + alt_frame_input + alt_frame_diagr + 2*marg_inter_frams, relwidth = 1 - 2*marg_frame_exprs_x, relheight = alt_frame_exprs)
 
-        frame_grafs = Frame(janela, bd=4, bg='#040d21', highlightbackground='#2d2275', highlightthickness=2)
+        frame_grafs = Frame(janela, bd=4, bg=cor_frames, highlightbackground=cor_borda_frames, highlightthickness=2)
         frame_grafs.place(relx = marg_frame_grafs_x, rely = marg_frames_y + alt_frame_input + alt_frame_diagr + alt_frame_exprs + 3*marg_inter_frams, relwidth = 1 - 2*marg_frame_grafs_x, relheight = alt_frame_grafs)
 
         #Labels entradas
 
-        lbl_spin1 = Label(frame_input, text="Spin 1: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
-        lbl_spin2 = Label(frame_input, text="Spin 2: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
-        lbl_int_zmn = Label(frame_input, text="α: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
-        lbl_int_dip = Label(frame_input, text="δ: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
+        lbl_spin1 = Label(frame_input, text="Spin 1: ", bg=cor_frames, fg=cor_labels, font=(font_labels,tam_labels,'bold'))
+        lbl_spin2 = Label(frame_input, text="Spin 2: ", bg=cor_frames, fg=cor_labels, font=(font_labels,tam_labels,'bold'))
+        lbl_int_zmn = Label(frame_input, text="α: ", bg=cor_frames, fg=cor_labels, font=(font_labels,tam_labels,'bold'))
+        lbl_int_dip = Label(frame_input, text="δ: ", bg=cor_frames, fg=cor_labels, font=(font_labels,tam_labels,'bold'))
 
         lrel_lbl_spin1 = lbl_spin1.winfo_reqwidth()/larg_jan_pixels
         lrel_lbl_spin2 = lbl_spin2.winfo_reqwidth()/larg_jan_pixels
@@ -1020,10 +1043,10 @@ class GUI:
         larg_canva_cb = 50
         alt_canva_cb = 50
 
-        canva_checkbox = Canvas(janela, width = larg_canva_cb, height = alt_canva_cb, bg='#040d21', highlightthickness = 0)
+        canva_checkbox = Canvas(janela, width = larg_canva_cb, height = alt_canva_cb, bg=cor_frames, highlightthickness = 0)
 
-        lbl_J_pos = Label(canva_checkbox, text="J > 0: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'), width=0)
-        lbl_J_neg = Label(canva_checkbox, text="J < 0: ", bg='#040d21', fg=cor_labels, font=(font_labels,tam_labels,'bold'))
+        lbl_J_pos = Label(canva_checkbox, text="J > 0: ", bg=cor_frames, fg=cor_labels, font=(font_labels,tam_labels,'bold'), width=0)
+        lbl_J_neg = Label(canva_checkbox, text="J < 0: ", bg=cor_frames, fg=cor_labels, font=(font_labels,tam_labels,'bold'))
 
         larg_J_pos = lbl_J_pos.winfo_reqwidth()
         larg_J_neg = lbl_J_neg.winfo_reqwidth()
@@ -1068,9 +1091,7 @@ class GUI:
         bt_gerar = Button(frame_input, text="Calcular", bd=3, bg='white', fg='black', font=('verdana',8,'bold'), command=Plotagem('plot').Diagramas)
         bt_gerar.place(relx = relx_bot, rely = marg_lbl_frame_input_y, relwidth=0.1, relheight=0.7)
 
-        plt.gcf().set_facecolor('#f0f0f0')
         canvas = FigureCanvasTkAgg(plt.gcf(), master=frame_diagr)
-        canvas.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
 
         janela.mainloop()
 
@@ -1093,15 +1114,16 @@ class GUI:
 
         for i, (valor_logico, (x0, y0, x1, y1)) in enumerate(zip(val_logico_cb, coords_checkboxes)):
 
-            canva_checkbox.create_oval(x0, y0, x1, y1, outline="black", width=2, fill="green" if valor_logico else "white") #Criando o círculo dos checkboxes
+            canva_checkbox.create_oval(x0, y0, x1, y1, outline="black", width=2, fill="white" if valor_logico else "white") #Criando o círculo dos checkboxes
 
             if valor_logico: #se o valor lógico de um checkbox for TRUE,
 
                 #as coordenadas do centro do círculo são calculadas
 
-                center_x = (x0 + x1) / 2 
-                center_y = (y0 + y1) / 2
+                centro_cb_x = (x0 + x1) / 2 
+                centro_cb_y = (y0 + y1) / 2
+                espaçamento = 6.4
 
-                canva_checkbox.create_oval(center_x - 5, center_y - 5, center_x + 5, center_y + 5, outline="black", width=0, fill="black") #e o círculo interno é criado com uma margem especificada
+                canva_checkbox.create_oval(centro_cb_x - espaçamento, centro_cb_y - espaçamento, centro_cb_x + espaçamento, centro_cb_y + espaçamento, outline="black", width=0, fill="black") #e o círculo interno é criado com uma margem especificada
 
 interface = GUI('USUARIO').ConfigInterface()
