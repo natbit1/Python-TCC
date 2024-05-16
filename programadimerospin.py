@@ -790,7 +790,10 @@ class GUI:
         global coords_checkboxes
         global val_logico_cb
         global canva_checkbox
+        global canva_triangs
         global cor_frames
+        global triangulo1
+        global triangulo2
 
         janela = Tk()
 
@@ -852,6 +855,9 @@ class GUI:
         diam_checkbox = 18 #diâmetro do checkbox
         marg_cb_lbl = 10 #margem do checkbox em relação à label seguinte
         marg_lbl_cb = 0 #Margem das labels em relação aos respectivos checkboxes
+
+        relx_canva_triangs = 0.3
+        rely_canva_triangs = 0.3
 
         #Frames
 
@@ -915,7 +921,11 @@ class GUI:
         larg_canva_cb = 50
         alt_canva_cb = 50
 
+        larg_canva_triang = 300
+        alt_canva_triang = 100
+
         canva_checkbox = Canvas(janela, width = larg_canva_cb, height = alt_canva_cb, bg=cor_frames, highlightthickness = 0)
+        canva_triangs = Canvas(janela, width = 300, height = 300, bg=cor_frames, highlightthickness = 0)
 
         lbl_J_pos = Label(canva_checkbox, text="J > 0: ", bg=cor_frames, fg=cor_labels, font=(font_labels,tam_labels,'bold'), width=0)
         lbl_J_neg = Label(canva_checkbox, text="J < 0: ", bg=cor_frames, fg=cor_labels, font=(font_labels,tam_labels,'bold'))
@@ -928,13 +938,16 @@ class GUI:
 
         larg_canva_cb = 2*(marg_lbl_canva_x + diam_checkbox + marg_lbl_cb) + larg_J_pos + larg_J_neg + marg_cb_lbl #Largura do canva
         alt_canva_cb = 2*marg_cb_canva_y + diam_checkbox #Altura do canva
-        relx_canva_cb = relx_entr_int_dip + lar_entradas + marg_cvcb_entr #poição relativa x do canva
+        relx_canva_cb = relx_entr_int_dip + lar_entradas + marg_cvcb_entr #posição relativa x do canva
         
         lbl_J_pos.place(relx = marg_lbl_canva_x/larg_canva_cb, rely = 0.20)
         lbl_J_neg.place(relx = 1 - (marg_lbl_canva_x + diam_checkbox + marg_lbl_cb + larg_J_neg)/larg_canva_cb, rely = 0.20)
         
         canva_checkbox.config(width = larg_canva_cb, height = alt_canva_cb)
         canva_checkbox.place(relx = relx_canva_cb, rely = rely_canva)
+
+        canva_triangs.config(width = larg_canva_triang, height = alt_canva_triang)
+        canva_triangs.place(relx = relx_canva_triangs, rely = rely_canva_triangs)
 
         posx1_checkbox1 = marg_lbl_canva_x + larg_J_pos + marg_lbl_cb  #coordenada x1 do checkbox 1
         posx2_checkbox1 = posx1_checkbox1 + diam_checkbox #coordenada x2 do checkbox 1
@@ -960,9 +973,30 @@ class GUI:
 
         relx_bot = relx_canva_cb + larg_canva_cb/largura_janela + marg_botao_cvcb
 
-        bt_gerar = Button(frame_input, text="Calcular", bd=3, bg='white', fg='black', font=('verdana',8,'bold'), command=Plotagem('plot').Diagramas)
+        bt_gerar = Button(frame_input, text="Calcular", bd=3, bg='white', fg='black', font=('verdana',8,'bold'), 
+                          command=Plotagem('plot').Diagramas)
         bt_gerar.place(relx = relx_bot, rely = marg_lbl_frame_input_y, relwidth=0.1, relheight=0.7)
 
+        x_esq_1, y_esq_1 = (0, alt_canva_triang/2)
+        x_inf_1, y_inf_1 = (x_esq_1 + ((3**1/2)/2)*alt_canva_triang, y_esq_1 - alt_canva_triang/2)
+        x_sup_1, y_sup_1 = (x_esq_1 + ((3**1/2)/2)*alt_canva_triang, y_esq_1 + alt_canva_triang/2)
+
+        x_dir_2, y_dir_2 = (larg_canva_triang, alt_canva_triang/2)
+        x_inf_2, y_inf_2 = (x_dir_2 - ((3**1/2)/2)*alt_canva_triang, y_dir_2 - alt_canva_triang/2)
+        x_sup_2, y_sup_2 = (x_dir_2 - ((3**1/2)/2)*alt_canva_triang, y_dir_2 + alt_canva_triang/2)
+        
+        pontos_triang_1 = [x_esq_1, y_esq_1, x_inf_1, y_inf_1, x_sup_1, y_sup_1]
+        pontos_triang_2 = [x_dir_2, y_dir_2, x_inf_2, y_inf_2, x_sup_2, y_sup_2]
+
+        triangulo1 = canva_triangs.create_polygon(pontos_triang_1, fill='blue', outline='black')
+        triangulo2 = canva_triangs.create_polygon(pontos_triang_2, fill='blue', outline='black')
+
+        canva_triangs.tag_bind(triangulo1, '<ButtonPress-1>', self.PressionarT1)
+        canva_triangs.tag_bind(triangulo1, '<ButtonRelease-1>', self.SoltarT1)
+
+        canva_triangs.tag_bind(triangulo2, '<ButtonPress-1>', self.PressionarT1)
+        canva_triangs.tag_bind(triangulo2, '<ButtonRelease-1>', self.SoltarT1)
+        
         canvas = FigureCanvasTkAgg(plt.gcf(), master=frame_diagr)
 
         janela.mainloop()
@@ -997,5 +1031,37 @@ class GUI:
                 espaçamento = 6.4
 
                 canva_checkbox.create_oval(centro_cb_x - espaçamento, centro_cb_y - espaçamento, centro_cb_x + espaçamento, centro_cb_y + espaçamento, outline="black", width=0, fill="black") #e o círculo interno é criado com uma margem especificada
+
+    def PressionarT1(self, evento):
+
+        canva_triangs.itemconfig(triangulo1, fill='darkblue')  # Muda a cor do triângulo ao pressionar
+        canva_triangs.move(triangulo1, 0, 2)  # Move o triângulo ligeiramente para baixo
+        print("Triângulo pressionado!")
+
+        canva_triangs.itemconfig(triangulo2, fill='darkblue')  # Muda a cor do triângulo ao pressionar
+        canva_triangs.move(triangulo2, 0, 2)  # Move o triângulo ligeiramente para baixo
+        print("Triângulo pressionado!")
+
+    def SoltarT1(self, evento):
+
+        canva_triangs.itemconfig(triangulo1, fill='blue')  # Restaura a cor original
+        canva_triangs.move(triangulo1, 0, -2)  # Move o triângulo de volta para cima
+        print("Triângulo solto!")
+
+        canva_triangs.itemconfig(triangulo2, fill='blue')  # Restaura a cor original
+        canva_triangs.move(triangulo2, 0, -2)  # Move o triângulo de volta para cima
+        print("Triângulo solto!")
+
+    # def PressionarT2(self, evento):
+
+    #     canva_triangs.itemconfig(triangulo2, fill='darkblue')  # Muda a cor do triângulo ao pressionar
+    #     canva_triangs.move(triangulo2, 0, 2)  # Move o triângulo ligeiramente para baixo
+    #     print("Triângulo pressionado!")
+
+    # def SoltarT2(self, evento):
+
+    #     canva_triangs.itemconfig(triangulo2, fill='blue')  # Restaura a cor original
+    #     canva_triangs.move(triangulo2, 0, -2)  # Move o triângulo de volta para cima
+    #     print("Triângulo solto!")
 
 interface = GUI('USUARIO').ConfigInterface()
