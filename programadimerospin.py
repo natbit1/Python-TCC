@@ -155,48 +155,28 @@ class Sistema:
 
         #Funções termodinâmicas e magnéticas
 
-        if funcao == 'energia_interna_reduzida':
+        if funcao == 'energia_interna_reduzida': f = simplify(-diff(ln(self.FunçãoDePartição()),β))
 
-            u = simplify(-diff(ln(self.FunçãoDePartição()),β))
+        elif funcao == 'entropia_reduzida': f = simplify(k*(-β*diff(ln(self.FunçãoDePartição()),β) + ln(self.FunçãoDePartição())))
 
-            return u
+        elif funcao == 'energia_livre_helmholtz_reduzida': f = -ln(self.FunçãoDePartição())/β
+
+        elif funcao == 'calor_especifico': f = simplify((k*β**2)*diff(ln(self.FunçãoDePartição()),β,2))
         
-        if funcao == 'entropia_reduzida':
-
-            s = simplify(k*(-β*diff(ln(self.FunçãoDePartição()),β) + ln(self.FunçãoDePartição())))
-
-            return s
-        
-        if funcao == 'energia_livre_helmholtz_reduzida':
-
-            f = -ln(self.FunçãoDePartição())/β
-
-            return f
-        
-        if funcao == 'calor_especifico':
-
-            c = simplify((k*β**2)*diff(ln(self.FunçãoDePartição()),β,2))
-
-            return c
-        
-        if funcao == 'magnetizacao_reduzida':
+        elif funcao == 'magnetizacao_reduzida':
 
             prod_Sz_exp = Sz_ba*exp_H
-            mz = -g*μB*prod_Sz_exp.trace()
-
-            return mz
+            f = -g*μB*prod_Sz_exp.trace()
         
-        if funcao == 'susceptibilidade_magnetica_reduzida':
+        else:
 
             S2_ba = ba_sistema.RepMatricial('Sq') #operador S2 na base acoplada
-
             S_total = (S2_ba + Rational(1,4)*eye(self.dim1*self.dim2))**Rational(1,2) - Rational(1,2)*eye(self.dim1*self.dim2) #Matriz spin total
-
             comb_S2_exp = (2*S_total + eye(self.dim1*self.dim2))*S2_ba*exp_H #expressão combinada de S2_ba e de exp_H
+            f = smp.Rational(1,3)*(g*μB)**2*β*comb_S2_exp.trace()/self.FunçãoDePartição()
 
-            χ = smp.Rational(1,3)*(g*μB)**2*β*comb_S2_exp.trace()/self.FunçãoDePartição()
-
-            return χ
+        f = f.subs(bz, self.int_inter_abs[0]*J).subs(D, self.int_inter_abs[1]*J)
+        return f
         
     def limite_propriedade(func_entrada, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
 
@@ -345,6 +325,9 @@ class Plotagem:
         global cor_linha_niveis
         global lista_combs_inters
         global dif_x
+        global int_zmn_abs
+        global int_dip_abs
+        global sinal_J
 
         spin1 = Rational(entr_spin1.get())
         spin2 = Rational(entr_spin2.get())
@@ -402,9 +385,9 @@ class Plotagem:
 
         #Largura das colunas
 
-        larg_colunas = [0.29*dif_x, #uma interação
-                        0.27*dif_x, #duas interações
-                        0.25*dif_x] #três interações
+        larg_colunas = [0.27*dif_x, #uma interação
+                        0.25*dif_x, #duas interações
+                        0.23*dif_x] #três interações
         
         #Espaçamento entre as colunas 
         
@@ -457,7 +440,11 @@ class Plotagem:
                         10, #2 interações
                         10] #Todas interações
         
-        rely_leg_cols = 0.05 #Posição relativa y das legendas 
+        rely_leg_cols = 0.05 #Posição relativa y das legendas
+
+        marg_hori_diag = 0.00
+        marg_base_diag = 0.10
+        marg_topo_diag = 0.05
 
         cor_texto_diagrama = 'white' #cor do texto
 
@@ -473,7 +460,7 @@ class Plotagem:
         self.LinhasNíveis()
         self.LinhasTracejadas()
 
-        plt.subplots_adjust(left=0.02, right=0.98, top=0.95, bottom=0.1)
+        plt.subplots_adjust(left=marg_hori_diag, right=1-marg_hori_diag, top=1-marg_topo_diag, bottom=marg_base_diag)
         plt.gcf().set_facecolor(cor_frames)
         canvas.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
         canvas.draw()
@@ -484,11 +471,10 @@ class Plotagem:
 
         for coluna in niv_deg_inter:
 
-            x_inicial = (min_x + max_x + (2*niv_deg_inter.index(coluna)-num_inter)*larg_colunas[num_inter - 1] + (2*niv_deg_inter.index(coluna)
-                        - num_inter + 1)*esp_colunas[num_inter - 1])/2
+            x_inicial = (min_x + max_x + (2*niv_deg_inter.index(coluna)-num_inter)*larg_colunas[num_inter-1] + 
+                        (2*niv_deg_inter.index(coluna) - num_inter + 1)*esp_colunas[num_inter - 1])/2
             x_final = x_inicial + larg_colunas[num_inter - 1]
-
-            relx_leg_col = (x_inicial+x_final)/(2*dif_x)
+            relx_leg_col = (x_inicial + x_final)/(2*dif_x)
             
             for nivel in coluna:
 
@@ -580,67 +566,16 @@ class Plotagem:
 
         return str_latex_nivel
 
-    # def Graficos():
+    def Graficos(self):
 
-        """#Plotando gráfico das quantidades magnéticas e termodinâmicas do sistema
+        #Plotando gráfico das quantidades magnéticas e termodinâmicas do sistema
 
         #Função energia interna reduzida dividida por J
 
         # J>0
 
-        uJpr = uJp/J
-        uxp = uJpr.subs(J*β,1/x) #Mudança de variável
-
-        # J<0
-
-        uJnr = uJn/(-J)
-        uxn = uJnr.subs(J*β,1/x) #Mudança de variável
-
-        #Função entropia reduzida dividida por k
-
-        # J>0
-
-        sJpr = sJp/k
-        sxp = sJpr.subs(J*β,1/x) #Mudança de variável
-
-        # J<0
-
-        sJnr = sJn/k
-        sxn = sJnr.subs(J*β,1/x) #Mudança de variável
-
-        #Função energia livre de Helmholtz dividida por J
-
-        # J>0
-
-        fJpr = simplify(fJp/J)
-        fxp = fJpr.subs(J*β,1/x) #Mudança de variável
-
-        # J<0
-
-        fJnr = simplify(fJn/(-J))
-        fxn = fJnr.subs(J*β,1/x) #Mudança de variável
-
-
-        #Função calor específico dividido por k/J
-
-        # J>0
-
-        cJpr = cJp/k
-        cxp = cJpr.subs(J*β,1/x) #Mudança de variável
-
-        # J<0
-        cJnr = cJn/k
-        cxn = cJnr.subs(J*β,1/x) #Mudança de variável
-
-        #Função susceptibilidade magnética dividida por (μ0*β*(g*μB)**2)
-
-        # J>0
-
-        χxp = FJp.subs(J*β,1/x) #Mudança de variável
-
-        # J<0
-
-        χxn = FJn.subs(J*β,1/x) #Mudança de variável
+        """propriedade_num = Sistema([spin1, spin2], sinal_J, [int_zmn_abs, int_dip_abs]).Propriedades()/J
+    
 
 
 
@@ -669,69 +604,6 @@ class Plotagem:
         plt.subplots_adjust(left=0.1, bottom=0.1, right=0.9, top=1.2, wspace=0.4, hspace=0.6)
 
         #Plotando gráfico da energia interna reduzida
-            
-        ax1.xaxis.set(ticks_position='bottom', major_locator = ticker.MultipleLocator(2))
-        ax1.yaxis.set(ticks_position='left', major_locator = ticker.MultipleLocator(0.5))
-        ax1.tick_params(axis='both', which='major', pad=1, labelsize=5)
-        ax1.set_xlim(0,10)
-        ax1.set_ylim(-0.3,0.8)
-        ax1.set_xlabel('kT/J', labelpad=0, fontsize=5, fontweight='bold')
-        ax1.set_ylabel('U/NJ', labelpad=0, fontsize=5, fontweight='bold')
-        ax1.plot(X,Ux1,label='J>0')
-        ax1.plot(X,Ux2,label='J<0')
-        ax1.legend(loc='upper right', prop={'size': 6})
-
-        #Plotando gráfico da entropia reduzida
-
-        ax2.xaxis.set(ticks_position='bottom', major_locator = ticker.MultipleLocator(1))
-        ax2.yaxis.set(ticks_position='left', major_locator = ticker.MultipleLocator(0.4))
-        ax2.tick_params(axis='both', which='major', pad=1, labelsize=5)
-        ax2.set_xlim(0,6)
-        ax2.set_ylim(0,1.6)
-        ax2.set_xlabel('kT/J', labelpad=0, fontsize=5, fontweight='bold')
-        ax2.set_ylabel('S/Nk', labelpad=0, fontsize=5, fontweight='bold')
-        ax2.plot(X,Sx1,label='J>0')
-        ax2.plot(X,Sx2,label='J<0')
-        ax2.legend(loc='lower right', prop={'size': 6})
-
-        #Plotando gráfico da energia de Helmholtz reduzida
-
-        ax3.xaxis.set(ticks_position='bottom', major_locator = ticker.MultipleLocator(0.5))
-        ax3.yaxis.set(ticks_position='left', major_locator = ticker.MultipleLocator(0.5))
-        ax3.tick_params(axis='both', which='major', pad=1, labelsize=5)
-        ax3.set_xlim(0,1.5)
-        ax3.set_ylim(-2,2)
-        ax3.set_xlabel('kT/J', labelpad=0, fontsize=5, fontweight='bold')
-        ax3.set_ylabel('F/NJ', labelpad=0, fontsize=5, fontweight='bold')
-        ax3.plot(X,Fx1,label='J>0')
-        ax3.plot(X,Fx2,label='J<0')
-        ax3.legend(loc='center right', prop={'size': 6})
-
-        #Plotando gráfico do calor específico
-
-        ax4.xaxis.set(ticks_position='bottom', major_locator = ticker.MultipleLocator(0.5))
-        ax4.yaxis.set(ticks_position='left', major_locator = ticker.MultipleLocator(0.2))
-        ax4.tick_params(axis='both', which='major', pad=1, labelsize=5)
-        ax4.set_xlim(0,3)
-        ax4.set_ylim(0,1.2)
-        ax4.set_xlabel('kT/J', labelpad=0, fontsize=5, fontweight='bold')
-        ax4.set_ylabel('c/k', labelpad=0, fontsize=5, fontweight='bold')
-        ax4.plot(X,Cx1,label='J>0')
-        ax4.plot(X,Cx2,label='J<0')
-        ax4.legend(loc='upper right', prop={'size': 6})
-
-        #Plotando gráfico da susceptibilidade magnética
-
-        ax5.xaxis.set(ticks_position='bottom', major_locator = ticker.MultipleLocator(1))
-        ax5.yaxis.set(ticks_position='left', major_locator = ticker.MultipleLocator(0.1))
-        ax5.tick_params(axis='both', which='major', pad=1, labelsize=5)
-        ax5.set_xlim(0,8)
-        ax5.set_ylim(0,0.7)
-        ax5.set_xlabel('kT/J', labelpad=0, fontsize=5, fontweight='bold')
-        ax5.set_ylabel('χT/μ0*(g*μB)²/k', labelpad=0, fontsize=5, fontweight='bold')
-        ax5.plot(X,χx1,label='J>0')
-        ax5.plot(X,χx2,label='J<0')
-        ax5.legend(loc='lower right', prop={'size': 6})
 
         plt.show()
 
