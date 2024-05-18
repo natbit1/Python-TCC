@@ -18,7 +18,7 @@ import matplotlib.ticker as ticker
 import matplotlib.gridspec as gridspec
 
 #Criando símbolos para parâmetros e variáveis
-
+#testeteste
 J = Symbol('J', real=True, constant=True,  positive=True)  #Constante de acoplamento magnético
 N = Symbol('N', real=True, constant=True,  positive=True)  #Número de dímeros
 k = Symbol('k', real=True, constant=True,  positive=True)  #Constante de Boltzmann
@@ -148,11 +148,7 @@ class Sistema:
         return Z
 
     def Propriedades(self, funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TERMODINÂMICAS DO SISTEMA A PARTIR DA FUNÇÃO DE PARTIÇÃO
-        
-        #Variáveis globais
-
-        global S_total
-
+ 
         #Funções termodinâmicas e magnéticas
 
         if funcao == 'energia_interna_reduzida': f = simplify(-diff(ln(self.FunçãoDePartição()),β))
@@ -176,6 +172,7 @@ class Sistema:
             f = smp.Rational(1,3)*(g*μB)**2*β*comb_S2_exp.trace()/self.FunçãoDePartição()
 
         f = f.subs(bz, self.int_inter_abs[0]*J).subs(D, self.int_inter_abs[1]*J)
+        
         return f
         
     def limite_propriedade(func_entrada, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
@@ -574,39 +571,15 @@ class Plotagem:
 
         # J>0
 
-        """propriedade_num = Sistema([spin1, spin2], sinal_J, [int_zmn_abs, int_dip_abs]).Propriedades()/J
-    
+        propriedade_num = Sistema([spin1, spin2], sinal_J, [int_zmn_abs, int_dip_abs]).Propriedades()/J
 
-
-
-        X, Ux1, Ux2, Sx1, Sx2, Fx1, Fx2, Cx1, Cx2, χx1, χx2 = [],[],[],[],[],[],[],[],[],[],[]
-
-        for i in range(1,401,1):
-            X.append(10/((401-i)**1.1))
-            Ux1.append(uxp.subs(x,10/((401-i)**1.1)))
-            Ux2.append(uxn.subs(x,10/((401-i)**1.1)))
-            Sx1.append(sxp.subs(x,10/((401-i)**1.1)))
-            Sx2.append(sxn.subs(x,10/((401-i)**1.1)))
-            Fx1.append(fxp.subs(x,10/((401-i)**1.1)))
-            Fx2.append(fxn.subs(x,10/((401-i)**1.1)))
-            Cx1.append(cxp.subs(x,10/((401-i)**1.1)))
-            Cx2.append(cxn.subs(x,10/((401-i)**1.1)))
-            χx1.append(χxp.subs(x,10/((401-i)**1.1)))
-            χx2.append(χxn.subs(x,10/((401-i)**1.1)))
+        X = [x for x in range(0,101)]
+        F = [f for f in range(0,101)]
             
-        fig = plt.figure()
-        gs = gridspec.GridSpec(20,20)
-        ax1 = plt.subplot(gs[0:5,0:9])
-        ax2 = plt.subplot(gs[0:5,10:19])
-        ax3 = plt.subplot(gs[6:11,0:9])
-        ax4 = plt.subplot(gs[6:11,10:19])
-        ax5 = plt.subplot(gs[12:17,5:14])
-        plt.subplots_adjust(left=0.1, bottom=0.1, right=0.9, top=1.2, wspace=0.4, hspace=0.6)
-
-        #Plotando gráfico da energia interna reduzida
-
+        plt.plot(X, F)
         plt.show()
-
+        
+        """
         def IMPRIMIR_SAIDA():
 
             H_total = HAMILTONIANO(spin1,spin2) #Hamiltoniano total
@@ -790,10 +763,11 @@ class GUI:
         global coords_checkboxes
         global val_logico_cb
         global canva_checkbox
-        global canva_triangs
+        global canva_setas
         global cor_frames
-        global triangulo1
-        global triangulo2
+        global b_seta_esq
+        global b_seta_dir
+        global alt_canva_bs
 
         janela = Tk()
 
@@ -825,7 +799,8 @@ class GUI:
 
         alt_frame_input = 0.065 #Altura do frame dos inputs
         alt_frame_diagr = 0.37 #Altura do frame dos diagramas
-        alt_frame_exprs = 0.16 #Altura do frame das expressões
+        alt_frame_exprs = 0.12 #Altura do frame das expressões
+        alt_frame_cgraf = 0.04
         alt_frame_grafs = 0.37 #Altura do frame dos gráficos
 
         cor_frames = '#000000'
@@ -841,14 +816,14 @@ class GUI:
         cor_labels = 'white' #Cor das labels
         tam_labels = 9 #Tamanho da fonte das labels
 
-        pos_lbl_spin1 = 0.01 #Posição da primeira label (spin 1)
+        relx_lbl_spin1 = 0.01 #Posição da primeira label (spin 1)
 
         marg_lbl_entr = 0.00 #Margem das labels em relação à respectiva entrada
         marg_entr_lbl = 0.02 #Margem entre a entrada e a label seguinte
 
         marg_cvcb_entr = 0.01 #margem do canva do checkbox em relação à última entrada
         rely_canva = 0.019 #posição y do canva
-        marg_botao_cvcb = 0.05 #Margem do botao em relação ao último checkbox
+        marg_botao_cb = 0.05 #Margem do botao em relação ao último checkbox
 
         marg_lbl_canva_x = 10 #margem da primeira label em relação à borda esquerda
         marg_cb_canva_y = 8 #margem do checkbox em relação à borda superior do canva
@@ -856,8 +831,15 @@ class GUI:
         marg_cb_lbl = 10 #margem do checkbox em relação à label seguinte
         marg_lbl_cb = 0 #Margem das labels em relação aos respectivos checkboxes
 
-        relx_canva_triangs = 0.3
-        rely_canva_triangs = 0.3
+        larg_canva_cb = 50
+        alt_canva_cb = 50
+
+        larg_canva_bs = 200
+        alt_canva_bs = 20
+
+        marg_bsetas = 300
+
+        rely_canva_triangs = 0.588
 
         #Frames
 
@@ -870,8 +852,11 @@ class GUI:
         frame_exprs = Frame(janela, bd=4, bg=cor_frames, highlightbackground=cor_borda_frames, highlightthickness=2)
         frame_exprs.place(relx = marg_frame_exprs_x, rely = marg_frames_y + alt_frame_input + alt_frame_diagr + 2*marg_inter_frams, relwidth = 1 - 2*marg_frame_exprs_x, relheight = alt_frame_exprs)
 
+        frame_cgraf = Frame(janela, bd=4, bg=cor_frames, highlightbackground=cor_borda_frames, highlightthickness=2)
+        frame_cgraf.place(relx = marg_frame_grafs_x, rely = marg_frames_y + alt_frame_input + alt_frame_diagr + alt_frame_exprs + 3*marg_inter_frams, relwidth = 1 - 2*marg_frame_grafs_x, relheight = alt_frame_grafs)
+
         frame_grafs = Frame(janela, bd=4, bg=cor_frames, highlightbackground=cor_borda_frames, highlightthickness=2)
-        frame_grafs.place(relx = marg_frame_grafs_x, rely = marg_frames_y + alt_frame_input + alt_frame_diagr + alt_frame_exprs + 3*marg_inter_frams, relwidth = 1 - 2*marg_frame_grafs_x, relheight = alt_frame_grafs)
+        frame_grafs.place(relx = marg_frame_grafs_x, rely = marg_frames_y + alt_frame_input + alt_frame_diagr + alt_frame_exprs + alt_frame_cgraf + 4*marg_inter_frams, relwidth = 1 - 2*marg_frame_grafs_x, relheight = alt_frame_grafs)
 
         #Labels entradas
 
@@ -885,7 +870,6 @@ class GUI:
         lrel_lbl_int_zmn = lbl_int_zmn.winfo_reqwidth()/larg_jan_pixels
         lrel_lbl_int_dip = lbl_int_dip.winfo_reqwidth()/larg_jan_pixels
 
-        relx_lbl_spin1 = pos_lbl_spin1
         relx_lbl_spin2 = relx_lbl_spin1 + lrel_lbl_spin1 + marg_lbl_entr + lar_entradas + marg_entr_lbl
         relx_lbl_int_zmn = relx_lbl_spin2 + lrel_lbl_spin2 + marg_lbl_entr + lar_entradas + marg_entr_lbl
         relx_lbl_int_dip = relx_lbl_int_zmn + lrel_lbl_int_zmn + marg_lbl_entr + lar_entradas + marg_entr_lbl
@@ -918,16 +902,9 @@ class GUI:
 
         #Checkboxes e labels
 
-        larg_canva_cb = 50
-        alt_canva_cb = 50
-
-        larg_canva_triang = 300
-        alt_canva_triang = 100
-
         canva_checkbox = Canvas(janela, width = larg_canva_cb, height = alt_canva_cb, bg=cor_frames, highlightthickness = 0)
-        canva_triangs = Canvas(janela, width = 300, height = 300, bg=cor_frames, highlightthickness = 0)
 
-        lbl_J_pos = Label(canva_checkbox, text="J > 0: ", bg=cor_frames, fg=cor_labels, font=(font_labels,tam_labels,'bold'), width=0)
+        lbl_J_pos = Label(canva_checkbox, text="J > 0: ", bg=cor_frames, fg=cor_labels, font=(font_labels,tam_labels,'bold'))
         lbl_J_neg = Label(canva_checkbox, text="J < 0: ", bg=cor_frames, fg=cor_labels, font=(font_labels,tam_labels,'bold'))
 
         larg_J_pos = lbl_J_pos.winfo_reqwidth()
@@ -943,27 +920,21 @@ class GUI:
         lbl_J_pos.place(relx = marg_lbl_canva_x/larg_canva_cb, rely = 0.20)
         lbl_J_neg.place(relx = 1 - (marg_lbl_canva_x + diam_checkbox + marg_lbl_cb + larg_J_neg)/larg_canva_cb, rely = 0.20)
         
-        canva_checkbox.config(width = larg_canva_cb, height = alt_canva_cb)
-        canva_checkbox.place(relx = relx_canva_cb, rely = rely_canva)
+        canva_checkbox.config(width = larg_canva_cb, height = alt_canva_cb) #Alterando as dimensões do canva checkbox após ser criado
+        canva_checkbox.place(relx = relx_canva_cb, rely = rely_canva) #Posicionando o canva checkbox na janela
 
-        canva_triangs.config(width = larg_canva_triang, height = alt_canva_triang)
-        canva_triangs.place(relx = relx_canva_triangs, rely = rely_canva_triangs)
+        x_esq_1, y_esq_1  = marg_lbl_canva_x + larg_J_pos + marg_lbl_cb, marg_cb_canva_y #coordenadas do ponto esquerdo do checkbox 1
+        x_dir_1, y_dir_1 = x_esq_1 + diam_checkbox, y_esq_1 + diam_checkbox #coordenadas do ponto direito do checkbox 1 
 
-        posx1_checkbox1 = marg_lbl_canva_x + larg_J_pos + marg_lbl_cb  #coordenada x1 do checkbox 1
-        posx2_checkbox1 = posx1_checkbox1 + diam_checkbox #coordenada x2 do checkbox 1
-        posy1_checkbox1 = marg_cb_canva_y #coordenada y1 do checkbox 1
-        posy2_checkbox1 = posy1_checkbox1 + diam_checkbox #coordenada y2 do checkbox 1
+        x_esq_2, y_esq_2 = x_dir_1 + marg_cb_lbl + larg_J_neg + marg_lbl_cb, y_esq_1 #coordenadas do ponto esquerdo checkbox 2
+        x_dir_2, y_dir_2 = x_esq_2 + diam_checkbox, y_dir_1 #coordenadas do ponto direito do checkbox 2
 
-        posx1_checkbox2 = posx2_checkbox1 + marg_cb_lbl + larg_J_neg + marg_lbl_cb #coordenada x1 do checkbox 2
-        posx2_checkbox2 = posx1_checkbox2 + diam_checkbox #coordenada x2 do checkbox 2
-        posy1_checkbox2 = posy1_checkbox1 #coordenada y1 do checkbox 2
-        posy2_checkbox2 = posy2_checkbox1 #coordenada y2 do checkbox 2
-
-        coords_checkboxes = [(posx1_checkbox1, posy1_checkbox1, posx2_checkbox1, posy2_checkbox1), (posx1_checkbox2, posy1_checkbox2, posx2_checkbox2, posy2_checkbox2)]
+        coords_checkboxes = [(x_esq_1, y_esq_1, x_dir_1, y_dir_1), (x_esq_2, y_esq_2, x_dir_2, y_dir_2)]
 
         #Labels checkbox 
 
         val_logico_cb = [False, False]
+        val_logico_seta = [False, False]
 
         canva_checkbox.bind("<Button-1>", self.SelecionarCB)
 
@@ -971,31 +942,48 @@ class GUI:
 
         #Botões
 
-        relx_bot = relx_canva_cb + larg_canva_cb/largura_janela + marg_botao_cvcb
+        relx_bot = relx_canva_cb + larg_canva_cb/largura_janela + marg_botao_cb
 
         bt_gerar = Button(frame_input, text="Calcular", bd=3, bg='white', fg='black', font=('verdana',8,'bold'), 
                           command=Plotagem('plot').Diagramas)
         bt_gerar.place(relx = relx_bot, rely = marg_lbl_frame_input_y, relwidth=0.1, relheight=0.7)
 
-        x_esq_1, y_esq_1 = (0, alt_canva_triang/2)
-        x_inf_1, y_inf_1 = (x_esq_1 + ((3**1/2)/2)*alt_canva_triang, y_esq_1 - alt_canva_triang/2)
-        x_sup_1, y_sup_1 = (x_esq_1 + ((3**1/2)/2)*alt_canva_triang, y_esq_1 + alt_canva_triang/2)
+        canva_setas = Canvas(janela, width = larg_canva_bs, height = alt_canva_bs, bg=cor_frames, highlightthickness = 0)
 
-        x_dir_2, y_dir_2 = (larg_canva_triang, alt_canva_triang/2)
-        x_inf_2, y_inf_2 = (x_dir_2 - ((3**1/2)/2)*alt_canva_triang, y_dir_2 - alt_canva_triang/2)
-        x_sup_2, y_sup_2 = (x_dir_2 - ((3**1/2)/2)*alt_canva_triang, y_dir_2 + alt_canva_triang/2)
-        
-        pontos_triang_1 = [x_esq_1, y_esq_1, x_inf_1, y_inf_1, x_sup_1, y_sup_1]
-        pontos_triang_2 = [x_dir_2, y_dir_2, x_inf_2, y_inf_2, x_sup_2, y_sup_2]
+        sistema = Sistema
+        lbl_tit_graf = Label(canva_setas, text = 'teste', bg=cor_frames, fg=cor_labels, font=(font_labels,tam_labels,'bold'))
 
-        triangulo1 = canva_triangs.create_polygon(pontos_triang_1, fill='blue', outline='black')
-        triangulo2 = canva_triangs.create_polygon(pontos_triang_2, fill='blue', outline='black')
+        larg_bseta = ((3**1/2)/2)*alt_canva_bs
+        larg_canva_bs = 2*larg_bseta + marg_bsetas
+        lrel_canva_bs = larg_canva_bs/larg_jan_pixels
+        lrel_lbl_graf = lbl_tit_graf.winfo_reqwidth()/larg_canva_bs
+        relx_canva_bs = (1 - lrel_canva_bs)/2
 
-        canva_triangs.tag_bind(triangulo1, '<ButtonPress-1>', self.PressionarT1)
-        canva_triangs.tag_bind(triangulo1, '<ButtonRelease-1>', self.SoltarT1)
+        canva_setas.config(width = larg_canva_bs, height = alt_canva_bs)
+        canva_setas.place(relx = relx_canva_bs, rely = rely_canva_triangs)
+        lbl_tit_graf.place(relx = (1 - lrel_lbl_graf)/2, rely = 0.0)
 
-        canva_triangs.tag_bind(triangulo2, '<ButtonPress-1>', self.PressionarT1)
-        canva_triangs.tag_bind(triangulo2, '<ButtonRelease-1>', self.SoltarT1)
+        x_esq_1, y_esq_1 = 0, alt_canva_bs/2
+        x_inf_1, y_inf_1 = x_esq_1 + larg_bseta, y_esq_1 - alt_canva_bs/2
+        x_sup_1, y_sup_1 = x_esq_1 + larg_bseta, y_esq_1 + alt_canva_bs/2
+
+        x_dir_2, y_dir_2 = larg_canva_bs, alt_canva_bs/2
+        x_inf_2, y_inf_2 = x_dir_2 - larg_bseta, y_dir_2 - alt_canva_bs/2
+        x_sup_2, y_sup_2 = x_dir_2 - larg_bseta, y_dir_2 + alt_canva_bs/2
+
+        coords_b_seta_esq = (x_esq_1, y_esq_1, x_inf_1, y_inf_1, x_sup_1, y_sup_1)
+        coords_b_seta_dir = (x_dir_2, y_dir_2, x_inf_2, y_inf_2, x_sup_2, y_sup_2)
+
+        b_seta_esq = canva_setas.create_polygon(coords_b_seta_esq, fill='white', outline='black')
+        b_seta_dir = canva_setas.create_polygon(coords_b_seta_dir, fill='white', outline='black')
+
+        self.indice_graf = 0
+
+        canva_setas.tag_bind(b_seta_esq, '<ButtonPress-1>', self.PressSetaEsq)
+        canva_setas.tag_bind(b_seta_esq, '<ButtonRelease-1>', self.SoltarSetaEsq)
+
+        canva_setas.tag_bind(b_seta_dir, '<ButtonPress-1>', self.PressSetaDir)
+        canva_setas.tag_bind(b_seta_dir, '<ButtonRelease-1>', self.SoltarSetaDir)
         
         canvas = FigureCanvasTkAgg(plt.gcf(), master=frame_diagr)
 
@@ -1032,36 +1020,30 @@ class GUI:
 
                 canva_checkbox.create_oval(centro_cb_x - espaçamento, centro_cb_y - espaçamento, centro_cb_x + espaçamento, centro_cb_y + espaçamento, outline="black", width=0, fill="black") #e o círculo interno é criado com uma margem especificada
 
-    def PressionarT1(self, evento):
+    def PressSetaEsq(self, evento):
 
-        canva_triangs.itemconfig(triangulo1, fill='darkblue')  # Muda a cor do triângulo ao pressionar
-        canva_triangs.move(triangulo1, 0, 2)  # Move o triângulo ligeiramente para baixo
-        print("Triângulo pressionado!")
+        canva_setas.itemconfig(b_seta_esq, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
+        canva_setas.move(b_seta_esq, 0, 2)  # Move o triângulo ligeiramente para baixo
+        self.indice_graf = self.indice_graf - 1
+        #if self.indice_graf < 0: self.indice_graf = len(lista_str_prop)
+        print(self.indice_graf)
 
-        canva_triangs.itemconfig(triangulo2, fill='darkblue')  # Muda a cor do triângulo ao pressionar
-        canva_triangs.move(triangulo2, 0, 2)  # Move o triângulo ligeiramente para baixo
-        print("Triângulo pressionado!")
+    def SoltarSetaEsq(self, evento):
 
-    def SoltarT1(self, evento):
+        canva_setas.itemconfig(b_seta_esq, fill='white')  # Restaura a cor original
+        canva_setas.move(b_seta_esq, 0, -2)  # Move o triângulo de volta para cima
 
-        canva_triangs.itemconfig(triangulo1, fill='blue')  # Restaura a cor original
-        canva_triangs.move(triangulo1, 0, -2)  # Move o triângulo de volta para cima
-        print("Triângulo solto!")
+    def PressSetaDir(self, evento):
 
-        canva_triangs.itemconfig(triangulo2, fill='blue')  # Restaura a cor original
-        canva_triangs.move(triangulo2, 0, -2)  # Move o triângulo de volta para cima
-        print("Triângulo solto!")
+        canva_setas.itemconfig(b_seta_dir, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
+        canva_setas.move(b_seta_dir, 0, 2)  # Move o triângulo ligeiramente para baixo
+        self.indice_graf = self.indice_graf + 1
+        #if self.indice_graf > len(lista_str_prop): self.indice_graf = 0
+        print(self.indice_graf)
 
-    # def PressionarT2(self, evento):
+    def SoltarSetaDir(self, evento):
 
-    #     canva_triangs.itemconfig(triangulo2, fill='darkblue')  # Muda a cor do triângulo ao pressionar
-    #     canva_triangs.move(triangulo2, 0, 2)  # Move o triângulo ligeiramente para baixo
-    #     print("Triângulo pressionado!")
-
-    # def SoltarT2(self, evento):
-
-    #     canva_triangs.itemconfig(triangulo2, fill='blue')  # Restaura a cor original
-    #     canva_triangs.move(triangulo2, 0, -2)  # Move o triângulo de volta para cima
-    #     print("Triângulo solto!")
+        canva_setas.itemconfig(b_seta_dir, fill='white')  # Restaura a cor original
+        canva_setas.move(b_seta_dir, 0, -2)  # Move o triângulo de volta para cima
 
 interface = GUI('USUARIO').ConfigInterface()
