@@ -21,6 +21,7 @@ from matplotlib.figure import Figure
 #Criando símbolos para parâmetros e variáveis
 #testeteste
 
+J = Symbol('J', real=True, constant=True,  positive=True) #Constante de acoplamento magnético
 N = Symbol('N', real=True, constant=True,  positive=True)  #Número de dímeros
 k = Symbol('k', real=True, constant=True,  positive=True)  #Constante de Boltzmann
 g = Symbol('g', real=True, constant=True,  positive=True)  #Constante giromagnética
@@ -50,6 +51,7 @@ class Sistema:
         self.spins = conj_spins
         self.sinal_J = sinal_J
         self.int_inter_abs = int_inter_abs
+        self.const_J = int((self.sinal_J + str(1)))*J
         self.Numinter = len(self.int_inter_abs)
         self.lista_propriedades = ['Energia interna', 'Entropia', 'Energia livre de Helmholtz', 'Calor especifico', 'Magnetização', 
                           'Susceptibilidade magnética']
@@ -64,7 +66,6 @@ class Sistema:
         global Sz_ba
         global dim_spin1
         global dim_spin2
-        global J
 
         #Criando as bases locais dos spins e a base acoplada para descrição do sistema
 
@@ -103,11 +104,9 @@ class Sistema:
 
         #Hamiltoniano das interações
 
-        J = Symbol('J', constant=True,  positive=self.sinal_J=='+') #Constante de acoplamento magnético
-
-        H_hei = -int(self.sinal_J + '1')*abs(J)*comb_ops_ba #Hamiltoniano de Heisenberg
-        H_zmn = self.int_inter_abs[0]*abs(J)*Sz_ba #Hamiltoniano de Zeeman
-        H_dip = self.int_inter_abs[1]*abs(J)*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
+        H_hei = -self.const_J*comb_ops_ba #Hamiltoniano de Heisenberg
+        H_zmn = self.int_inter_abs[0]*J*Sz_ba #Hamiltoniano de Zeeman
+        H_dip = self.int_inter_abs[1]*J*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
 
         #Hamiltoniano total:
 
@@ -277,31 +276,31 @@ class Resultados:
 
     def DadosSistema(self):
 
-        inters = [bool(self.sistema.int_inter_abs[0]), bool(self.sistema.int_inter_abs[1])]
+        self.inters = [bool(self.sistema.int_inter_abs[0]), bool(self.sistema.int_inter_abs[1])]
         H_inters = self.sistema.Hamiltoniano('lista')
 
         #Fazendo todas combinações possíveis das interações
         
-        H_hei = H_inters[0]
-        H_hei_zmn = H_inters[0] + H_inters[1]
-        H_hei_dip = H_inters[0] + H_inters[2]
-        H_hei_dip_zmn = H_inters[0] + H_inters[1] + H_inters[2]
+        H_h = H_inters[0]
+        H_hz = H_inters[0] + H_inters[1]
+        H_hd = H_inters[0] + H_inters[2]
+        self.H_hdz = H_inters[0] + H_inters[1] + H_inters[2]
 
         #Extraindo a diagonal principal das matrizes das interações em valores absolutos 
 
-        diag_H_hei = list(H_hei.diagonal()/abs(J)) #Diagonal principal hamiltoniano de Heisenberg
-        diag_H_hei_zmn = list(H_hei_zmn.diagonal()/abs(J)) #Diagonal principal hamiltoniano de Heisenberg + Zeeman
-        diag_H_hei_dip = list(H_hei_dip.diagonal()/abs(J)) #Diagonal principal hamiltoniano de Heisenberg + Dipolar
-        diag_H_hei_dip_zmn = list(H_hei_dip_zmn.diagonal()/abs(J)) #Diagonal principal hamiltoniano de Heisenberg + Dipolar + Zeeman
+        diag_H_h_abs = list(H_h.diagonal()/J) #Diagonal principal hamiltoniano de Heisenberg
+        diag_H_hz_abs = list(H_hz.diagonal()/J) #Diagonal principal hamiltoniano de Heisenberg + Zeeman
+        diag_H_hd_abs = list(H_hd.diagonal()/J) #Diagonal principal hamiltoniano de Heisenberg + Dipolar
+        diag_H_hdz_abs = list(self.H_hdz.diagonal()/J) #Diagonal principal hamiltoniano de Heisenberg + Dipolar + Zeeman
 
-        self.lista_combs_inters = [diag_H_hei, diag_H_hei_zmn, diag_H_hei_dip, diag_H_hei_dip_zmn]
+        self.lista_combs_inters = [diag_H_h_abs, diag_H_hz_abs, diag_H_hd_abs, diag_H_hdz_abs]
 
         #Construindo a matriz das diagonais
 
-        if inters == [False, False]: self.energ_comb_inter = [diag_H_hei]
-        elif inters == [True, False]: self.energ_comb_inter = [diag_H_hei, diag_H_hei_zmn]
-        elif inters == [False, True]: self.energ_comb_inter = [diag_H_hei, diag_H_hei_dip]
-        else: self.energ_comb_inter = [diag_H_hei, diag_H_hei_dip, diag_H_hei_dip_zmn]
+        if self.inters == [False, False]: self.energ_comb_inter = [diag_H_h_abs]
+        elif self.inters == [True, False]: self.energ_comb_inter = [diag_H_h_abs, diag_H_hz_abs]
+        elif self.inters == [False, True]: self.energ_comb_inter = [diag_H_h_abs, diag_H_hd_abs]
+        else: self.energ_comb_inter = [diag_H_h_abs, diag_H_hd_abs, diag_H_hdz_abs]
 
         self.lista_energias = [energia for energias_inter in self.energ_comb_inter for energia in energias_inter]
 
@@ -388,6 +387,8 @@ class Resultados:
 
         self.cor_texto_diagrama = 'white' #cor do texto
 
+        self.tam_texto_H = 18 #Tamanho do texto hamiltoniano
+
         #Caso houver APENAS Heisenberg, APENAS os níveis de energia dele são plotados
 
     def AjusteGraf(self):
@@ -395,21 +396,9 @@ class Resultados:
         self.marg_hori_graf = 0.3
         self.marg_base_graf = 0.1
         self.marg_topo_graf = 0.1
-        self.cor_curva_graf = 'yellow'
+        self.cor_curva_graf = 'white'
 
     def LinhasNíveis(self):
-
-        global fig1
-
-        fig1 = Figure(figsize=(1, 1), dpi=100)
-        fig1.subplots_adjust(left=self.marg_hori_diag, right=1-self.marg_hori_diag, top=1-self.marg_topo_diag, 
-                             bottom=self.marg_base_diag)
-        fig1.set_facecolor(cor_frames)
-
-        self.ax1 = fig1.add_subplot(111)
-        self.ax1.axis('off') #Desativando eixos
-        self.ax1.set_xlim(self.min_x, self.max_x)
-        self.ax1.set_ylim(self.min_energia, self.max_energia)
         
         num_inter = len(self.niv_deg_inter)
 
@@ -425,7 +414,7 @@ class Resultados:
                 nivel_coords_x = [x_inicial, x_final]
                 nivel_coords_y = [niv[0], niv[0]]
 
-                str_latex_nivel = self.TextoDiagrama(col, niv)
+                str_latex_nivel = "$E_" + str(col.index(niv) + 1) + " = $" + self.TextoDiagrama("$" + self.TextoEnergia(col, niv[0]*J, self.lista_resultados[0][1]) + "$")
 
                 self.ax1.plot(nivel_coords_x, nivel_coords_y, marker = None, color = self.cor_linha_niveis[self.niv_deg_inter.index(col)], linewidth = 
                               self.larg_linha_nivel[num_inter - 1])
@@ -460,46 +449,43 @@ class Resultados:
                               color = self.cor_linha_trac, linestyle='--', linewidth = self.larg_linha_trac
                               [num_inter - 1])
 
-    def TextoDiagrama(self, lista_nvl_inter, niv_energia):
+    def TextoEnergia(self, lista_nvl_inter, niv_energia, local):
 
         self.lista_nvl_inter = lista_nvl_inter
         self.niv_energia = niv_energia
-        str_latex_kets = ""
-        str_energia = str(niv_energia[0]) #formatando o valor da energia numa string
+        self.local = local
+        str_energia = str(self.niv_energia)
+        sinal_energia = int(bool(str_energia[0]=='-'))*'-'
+        str_energia = str_energia.replace('-', '')
+        str_energia = str_energia.replace('*', '')
 
-        if str_energia[0]=='-': sinal_energia = "-" #Se o primeiro caractere da string for o sinal negativo, ele é guardado
-        else: #Caso contrário,
-            
-            str_energia = "+" + str_energia #é somado um sinal positivo no início da string
-            sinal_energia = "" #e a variável sinal_termo assume um valor vazio
-
-        if self.sistema.sinal_J == '+': str_J = "J"
-        else: str_J = "|J|"
+        if self.sistema.sinal_J == '-': str_energia = str_energia.replace('J', '|J|')
 
         if "/" in str_energia: #Se houver barra de divisão na string, o numerador e o denominador da fração são separados
 
-            str_num_energia = str_energia[1:str_energia.index("/")]
-
-            if str_num_energia == "1": str_num_energia = ""
-
+            str_num_energia = str_energia[0:str_energia.index("/")]
             str_den_energia = str_energia[str_energia.index("/")+1:]
-            str_latex_energia = r"\frac{" + str_num_energia + str_J + "}{" + str_den_energia + "}"
+            str_latex_energia = r"\frac{" + str_num_energia + "}{" + str_den_energia + "}"
 
         else: 
             
-            str_num_energia = str_energia[1:]
+            str_num_energia = str_energia
+            str_latex_energia = str_num_energia
 
-            if str_num_energia == "1": str_num_energia = ""
+        str_latex_energia = sinal_energia + str_latex_energia
 
-            str_latex_energia = str_num_energia + str_J
+        return str_latex_energia
+    
+    def TextoDiagrama(self, str_latex_energia):
 
-        str_latex_energia = "$E_" + str(self.lista_nvl_inter.index(self.niv_energia) + 1) + " = " + sinal_energia + str_latex_energia + "$"
+        self.str_latex_energia = str_latex_energia
+        str_latex_kets = ""
 
         #Construindo a lista de estados da base acoplada
 
         estados_ba = Descrição('acoplada', self.sistema.spins).Estados()
         indices_ests = [dado[0] for dado in list(enumerate(self.energ_comb_inter[self.niv_deg_inter.index(self.lista_nvl_inter)])) 
-                       if dado[1]==self.niv_energia[0]]
+                       if dado[1]==self.niv_energia/J]
 
         for ind_est in indices_ests:
 
@@ -507,72 +493,54 @@ class Resultados:
             ket = r"$\left" + estado[0:-1] + r"\right\rangle$"
             str_latex_kets = str_latex_kets + ', ' + ket
 
-        #texto_nivel = texto_nivel[1:]
-        str_latex_nivel = r"\bf{" + str_latex_energia + "; " + str_latex_kets[1:] + "}"
+        str_latex_nivel = r"\bf{" + self.str_latex_energia + "; " + str_latex_kets[1:] + "}"
 
         return str_latex_nivel
     
     def Diagrama(self, dado):
 
+        global fig1
+
+        self.DadosSistema()
+        self.AjusteDiag()
+
         self.dado = dado
+        lista_H_hdz = self.H_hdz.tolist()
 
-        H_total = HAMILTONIANO(spin1,spin2) #Hamiltoniano total
+        fig1 = Figure(figsize=(1, 1), dpi=100)
+        fig1.subplots_adjust(left=self.marg_hori_diag, right=1-self.marg_hori_diag, top=1-self.marg_topo_diag, 
+                             bottom=self.marg_base_diag)
+        fig1.set_facecolor(cor_frames)
 
-        str_matriz_H = "" #inicializando a string da matriz do hamiltoniano
-        str_c = "" #inicializando a string de caracteres "c" para o comando LaTeX
+        self.ax1 = fig1.add_subplot(111)
+        self.ax1.axis('off') #Desativando eixos
 
-        if int_zmn_abs == 0 and int_dip_abs == 0: nome_var_H = "H"      
-        else: nome_var_H = "H_{total}"
+        if self.dado == self.lista_resultados[0][0]:
 
-        for elemento in range(0, dim1**2*dim2**2): #esse laço varre toda a matriz do hamiltoniano, sendo que dim1**2*dim2**2 é o número de elementos da matriz
+            str_matriz_H = "" #inicializando a string da matriz do hamiltoniano
+            str_c = "" #inicializando a string de caracteres "c" para o comando LaTeX
 
-            if elemento<dim1*dim2: str_c = str_c + "c" #o número de caracteres "c" é a dimensão máxima da matriz
-            
-            str_elemento = str(H_total[elemento]) #formatando cada elemento da matriz do hamiltoniano numa string
-            str_elemento_mod = str_elemento.replace(" ","")  #removendo os espaços vazios
+            for lin in lista_H_hdz: #esse laço varre toda a matriz do hamiltoniano, sendo que dim1**2*dim2**2 é o número de elementos da matriz
 
-            if str_elemento[0]=='-': #Se o primeiro caractere da string for o sinal "-":
-
-                str_elemento_mod = str_elemento_mod + "+" #é somado o sinal "+" no final da string
-                sinal_termo = "-" #e o sinal é guardado
+                str_c = str_c + "c" #o número de caracteres "c" é a dimensão máxima da matriz
+                str_lin_H = ""
                 
-            else: #Caso contrário, se for o sinal "+":
+                for (i, col) in list(enumerate(lin)):
 
-                str_elemento_mod = "+" + str_elemento_mod + "+" #é somado o sinal "+" no início e no fim da string
-                sinal_termo = "" #e uma string vazia é guardada na variável sinal_termo 
+                    str_elemento_H = self.TextoEnergia(lin, col, self.lista_resultados[0][0])
+                    str_lin_H = str_lin_H + str_elemento_H + int(bool(len(lin)-i-1))*" & "
 
-            list_index_sinais = [i for i, char in enumerate(str_elemento_mod) if char == '+' or char == '-'] #lista dos índices dos sinais "+" e "-" da string modificada
+                str_matriz_H = str_matriz_H + str_lin_H + int(bool(len(lista_H_hdz)-lista_H_hdz.index(lin)-1))*r" \\ "
+                
+            latex_matriz_H = r"$\left[\begin{array}{" + str_c + "} " + str_matriz_H + r" \end{array}\right]$" #comando LaTeX
 
-            for i in range(0,len(list_index_sinais)-1): #esse laço varre os termos (heisenberg, zeeman e dipolar) em cada elemento
+            self.ax1.text(0.518, 0.5, latex_matriz_H, fontsize=self.tam_texto_H, fontweight='bold', color = self.cor_texto_diagrama, ha='center', va='center', 
+                     transform=fig1.transFigure)
 
-                str_termo = str_elemento_mod[list_index_sinais[i]:list_index_sinais[i+1]]
+        else:
 
-                if i>0: sinal_termo = " " + str_termo[0] + " "
-
-                if "b" in str_termo: str_termo = str_termo[0:str_termo.index("b")+1] + "_" + str_termo[str_termo.index("b")+1:] #adicionando 
-                if "*" in str_termo: str_termo = str_termo[0:str_termo.index("*")] + str_termo[str_termo.index("*")+1:] #removendo o sinal "*" da string 
-                if "/" in str_termo:
-
-                    str_num_termo = str_termo[1:str_termo.index("/")]
-                    str_den_termo = str_termo[str_termo.index("/")+1:]
-
-                    str_latex_termo = r"\frac{" + str_num_termo + "}{" + str_den_termo + "}"
-
-                else: str_latex_termo = str_termo[1:]
-
-                str_matriz_H = str_matriz_H + sinal_termo + str_latex_termo
-
-            if elemento < dim1**2*dim2**2 - 1 and (elemento+1)%(dim1*dim2)!=0: str_matriz_H = str_matriz_H + " & "
-            if elemento < dim1**2*dim2**2 - dim1*dim2 and (elemento+1)%(dim1*dim2)==0: str_matriz_H = str_matriz_H + r" \\ "
-                    
-        latex_matriz_H = "$" + nome_var_H + r" = \left(\begin{array}{" + str_c + "} " + str_matriz_H + r" \end{array}\right)$" #comando LaTeX
-
-        plt.text(0, 1, latex_matriz_H, fontsize=14)
-
-        if self.dado == self.lista_resultados[0][1]:
-
-            self.DadosSistema()
-            self.AjusteDiag()
+            self.ax1.set_xlim(self.min_x, self.max_x)
+            self.ax1.set_ylim(self.min_energia, self.max_energia)
             self.LinhasNíveis()
             self.LinhasTracejadas()
 
@@ -997,12 +965,18 @@ class Interface:
         #Dados de entrada (input)
 
         self.indice_graf = 0
-        self.indice_diag = 1
+        self.indice_diag = 0
 
-        spin1 = Rational(self.entr_spin1.get())
-        spin2 = Rational(self.entr_spin2.get())
-        int_zmn_abs = Rational(self.entr_int_zmn.get())
-        int_dip_abs = Rational(self.entr_int_dip.get())
+        # spin1 = Rational(self.entr_spin1.get())
+        # spin2 = Rational(self.entr_spin2.get())
+        # int_zmn_abs = Rational(self.entr_int_zmn.get())
+        # int_dip_abs = Rational(self.entr_int_dip.get())
+        # sinal_J = int(self.val_logico_cb[0])*'+' + int(self.val_logico_cb[1])*'-'
+
+        spin1 = Rational(1/2)
+        spin2 = Rational(1/2)
+        int_zmn_abs = Rational(0)
+        int_dip_abs = Rational(0)
         sinal_J = int(self.val_logico_cb[0])*'+' + int(self.val_logico_cb[1])*'-'
 
         self.sistema = Sistema([spin1, spin2], sinal_J, [int_zmn_abs, int_dip_abs])
