@@ -53,8 +53,12 @@ class Sistema:
         self.int_inter_abs = int_inter_abs
         self.const_J = int((self.sinal_J + str(1)))*J
         self.Numinter = len(self.int_inter_abs)
-        self.lista_propriedades = ['Energia interna', 'Entropia', 'Energia livre de Helmholtz', 'Calor especifico', 'Magnetização', 
-                          'Susceptibilidade magnética']
+        self.lista_propriedades = [('Energia interna', 'U'), 
+                                   ('Entropia', 'S'), 
+                                   ('Energia livre de Helmholtz', 'F'), 
+                                   ('Calor especifico', 'c'), 
+                                   ('Magnetização', 'M'),
+                                   ('Susceptibilidade magnética', 'χ')]
 
     def Hamiltoniano(self, formato): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
 
@@ -124,19 +128,21 @@ class Sistema:
 
         return Z
 
-    def Propriedades(self, funcao): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TERMODINÂMICAS DO SISTEMA A PARTIR DA FUNÇÃO DE PARTIÇÃO
+    def Propriedades(self, funcao, var): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TERMODINÂMICAS DO SISTEMA A PARTIR DA FUNÇÃO DE PARTIÇÃO
  
+        self.var = var
+
         #Funções termodinâmicas e magnéticas
 
-        if funcao == self.lista_propriedades[0]: f = simplify(-diff(ln(self.FunçãoDePartição()),β))
+        if funcao == self.lista_propriedades[0][0]: f = simplify(-diff(ln(self.FunçãoDePartição()),β))
 
-        elif funcao == self.lista_propriedades[1]: f = simplify(k*(-β*diff(ln(self.FunçãoDePartição()),β) + ln(self.FunçãoDePartição())))
+        elif funcao == self.lista_propriedades[1][0]: f = simplify(k*(-β*diff(ln(self.FunçãoDePartição()),β) + ln(self.FunçãoDePartição())))
 
-        elif funcao == self.lista_propriedades[2]: f = -ln(self.FunçãoDePartição())/β
+        elif funcao == self.lista_propriedades[2][0]: f = -ln(self.FunçãoDePartição())/β
 
-        elif funcao == self.lista_propriedades[3]: f = simplify((k*β**2)*diff(ln(self.FunçãoDePartição()),β,2))
+        elif funcao == self.lista_propriedades[3][0]: f = simplify((k*β**2)*diff(ln(self.FunçãoDePartição()),β,2))
         
-        elif funcao == self.lista_propriedades[4]:
+        elif funcao == self.lista_propriedades[4][0]:
 
             prod_Sz_exp = Sz_ba*exp_H
             f = -g*μB*prod_Sz_exp.trace()
@@ -148,6 +154,8 @@ class Sistema:
             comb_S2_exp = (2*S_total + eye(dim_spin1*dim_spin2))*S2_ba*exp_H #expressão combinada de S2_ba e de exp_H
             f = smp.Rational(1,3)*(g*μB)**2*β*comb_S2_exp.trace()/self.FunçãoDePartição()
         
+        if self.var == 'T': f = f.subs(β,1/(k*T))
+
         return f
         
     def limite_propriedade(func_entrada, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
@@ -389,14 +397,15 @@ class Resultados:
 
         self.tam_texto_H = 18 #Tamanho do texto hamiltoniano
 
-        #Caso houver APENAS Heisenberg, APENAS os níveis de energia dele são plotados
-
     def AjusteGraf(self):
 
         self.marg_hori_graf = 0.3
         self.marg_base_graf = 0.1
         self.marg_topo_graf = 0.1
         self.cor_curva_graf = 'white'
+
+        self.tam_texto_expr = 20 #Tamanho do texto das expressões
+        self.cor_texto_expr = 'white' #Cor do texto das expressões
 
     def LinhasNíveis(self):
         
@@ -467,10 +476,7 @@ class Resultados:
             str_den_energia = str_energia[str_energia.index("/")+1:]
             str_latex_energia = r"\frac{" + str_num_energia + "}{" + str_den_energia + "}"
 
-        else: 
-            
-            str_num_energia = str_energia
-            str_latex_energia = str_num_energia
+        else: str_latex_energia = str_energia
 
         str_latex_energia = sinal_energia + str_latex_energia
 
@@ -497,6 +503,32 @@ class Resultados:
 
         return str_latex_nivel
     
+    def TextoEquação(self, expr):
+
+        self.expr = expr
+        str_expr = str(self.expr)
+        str_expr = str_expr.replace('*','')
+        str_expr = str_expr.replace('exp','e')
+        sinal_expr = int(bool(str_expr[0]=='-'))*'-'
+
+        print('expr = ',str_expr)
+         
+        str_expr_aux = str_expr
+        str_expr = str_expr_aux[0:str_expr_aux.index('e')+1] + '^{' + str_expr_aux[str_expr_aux.index('(')+1:str_expr_aux.index(')')] + '}' 
+        + str_expr_aux[str_expr_aux.index(')')+1:]
+
+        if '/' in str_expr:
+
+            str_num_expr = str_expr[0:str_expr.index('/')]
+            str_den_expr = str_expr[str_expr.index('/')+1:]
+            str_latex_expr = r"\frac{" + str_num_expr + "}{" + str_den_expr + "}"
+            
+        else: str_latex_expr = str_expr
+
+        str_latex_expr = r"$\begin{eqnarray*}" + sinal_expr + str_latex_expr + r"\end{eqnarray*}$"
+
+        return str_latex_expr
+
     def Diagrama(self, dado):
 
         global fig1
@@ -507,7 +539,7 @@ class Resultados:
         self.dado = dado
         lista_H_hdz = self.H_hdz.tolist()
 
-        fig1 = Figure(figsize=(1, 1), dpi=100)
+        fig1 = Figure(figsize=(6, 6), dpi=100)
         fig1.subplots_adjust(left=self.marg_hori_diag, right=1-self.marg_hori_diag, top=1-self.marg_topo_diag, 
                              bottom=self.marg_base_diag)
         fig1.set_facecolor(cor_frames)
@@ -534,7 +566,7 @@ class Resultados:
                 
             latex_matriz_H = r"$\left[\begin{array}{" + str_c + "} " + str_matriz_H + r" \end{array}\right]$" #comando LaTeX
 
-            self.ax1.text(0.518, 0.5, latex_matriz_H, fontsize=self.tam_texto_H, fontweight='bold', color = self.cor_texto_diagrama, ha='center', va='center', 
+            self.ax1.text(0.519, 0.5, latex_matriz_H, fontsize=self.tam_texto_H, fontweight='bold', color = self.cor_texto_diagrama, ha='center', va='center', 
                      transform=fig1.transFigure)
 
         else:
@@ -546,14 +578,17 @@ class Resultados:
 
     def Grafico(self, funcao): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
 
-        global fig2
+        global fig2, fig3
         global plot_inicio
+
+        self.func = funcao
+        self.expr = self.sistema.Propriedades(self.func, 'T')
 
         plot_inicio = True
 
         self.AjusteGraf()
 
-        fig2 = Figure(figsize=(1, 1), dpi=100)
+        fig2 = Figure(figsize=(6, 6), dpi=100)
         fig2.subplots_adjust(left=self.marg_hori_graf, right=1-self.marg_hori_graf, top=1-self.marg_topo_graf, 
                              bottom=self.marg_base_graf)
         fig2.set_facecolor('black')
@@ -567,15 +602,26 @@ class Resultados:
         ax2.tick_params(axis='y', colors='white')
         ax2.set_facecolor('black')
 
-        self.func = funcao
-        self.f = self.sistema.Propriedades(self.func)
-        self.f = self.f.subs(k,1).subs(J,1).subs(g,1).subs(μB,1)
-        X = [x for x in np.arange(0.1,101)]
-        F = [float(self.f.subs(β, x)) for x in X]
+        self.expr = self.expr.subs(k,1).subs(J,1).subs(g,1).subs(μB,1)
+        lista_T = [T for T in np.arange(0.1,101)]
+        lista_F = [float(self.expr.subs(T, val_T)) for val_T in lista_T]
         ax2.set_xlim(0,100)
-        if self.f == 0: ax2.set_ylim(0, 1)
-        else: ax2.set_ylim(min(F), max(F))
-        ax2.plot(X, F, color=self.cor_curva_graf)
+        if self.expr == 0: ax2.set_ylim(0, 1)
+        else: ax2.set_ylim(min(lista_F), max(lista_F))
+        ax2.plot(lista_T, lista_F, color=self.cor_curva_graf)
+
+        fig3 = Figure(figsize=(6,6), dpi=100)
+        fig3.subplots_adjust(left=self.marg_hori_graf, right=1-self.marg_hori_graf, top=1-self.marg_topo_graf, 
+                             bottom=self.marg_base_graf)
+        fig3.set_facecolor(cor_frames)
+
+        self.ax3 = fig3.add_subplot(111)
+        self.ax3.axis('off') #Desativando eixos
+
+        str_latex_eq = self.TextoEquação(self.expr)
+
+        self.ax3.text(0.519, 0.5, str_latex_eq, fontsize=self.tam_texto_expr, fontweight='bold', color = self.cor_texto_expr, ha='center', va='center', 
+                     transform=fig3.transFigure)
 
 class Interface:
 
@@ -687,8 +733,8 @@ class Interface:
         frame_cgraf.place(relx = marg_frames, rely = marg_frames_y + alt_frame_input + alt_frame_setas + alt_frame_diagr + 
                           3*marg_inter_frams, relwidth = 1 - 2*marg_frames, relheight = alt_frame_setas)
 
-        frame_exprs = Frame(janela, bd=4, bg=cor_frames, highlightbackground=cor_borda_frames, highlightthickness=2)
-        frame_exprs.place(relx = marg_frames, rely = marg_frames_y + alt_frame_input + 2*alt_frame_setas + alt_frame_diagr + 
+        self.frame_exprs = Frame(janela, bd=4, bg=cor_frames, highlightbackground=cor_borda_frames, highlightthickness=2)
+        self.frame_exprs.place(relx = marg_frames, rely = marg_frames_y + alt_frame_input + 2*alt_frame_setas + alt_frame_diagr + 
                           4*marg_inter_frams, relwidth = 1 - 2*marg_frames, relheight = alt_frame_exprs)
 
         self.frame_grafs = Frame(janela, bd=4, bg=cor_frames, highlightbackground=cor_borda_frames, highlightthickness=2)
@@ -886,8 +932,8 @@ class Interface:
 
         if plot_inicio==True:
 
-            self.indice_diag = (self.indice_diag - 1)%len(self.lista_str_result)
-            str_result = self.lista_str_result[self.indice_diag]
+            self.indice_diag = (self.indice_diag - 1)%len(self.lista_str_result[0])
+            str_result = self.lista_str_result[0][self.indice_diag]
             self.ExibirDiagrama(str_result)
 
     def PressSetaDirDiag(self, evento):
@@ -902,8 +948,8 @@ class Interface:
 
         if plot_inicio==True:
         
-            self.indice_diag = (self.indice_diag + 1)%len(self.lista_str_result)
-            str_result = self.lista_str_result[self.indice_diag]
+            self.indice_diag = (self.indice_diag + 1)%len(self.lista_str_result[0])
+            str_result = self.lista_str_result[0][self.indice_diag]
             self.ExibirDiagrama(str_result)
 
     def PressSetaEsqGraf(self, evento):
@@ -919,7 +965,7 @@ class Interface:
         if plot_inicio == True:
 
             self.indice_graf = (self.indice_graf - 1)%len(self.lista_str_props)
-            prop = self.lista_str_props[self.indice_graf]
+            prop = self.lista_str_props[self.indice_graf][0]
             self.ExibirGrafico(prop)
 
     def PressSetaDirGraf(self, evento):
@@ -935,7 +981,7 @@ class Interface:
         if plot_inicio == True: 
             
             self.indice_graf = (self.indice_graf + 1)%len(self.lista_str_props)
-            prop = self.lista_str_props[self.indice_graf]
+            prop = self.lista_str_props[self.indice_graf][0]
             self.ExibirGrafico(prop)
 
     def ExibirDiagrama(self, info):
@@ -959,6 +1005,9 @@ class Interface:
         canvas_graf = FigureCanvasTkAgg(fig2, master=self.frame_grafs)
         canvas_graf.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
         canvas_graf.draw()
+        canvas_expr = FigureCanvasTkAgg(fig3, master=self.frame_exprs)
+        canvas_expr.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
+        canvas_expr.draw()
 
     def Input(self):
 
@@ -982,8 +1031,8 @@ class Interface:
         self.sistema = Sistema([spin1, spin2], sinal_J, [int_zmn_abs, int_dip_abs])
         self.lista_str_props = self.sistema.lista_propriedades
         self.resultado = Resultados(self.sistema)
-        self.lista_str_result = self.resultado.lista_resultados[0]
-        self.ExibirGrafico(self.lista_str_props[self.indice_graf])
-        self.ExibirDiagrama(self.lista_str_result[self.indice_diag])
+        self.lista_str_result = self.resultado.lista_resultados
+        self.ExibirGrafico(self.lista_str_props[self.indice_graf][0])
+        self.ExibirDiagrama(self.lista_str_result[0][self.indice_diag])
 
 interface = Interface('USUARIO').ConfigInterface()
