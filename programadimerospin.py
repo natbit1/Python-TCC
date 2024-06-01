@@ -8,21 +8,23 @@ from sympy.physics.quantum.cg import CG
 from sympy.physics.quantum.spin import JzKet
 from sympy import *
 from tkinter import *
+from tkinter import messagebox
 from matplotlib import rcParams
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from collections import Counter
+from matplotlib.figure import Figure
+from fractions import Fraction
 import matplotlib.pyplot as plt
 import sympy as smp
 import numpy as np
 import sympy as sp
+import matplotlib as mpl
 import matplotlib.ticker as ticker
 import matplotlib.gridspec as gridspec
-from matplotlib.figure import Figure
 
 #Criando símbolos para parâmetros e variáveis
 #testeteste
 
-J = Symbol('J', real=True, constant=True,  positive=True) #Constante de acoplamento magnético
 N = Symbol('N', real=True, constant=True,  positive=True)  #Número de dímeros
 k = Symbol('k', real=True, constant=True,  positive=True)  #Constante de Boltzmann
 g = Symbol('g', real=True, constant=True,  positive=True)  #Constante giromagnética
@@ -40,8 +42,6 @@ D = Symbol('D', real=True, constant=True, positive=True) #Constante da interaç�
 
 ℏ = 1  #Constante reduzida de Planck
 
-rcParams['text.usetex'] = True
-
 #Escopo do programa
 
 class Sistema:
@@ -50,8 +50,8 @@ class Sistema:
 
         self.spins = conj_spins
         self.sinal_J = sinal_J
+        self.const_J = Symbol(int((self.sinal_J=='-'))*'|' + 'J' + int((self.sinal_J=='-'))*'|', real=True, constant=True,  positive=True) #Constante de acoplamento magnético
         self.int_inter_abs = int_inter_abs
-        self.const_J = int((self.sinal_J + str(1)))*J
         self.Numinter = len(self.int_inter_abs)
         self.lista_propriedades = [('Energia interna', 'U'), 
                                    ('Entropia', 'S'), 
@@ -79,8 +79,8 @@ class Sistema:
 
         #Construindo a representação dos operadores de spin na base produto tensorial {|s1,m1>⊗|s2,m2>} e na base acoplada {|s,m>}
 
-        dim_spin1 = bl_spin1.dim_espaço #Dimensão do espaço do spin 1
-        dim_spin2 = bl_spin2.dim_espaço #Dimensão do espaço do spin 2
+        dim_spin1 = bl_spin1.dim_esp #Dimensão do espaço do spin 1
+        dim_spin2 = bl_spin2.dim_esp #Dimensão do espaço do spin 2
 
         S1z_bl = TensorProduct(bl_spin1.RepMatricial('Sz'), eye(dim_spin2)) #componente z de S1 na base local
         S2z_bl = TensorProduct(eye(dim_spin1),bl_spin2.RepMatricial('Sz')) #componente z de S2 na base local
@@ -88,10 +88,10 @@ class Sistema:
         S2p_bl = TensorProduct(eye(dim_spin1), bl_spin2.RepMatricial('S+')) #operador de levantamento do spin 2 na base local
         S1n_bl = TensorProduct(bl_spin1.RepMatricial('S-'), eye(dim_spin2)) #operador de abaixamento do spin 1 na base local
         S2n_bl = TensorProduct(eye(dim_spin1), bl_spin2.RepMatricial('S-')) #operador de abaixamento do spin 2 na base local
-        S1x_bl = Rational(1,2)*(S1p_bl + S1n_bl) #componente x de S1 na base local
-        S2x_bl = Rational(1,2)*(S2p_bl + S2n_bl) #componente x de S2 na base local
-        S1y_bl = -I*Rational(1,2)*(S1p_bl - S1n_bl) #componente y de S1 na base local
-        S2y_bl = -I*Rational(1,2)*(S2p_bl - S2n_bl) #componente y de S2 na base local
+        S1x_bl = Rational('1/2')*(S1p_bl + S1n_bl) #componente x de S1 na base local
+        S2x_bl = Rational('1/2')*(S2p_bl + S2n_bl) #componente x de S2 na base local
+        S1y_bl = -I*Rational('1/2')*(S1p_bl - S1n_bl) #componente y de S1 na base local
+        S2y_bl = -I*Rational('1/2')*(S2p_bl - S2n_bl) #componente y de S2 na base local
         Sz_ba = ba_sistema.RepMatricial('Sz')
 
         #Combinando as componentes dos spins
@@ -108,9 +108,9 @@ class Sistema:
 
         #Hamiltoniano das interações
 
-        H_hei = -self.const_J*comb_ops_ba #Hamiltoniano de Heisenberg
-        H_zmn = self.int_inter_abs[0]*J*Sz_ba #Hamiltoniano de Zeeman
-        H_dip = self.int_inter_abs[1]*J*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
+        H_hei = -int((self.sinal_J + str(1)))*self.const_J*comb_ops_ba #Hamiltoniano de Heisenberg
+        H_zmn = self.int_inter_abs[0]*self.const_J*Sz_ba #Hamiltoniano de Zeeman
+        H_dip = self.int_inter_abs[1]*self.const_J*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
 
         #Hamiltoniano total:
 
@@ -150,9 +150,9 @@ class Sistema:
         else:
 
             S2_ba = ba_sistema.RepMatricial('Sq') #operador S2 na base acoplada
-            S_total = (S2_ba + Rational(1,4)*eye(dim_spin1*dim_spin2))**Rational(1,2) - Rational(1,2)*eye(dim_spin1*dim_spin2) #Matriz spin total
+            S_total = (S2_ba + Rational('1/4')*eye(dim_spin1*dim_spin2))**Rational('1/2') - Rational('1/2')*eye(dim_spin1*dim_spin2) #Matriz spin total
             comb_S2_exp = (2*S_total + eye(dim_spin1*dim_spin2))*S2_ba*exp_H #expressão combinada de S2_ba e de exp_H
-            f = simplify(smp.Rational(1,3)*(g*μB)**2*β*comb_S2_exp.trace()/self.FunçãoDePartição())
+            f = simplify(Rational('1/3')*(g*μB)**2*β*comb_S2_exp.trace()/self.FunçãoDePartição())
         
         if self.var == 'T': f = f.subs(β,1/(k*T))
 
@@ -177,7 +177,7 @@ class Descrição:
         self.bool = self.base=='acoplada'
         self.lista_spins = conj_spins
         self.num_spins = len(conj_spins)
-        self.dim_espaço = prod([2*spin + 1 for spin in self.lista_spins])
+        self.dim_esp = prod([2*spin + 1 for spin in self.lista_spins])
         self.obs_comp = ['S2', 'Sz']
         
     def Estados(self):
@@ -218,7 +218,7 @@ class Descrição:
         bool2 = operador=='Sz'
         bool3 = '-' in operador
         auto_valor = (sum([(-1)**j*prod([self.DadoSpin(self.dados[int(bool2) + j], self.est) + i*(-1)**(int(bool3)*j) for i in range(2-int(bool2))]) 
-                    for j in range(int(bool1)+1)]))**Rational(1 - int(bool1)/2)
+                    for j in range(int(bool1)+1)]))**Rational(str(1 - int(bool1)/2))
         
         return auto_valor
     
@@ -284,6 +284,7 @@ class Resultados:
 
     def DadosSistema(self):
 
+        self.const_J = self.sistema.const_J
         self.inters = [bool(self.sistema.int_inter_abs[0]), bool(self.sistema.int_inter_abs[1])]
         H_inters = self.sistema.Hamiltoniano('lista')
 
@@ -296,10 +297,10 @@ class Resultados:
 
         #Extraindo a diagonal principal das matrizes das interações em valores absolutos 
 
-        diag_H_h_abs = list(H_h.diagonal()/J) #Diagonal principal hamiltoniano de Heisenberg
-        diag_H_hz_abs = list(H_hz.diagonal()/J) #Diagonal principal hamiltoniano de Heisenberg + Zeeman
-        diag_H_hd_abs = list(H_hd.diagonal()/J) #Diagonal principal hamiltoniano de Heisenberg + Dipolar
-        diag_H_hdz_abs = list(self.H_hdz.diagonal()/J) #Diagonal principal hamiltoniano de Heisenberg + Dipolar + Zeeman
+        diag_H_h_abs = list(H_h.diagonal()/self.const_J) #Diagonal principal hamiltoniano de Heisenberg
+        diag_H_hz_abs = list(H_hz.diagonal()/self.const_J) #Diagonal principal hamiltoniano de Heisenberg + Zeeman
+        diag_H_hd_abs = list(H_hd.diagonal()/self.const_J) #Diagonal principal hamiltoniano de Heisenberg + Dipolar
+        diag_H_hdz_abs = list(self.H_hdz.diagonal()/self.const_J) #Diagonal principal hamiltoniano de Heisenberg + Dipolar + Zeeman
 
         self.lista_combs_inters = [diag_H_h_abs, diag_H_hz_abs, diag_H_hd_abs, diag_H_hdz_abs]
 
@@ -315,6 +316,7 @@ class Resultados:
         #Fazendo a contagem dos elementos das diagonais
 
         self.niv_deg_inter = [list(Counter(sorted(energias_inter)).items()) for energias_inter in self.energ_comb_inter]
+        self.num_inter = len(self.niv_deg_inter)
 
         self.base_acoplada = Descrição('acoplada', self.sistema.spins)
         
@@ -322,63 +324,62 @@ class Resultados:
 
         #Parâmetros de ajuste do diagrama
 
+        self.marg_hori_diag = 0.00 #Margem horizontal do diagrama
+        self.marg_base_diag = 0.15 #Margem da base do diagrama
+        self.marg_topo_diag = 0.05 #Margem da altura do diagrama
+
         self.min_x, self.max_x = 0, 10 #Limites de plotagem para o eixo x
 
-        self.fator_ajuste = 1.3 #Fator de ajuste de expansão vertical
+        self.fator_ajuste = 1.1 #Fator de ajuste de expansão vertical
 
         self.min_energia = float(min(self.lista_energias))*self.fator_ajuste #Mínimo de energia
         self.max_energia = float(max(self.lista_energias))*self.fator_ajuste #Máximo de energia
 
-        self.dif_x = self.max_x - self.min_x
-        self.dif_energia = self.max_energia - self.min_energia
-
-        #Largura das colunas
-
-        self.larg_colunas = [0.24*self.dif_x, #uma interação
-                             0.22*self.dif_x, #duas interações
-                             0.20*self.dif_x] #três interações
-        
-        #Espaçamento entre as colunas 
-        
-        self.esp_colunas = [0.00*self.dif_x, #uma interação
-                            0.20*self.dif_x, #duas interações
-                            0.15*self.dif_x] #três interações
-
-        #largura relativa da linha dos níveis de energia
-
-        self.larg_linha_nivel = [1.5*self.larg_colunas[0], #uma interação
-                                 1.5*self.larg_colunas[1], #duas interações
-                                 1.5*self.larg_colunas[2]] #três interações
-        
-        #Margem do texto em relação às linhas de nível
-
-        self.marg_texto_nivel = [0.06*self.dif_energia, #Heisenberg
-                                 0.05*self.dif_energia, #Heisenberg + Zeeman ou Heisenberg + Dipolar
-                                 0.04*self.dif_energia] #Tamanho da fonte (Heisenberg + Dipolar + Zeeman
-
-        self.marg_hori_diag = 0.00
-        self.marg_base_diag = 0.10
-        self.marg_topo_diag = 0.05
-        
-        #largura da linha tracejada entre as colunas
-
-        self.larg_linha_trac = [0.0, #uma interação
-                                0.5*self.esp_colunas[1], #duas interações
-                                0.7*self.esp_colunas[2]] #três interações
-
-        self.cor_linha_trac = '#858585' #cor da linha tracejada
+        self.dif_x = self.max_x - self.min_x #Diferença entre os limites do eixo x
+        self.dif_energia = self.max_energia - self.min_energia #Diferença entre a energia máxima e a energia mínima
+        self.lar_colunas = 0.15*self.dif_x #Largura das colunas
+        self.esp_colunas = 1.1*self.lar_colunas #Espaçamento entre as colunas
+        self.lar_lin_nivel = 2.0*self.lar_colunas #largura relativa da linha dos níveis de energia
+        self.tam_txt_nvl = 35*self.lar_colunas//(self.base_acoplada.dim_esp) #Tamanho da fonte das labels de energia
+        self.transp_fd_nvl = 0.7 #transparência do fundo do nível de energia
+        self.cor_fd_nvl = '#010212' #cor do fundo de texto dos níveis
+        self.mar_txt_nvl = 0.57*self.lar_colunas #Margem horizontal das labels de energia em relação às linhas de nível
+        self.desl_vert_niv = 0.005*self.dif_energia*self.tam_txt_nvl 
+        self.tam_txt_dif_ener = 35*self.lar_colunas//(self.base_acoplada.dim_esp) #Tamanho da fonte das diferenças de energia
+        self.transp_fd_dif_nvl = 0.00 #transparência do fundo da diferença de energia
+        self.cor_fd_dif_nvl = '#010a1c' #cor do fundo de texto dos níveis
+        self.mar_txt_lin_vert = 0.03*self.lar_colunas #Margem do texto das diferenças de energia em relação à linha vertical
+        self.tam_txt_est = 35*self.lar_colunas//(self.base_acoplada.dim_esp) #Tamanho da fonte das labels dos estados
+        self.cor_bd_fd_est = 'none' #cor da borda de fundo do texto
+        self.transp_fd_est = 0.0 #transparência do fundo dos estados
+        self.mar_txt_est = 0.01*(self.tam_txt_est**(0.5))*self.dif_energia #Margem horizontal das labels de estados em relação às linhas de nível
+        self.cor_texto_est = 'white' #cor do texto dos diagramas
+        self.tam_fundo_txt = 0.5 #tamanho do fundo do texto
+        self.lim_loc_txt = 0.0007*(self.tam_txt_nvl**(0.5))*(self.tam_txt_est**(0.5)) #fator limite para deslocamento do texto com a aproximação das linhas de nível
+        self.lar_lin_trac = 0.5*self.esp_colunas #largura das linhas tracejadas
+        self.cor_lin_trac = '#858585' #cor da linha tracejada
+        self.tam_traço = 8.0*self.lar_lin_trac #Comprimento dos traços das linhas tracejadas 
+        self.esp_traço = 6.0*self.lar_lin_trac #Espaçamento dos traços das linhas tracejadas
+        self.lar_seta_vert = 0.07*self.lar_colunas #largura das linhas verticais
+        self.cor_seta_vert = '#858585' #cor da linha vertical
+        self.mar_seta_vert = 0.015*self.lar_colunas
+        self.lar_ponta_seta = 0.020*self.dif_energia #Largura da ponta das setas
+        self.alt_ponta_seta = 0.025*self.lar_colunas #Altura da ponta das setas
+        self.lar_lin_ind_en = 0.8*self.esp_colunas
+        self.tam_trac_ind_en = 3.0*self.lar_lin_trac #Comprimento dos traços das linhas indicadoras de energia
+        self.esp_trac_ind_en = 2.0*self.lar_lin_trac #Espaçamento dos traços das linhas indicadoras de energia
 
         #Cor das linhas de nível
 
-        self.cor_linha_niveis = ['#bff4ff',
-                                 '#ffbfbf',
-                                 '#bfffc2']
+        self.cor_lin_nvl = ['#bff4ff', #Heisenberg
+                            '#ffbfbf', #Heisenberg + Zeeman ou Heisenberg + Dipolar
+                            '#bfffc2'] #Heisenberg + Dipolar + Zeeman
         
-        #Tamanho da fonte das linhas de nível
+        #Cor da fonte das labels de energia
 
-        self.tam_txt_nvl = [25, #Heisenberg
-                            20, #Heisenberg + Zeeman ou Heisenberg + Dipolar
-                            15] #Heisenberg + Dipolar + Zeeman
+        self.cor_txt_nvl = ['#bff4ff', #Heisenberg
+                            '#ffbfbf', #Heisenberg + Zeeman ou Heisenberg + Dipolar
+                            '#bfffc2'] #Heisenberg + Dipolar + Zeeman
 
         #Legenda das colunas
 
@@ -387,18 +388,16 @@ class Resultados:
                         "H + D", #Heisenberg + Dipolar
                         "H + D + Z"] #Heisenberg + Dipolar + Zeeman
 
-        #Tamanho dos rótulos das colunas de nível
-
-        self.tam_leg_cols = [15, #1 interação
-                             15, #2 interações
-                             15] #Todas interações
+        self.tam_leg_cols = 15 #Tamanho dos rótulos das colunas de nível
+        
+        self.cor_leg_col = 'black'
         
         self.rely_leg_cols = 0.05 #Posição relativa y das legendas
 
-        self.cor_texto_diag = 'white' #cor do texto dos diagramas
         self.cor_fundo_texto = '#707070' #cor do fundo do texto
-        self.cor_bd_fd_texto = 'none' #cor da borda de fundo do texto
-        self.transp_fd_texto = 0.05 #transparência do fundo do texto
+        self.cor_fd_leg_col = 'white' #cor do fundo da legenda das colunas
+        self.cor_bd_fd_est = 'none' #cor da borda de fundo do texto
+        self.transp_fd_leg_col = 1.00 #transparência do fundo da legenda das colunas
 
     def AjusteGraf(self):
 
@@ -421,92 +420,105 @@ class Resultados:
         self.ft_tam_texto_H = 90 #Tamanho do texto hamiltoniano
 
     def LinhasNiveis(self):
-        
-        num_inter = len(self.niv_deg_inter)
 
         for col in self.niv_deg_inter:
 
-            x_inicial = (self.min_x + self.max_x + (2*self.niv_deg_inter.index(col)-num_inter)*self.larg_colunas[num_inter-1] + 
-                        (2*self.niv_deg_inter.index(col) - num_inter + 1)*self.esp_colunas[num_inter - 1])/2
-            x_final = x_inicial + self.larg_colunas[num_inter - 1]
-            relx_leg_col = (x_inicial + x_final)/(2*self.dif_x)
+            x_inicial = (self.min_x + self.max_x + (2*self.niv_deg_inter.index(col)-self.num_inter)*self.lar_colunas + 
+                        (2*self.niv_deg_inter.index(col) - self.num_inter + 1)*self.esp_colunas)/2
+            x_final = x_inicial + self.lar_colunas
+            x_med = (x_inicial + x_final)/2
             
-            for niv in col:
+            for lin in range(0,len(col)):
 
                 nivel_coords_x = [x_inicial, x_final]
-                nivel_coords_y = [niv[0], niv[0]]
+                nivel_coords_y = [col[lin][0], col[lin][0]]
+                str_tex_not_nvl = "E_" + str(lin + 1)
+                str_tex_nvl = self.ExpressãoTeX([self.lista_resultados[0][0], (str_tex_not_nvl + ' = ', col[lin][0]*self.const_J)])
+                estados_ba = self.base_acoplada.Estados()
+                ests = [estados_ba[dado[0]] for dado in list(enumerate(self.energ_comb_inter[self.niv_deg_inter.index(col)])) if dado[1]==col[lin][0]]
+                str_latex_est = self.ExpressãoTeX([self.lista_resultados[0][0], ('', ests)]).replace('\left[','').replace(r'\right]','')
+                rel_nvl_energ = (col[lin+int(bool(lin<len(col)-1))][0] - col[lin][0])/self.dif_energia
+                val_bool = bool(rel_nvl_energ <= self.lim_loc_txt*(self.tam_txt_est + self.mar_txt_est) and lin<len(col)-1)
+                alin_hori = val_bool*'left' + (not val_bool)*'right'
+                fator_pos_txt = 1 - 2*int(val_bool)
+                lin_ind_nvl_x = [int(val_bool)*x_final, int(val_bool)*(x_med - fator_pos_txt*self.mar_txt_nvl)]
+                lin_ind_nvl_y = [int(val_bool)*col[lin][0], int(val_bool)*(col[lin][0] + ((fator_pos_txt-1)/2)*self.desl_vert_niv)]
 
-                str_latex_nivel = "$E_" + str(col.index(niv) + 1) + " = $" + self.TextoTeXNivel(col, niv[0]*J)
+                self.ax1.plot(nivel_coords_x, nivel_coords_y, marker = None, color = self.cor_lin_nvl[self.niv_deg_inter.index(col)], linewidth = self.lar_lin_nivel)
+                self.ax1.plot(lin_ind_nvl_x, lin_ind_nvl_y, marker = None, color = 'white', linewidth = self.lar_lin_ind_en, linestyle=':')
+                self.ax1.text(x_med - fator_pos_txt*self.mar_txt_nvl, col[lin][0] + ((fator_pos_txt-1)/2)*self.desl_vert_niv, str_tex_nvl, fontsize=self.tam_txt_nvl, 
+                              fontweight='bold', color = self.cor_txt_nvl[self.niv_deg_inter.index(col)], ha=alin_hori, va='center', bbox=dict(facecolor=self.cor_fd_nvl, 
+                              edgecolor=self.cor_bd_fd_est, boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_nvl))
+                self.ax1.text(x_med, col[lin][0] + fator_pos_txt*self.mar_txt_est, str_latex_est, fontsize=self.tam_txt_est, fontweight='bold', 
+                              color = self.cor_texto_est, ha='center', va='center', bbox=dict(facecolor=self.cor_fundo_texto, edgecolor=self.cor_bd_fd_est, 
+                              boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_est))
 
-                self.ax1.plot(nivel_coords_x, nivel_coords_y, marker = None, color = self.cor_linha_niveis[self.niv_deg_inter.index(col)], 
-                              linewidth = self.larg_linha_nivel[num_inter - 1])
-                self.ax1.text((x_inicial+x_final)/2, niv[0] + self.marg_texto_nivel[num_inter-1], str_latex_nivel, fontsize=self.tam_txt_nvl[num_inter - 1],
-                              fontweight='bold', color = self.cor_texto_diag, ha='center', va='center', bbox=dict(facecolor=self.cor_fundo_texto, 
-                              edgecolor=self.cor_bd_fd_texto, boxstyle='round,pad=0.5', alpha=self.transp_fd_texto))
-
-            self.ax1.text(relx_leg_col, self.rely_leg_cols, self.legenda[self.lista_combs_inters.index(self.energ_comb_inter[self.niv_deg_inter.index(col)])], fontsize = 
-                        self.tam_leg_cols[num_inter - 1], fontweight='bold', color = self.cor_texto_diag, ha='center', va='center', bbox=dict(facecolor=self.cor_fundo_texto, 
-                        edgecolor=self.cor_bd_fd_texto, boxstyle='round,pad=0.5', alpha=self.transp_fd_texto), transform=fig1.transFigure)
+            self.ax1.text(x_med/self.dif_x, self.rely_leg_cols, self.legenda[self.lista_combs_inters.index(self.energ_comb_inter[self.niv_deg_inter.index(col)])], 
+                          fontsize = self.tam_leg_cols, fontweight='bold', color = self.cor_leg_col, ha='center', va='center', bbox=dict(facecolor=self.cor_fd_leg_col, 
+                          edgecolor=self.cor_bd_fd_est, boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_leg_col), transform=fig1.transFigure)
 
     def LinhasTracejadas(self):
 
-        num_inter = len(self.niv_deg_inter)
+        self.num_inter = len(self.niv_deg_inter)
 
-        for col in range(num_inter - 1):
+        for col in range(self.num_inter - 1):
 
-            linha1_x_inicial = (self.min_x + self.max_x + (2*col - num_inter)*self.larg_colunas[num_inter - 1] + (2*col - num_inter + 1)*self.esp_colunas[num_inter - 1])/2 + self.larg_colunas[num_inter - 1]
-            linha1_x_final = linha1_x_inicial + self.esp_colunas[num_inter - 1]/2
+            linha1_x_inicial = (self.min_x + self.max_x + (2*col - self.num_inter + 2)*self.lar_colunas + (2*col - self.num_inter + 1)*self.esp_colunas)/2
+            linha1_x_final = linha1_x_inicial + self.esp_colunas/2
             linha2_x_inicial = linha1_x_final
-            linha2_x_final = linha2_x_inicial + self.esp_colunas[num_inter - 1]/2
+            linha2_x_final = linha2_x_inicial + self.esp_colunas/2
 
-            for lin in range(len(self.lista_combs_inters[0])):
+            for lin in range(len(self.energ_comb_inter[col])):
 
                 linha1_coord_x = [linha1_x_inicial, linha1_x_final]
                 linha1_coord_y = [self.energ_comb_inter[col][lin], self.energ_comb_inter[col+1][lin]]
                 linha2_coord_x = [linha2_x_inicial, linha2_x_final]
                 linha2_coord_y = [self.energ_comb_inter[col+1][lin], self.energ_comb_inter[col+1][lin]]
 
-                self.ax1.plot(linha1_coord_x, linha1_coord_y, linha2_coord_x, linha2_coord_y, marker = None, color = self.cor_linha_trac, 
-                              linestyle='--', linewidth = self.larg_linha_trac[num_inter - 1])
-    
-    def TextoTeXNivel(self, lista_nvl_inter, niv_energia):
+                linha1, = self.ax1.plot(linha1_coord_x, linha1_coord_y, color = self.cor_lin_trac, linestyle='--', linewidth = self.lar_lin_trac)
+                linha2, = self.ax1.plot(linha2_coord_x, linha2_coord_y, color = self.cor_lin_trac, linestyle='--', linewidth = self.lar_lin_trac)
+                linha1.set_dashes([self.tam_traço, self.esp_traço, 0, 0])
+                linha2.set_dashes([self.tam_traço, self.esp_traço, 0, 0])
+                
+    def LinhasVerticais(self):
 
-        self.lista_nvl_inter = lista_nvl_inter
-        self.niv_energia = niv_energia
-        str_latex_energia = sp.latex(self.niv_energia)
-        if self.sistema.sinal_J == '-': str_latex_energia  = str_latex_energia .replace('J', '|J|')
-        
-        str_latex_kets = ""
+        for col in self.niv_deg_inter:
 
-        #Construindo a lista de estados da base acoplada
+            linha_x_inicial = (self.min_x + self.max_x + (2*self.niv_deg_inter.index(col) - self.num_inter + 2)*self.lar_colunas + (2*self.niv_deg_inter.index(col) 
+                                - self.num_inter + 1)*self.esp_colunas)/2
+            linha_x_final = linha_x_inicial
 
-        estados_ba = self.base_acoplada.Estados()
-        indices_ests = [dado[0] for dado in list(enumerate(self.energ_comb_inter[self.niv_deg_inter.index(self.lista_nvl_inter)])) 
-                       if dado[1]==self.niv_energia/J]
+            for lin in range(len(col)-1):
 
-        for ind_est in indices_ests:
-
-            estado = str(estados_ba[ind_est])
-            ket = r"$\left" + estado[0:-1] + r"\right\rangle$"
-            str_latex_kets = str_latex_kets + ', ' + ket
-
-        str_latex_nivel = r"\bf{" + "$" + str_latex_energia + "$" + "; " + str_latex_kets[1:] + "}"
-
-        return str_latex_nivel
+                med_niv_energ = (col[lin+1][0] + col[lin][0])/2
+                dif_niv_energ = col[lin+1][0] - col[lin][0]
+                str_tex_dif = self.ExpressãoTeX([self.lista_resultados[0][0], ('', dif_niv_energ*self.const_J)])
+                rel_niv_energ = dif_niv_energ/self.dif_energia 
+                    
+                self.ax1.arrow(linha_x_final, med_niv_energ, 0, float(abs(dif_niv_energ/2)) - self.mar_seta_vert, length_includes_head=True, 
+                                head_width=self.alt_ponta_seta, head_length=self.lar_ponta_seta, linewidth=self.lar_seta_vert, color=self.cor_seta_vert)
+                self.ax1.arrow(linha_x_final, med_niv_energ, 0, -float(abs(dif_niv_energ/2)) + self.mar_seta_vert, length_includes_head=True, 
+                                head_width=self.alt_ponta_seta, head_length=self.lar_ponta_seta, linewidth=self.lar_seta_vert, color=self.cor_seta_vert)
+                self.ax1.text(linha_x_inicial + self.mar_txt_lin_vert, med_niv_energ, str_tex_dif, fontsize=self.tam_txt_dif_ener, fontweight='bold', 
+                            color = self.cor_texto_est, ha='left', va='center', bbox=dict(facecolor=self.cor_fd_dif_nvl, edgecolor=self.cor_bd_fd_est, 
+                            boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_dif_nvl))
     
     def ExpressãoTeX(self, expr):
 
         self.expr_num = expr
 
+        rcParams['text.usetex'] = True
+
+        if self.expr_num[0]==self.lista_resultados[0][0] or self.expr_num[0]==self.lista_resultados[1][0]: #Se a expressão for uma equação
+
+            #if self.expr_num[0]==self.lista_resultados[1][0]: 
+            str_latex_expr = (r"\begin{eqnarray*}" + self.expr_num[1][0] + sp.latex(self.expr_num[1][1]) + r"\end{eqnarray*}")
+            
         # if self.expr_num[0]==self.lista_resultados[0][0]: #Se a expressão for o hamiltoniano
 
         #     str_latex_expr = '$' + self.expr_num[1][0] + '=' + sp.latex(self.expr_num[1][1]) + '$'
         #     str_latex_expr = str_latex_expr.replace(r'\begin{matrix}',r'\begin{matrix}' + '{'+ self.base_acoplada.dim_espaço*'c'+ '}')
         #     str_latex_expr = str_latex_expr.replace('matrix','array')
-            
-        if self.expr_num[0]==self.lista_resultados[1][0]: #Se a expressão for uma equação
-
-            str_latex_expr = (r"\begin{eqnarray*}" + self.expr_num[1][0] + '(T)' + '=' + sp.latex(self.expr_num[1][1]) + r"\end{eqnarray*}")
         
         return str_latex_expr
 
@@ -518,10 +530,9 @@ class Resultados:
         self.AjusteDiag()
         self.AjusteExpr()
 
-        fig1 = Figure(figsize=(6, 6), dpi=100)
+        fig1 = plt.figure(figsize=(6, 6), dpi=100)
         fig1.subplots_adjust(left=self.marg_hori_diag, right=1-self.marg_hori_diag, top=1-self.marg_topo_diag, bottom=self.marg_base_diag)
         fig1.set_facecolor(cor_dados_frames)
-
         self.ax1 = fig1.add_subplot(111)
         self.ax1.axis('off') #Desativando eixos
 
@@ -539,6 +550,7 @@ class Resultados:
         self.ax1.set_ylim(self.min_energia, self.max_energia)
         self.LinhasNiveis()
         self.LinhasTracejadas()
+        self.LinhasVerticais()
 
     def PlotEquação(self, funcao):
 
@@ -548,6 +560,10 @@ class Resultados:
 
         self.func = funcao
         self.expr = self.sistema.Propriedades(self.func[0], 'T')
+
+        expr_tex = self.ExpressãoTeX([self.lista_resultados[1][0],(self.func[1] + '(T)' + '=', self.expr)])
+
+        self.expr = self.sistema.Propriedades(self.func[0], 'T')
         fig2 = Figure(figsize=(6,6), dpi=100)
         fig2.subplots_adjust(left=self.marg_hori_expr, right=1-self.marg_hori_expr, top=1-self.marg_topo_expr, bottom=self.marg_base_expr)
         fig2.set_facecolor(cor_dados_frames)
@@ -555,9 +571,9 @@ class Resultados:
 
         self.ax2 = fig2.add_subplot(111)
         self.ax2.axis('off') #Desativando eixos
-        self.ax2.text(0.5, 0.5, self.ExpressãoTeX([self.lista_resultados[1][0],(self.func[1], self.expr)]), fontsize=self.tam_texto_expr, 
+        self.ax2.text(0.5, 0.5, expr_tex, fontsize=self.tam_texto_expr, 
                         fontweight='bold', color = self.cor_texto_expr, ha='center', va='center', bbox=dict(facecolor=self.cor_fundo_texto, 
-                        edgecolor=self.cor_bd_fd_texto, boxstyle='round,pad=0.5', alpha=self.transp_fd_texto), transform=fig2.transFigure)
+                        edgecolor=self.cor_bd_fd_est, boxstyle='round,pad=0.5', alpha=self.transp_fd_nvl), transform=fig2.transFigure)
 
     def PlotGrafico(self, funcao): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
 
@@ -567,7 +583,7 @@ class Resultados:
 
         self.func = funcao
         self.expr = self.sistema.Propriedades(self.func[0], 'T')
-        self.expr_num = self.expr.subs(k,1).subs(J,1).subs(g,1).subs(μB,1)
+        self.expr_num = self.expr.subs(k,1).subs(self.const_J,1).subs(g,1).subs(μB,1)
 
         if self.func[0] == 'Susceptibilidade magnética': self.func = ('Susceptibilidade magnética','X')
         # if self.expr!=0: self.expr_simp = str(self.expr.subs(self.expr, Symbol(self.func[1]))/const_mul[self.sistema.lista_propriedades.index(self.func)])
@@ -658,9 +674,9 @@ class Interface:
 
         larg_borda_frames = 1.0
 
-        cor_dados_frames = '#010a1c'
-        cor_ctrle_frames = '#000000'
-        cor_borda_frames = '#2d2275'
+        cor_dados_frames = '#010a1c' #Cor do frame dos gráficos e diagramas
+        cor_ctrle_frames = '#000000' #Cor dos frames de controle
+        cor_borda_frames = '#2d2275' #Cor da borda dos frames
 
         marg_lbl_frame_input_y = 0.18 #Margem das labels em relação à borda superior
         marg_ent_frame_input_y = 0.15 #Margem das entradas em relação à borda superior
@@ -704,8 +720,9 @@ class Interface:
         #Frames
 
         frame_input = Frame(janela, bd=4, bg=cor_ctrle_frames, highlightbackground=cor_borda_frames, highlightthickness=larg_borda_frames)
-        self.frame_cdiag = Frame(janela, bd=4, bg=cor_ctrle_frames, highlightbackground=cor_borda_frames, highlightthickness=larg_borda_frames)
+        self.frame_resul = Frame(janela, bd=4, bg=cor_ctrle_frames, highlightbackground=cor_borda_frames, highlightthickness=larg_borda_frames)
         self.frame_cgraf = Frame(janela, bd=4, bg=cor_ctrle_frames, highlightbackground=cor_borda_frames, highlightthickness=larg_borda_frames)
+        self.frame_cdiag = Frame(janela, bd=4, bg=cor_ctrle_frames, highlightbackground=cor_borda_frames, highlightthickness=larg_borda_frames)
         self.frame_exprs = Frame(janela, bd=4, bg=cor_dados_frames, highlightbackground=cor_borda_frames, highlightthickness=larg_borda_frames)
         self.frame_plots = Frame(janela, bd=4, bg=cor_dados_frames, highlightbackground=cor_borda_frames, highlightthickness=larg_borda_frames)
 
@@ -805,7 +822,7 @@ class Interface:
 
         #Botões setas
 
-        canva_setas_diagr = Canvas(self.frame_cdiag, width = 200, height = alt_bsetas + 2*lar_lin_ext_setas, bg=cor_ctrle_frames, highlightthickness = 0)
+        canva_setas_diagr = Canvas(self.frame_resul, width = 200, height = alt_bsetas + 2*lar_lin_ext_setas, bg=cor_ctrle_frames, highlightthickness = 0)
         canva_setas_grafs = Canvas(self.frame_cgraf, width = 200, height = alt_bsetas + 2*lar_lin_ext_setas, bg=cor_ctrle_frames, highlightthickness = 0)
 
         lbl_tit_diag = Label(canva_setas_diagr, text = '', bg=cor_ctrle_frames, fg=cor_labels, 
@@ -951,7 +968,7 @@ class Interface:
         rely_frame_exprs = rely_frame_cgraf + self.indice*self.alt_frame_setas + self.indice*self.marg_dados_frams
         rely_frame_plots = self.alt_frame_input + (self.indice + 1)*self.alt_frame_setas + self.indice*self.alt_frame_exprs + self.marg_frames_y + (self.indice + 1)*self.marg_ctrle_frams + (self.indice + 1)*self.marg_dados_frams
 
-        self.frame_cdiag.place(relx = self.marg_frames_x, rely = rely_frame_cdiag, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas)
+        self.frame_resul.place(relx = self.marg_frames_x, rely = rely_frame_cdiag, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas)
         self.frame_cgraf.place(relx = self.marg_frames_x, rely = rely_frame_cgraf, relwidth = 1 - 2*self.marg_frames_x, relheight = self.indice*self.alt_frame_setas)
         self.frame_exprs.place(relx = self.marg_frames_x, rely = rely_frame_exprs, relwidth = 1 - 2*self.marg_frames_x, relheight = self.indice*self.alt_frame_exprs)
         self.frame_plots.place(relx = self.marg_frames_x, rely = rely_frame_plots, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_plots[self.indice+1])
@@ -991,23 +1008,29 @@ class Interface:
         self.indice_diag = 0
         self.indice_graf = 0
 
-        # spin1 = Rational(self.entr_spin1.get())
-        # spin2 = Rational(self.entr_spin2.get())
-        # int_zmn_abs = Rational(self.entr_int_zmn.get())
-        # int_dip_abs = Rational(self.entr_int_dip.get())
-        # sinal_J = int(self.val_logico_cb[0])*'+' + int(self.val_logico_cb[1])*'-'
+        try:
 
-        spin1 = Rational(1/2)
-        spin2 = Rational(1/2)
-        int_zmn_abs = Rational(1)
-        int_dip_abs = Rational(1)
-        sinal_J = int(self.val_logico_cb[0])*'+' + int(self.val_logico_cb[1])*'-'
+            # spin1 = Rational(self.entr_spin1.get())
+            # spin2 = Rational(self.entr_spin2.get())
+            # int_zmn_abs = Rational(self.entr_int_zmn.get())
+            # int_dip_abs = Rational(self.entr_int_dip.get())
+            # sinal_J = int(self.val_logico_cb[0])*'+' + int(self.val_logico_cb[1])*'-'
 
-        self.sistema = Sistema([spin1, spin2], sinal_J, [int_zmn_abs, int_dip_abs])
-        self.lista_str_props = self.sistema.lista_propriedades
-        self.resultado = Resultados(self.sistema)
-        self.lista_str_result = self.resultado.lista_resultados
-
-        self.PassarPlot(self.indice_diag)
+            spin1 = Rational('1/2')
+            spin2 = Rational('1/2')
+            int_zmn_abs = Rational('1')
+            int_dip_abs = Rational('50')
+            sinal_J = int(self.val_logico_cb[0])*'+' + int(self.val_logico_cb[1])*'-'
+            
+            if not(4*float(spin1)%2==0 and 4*float(spin2)%2==0 and 0<float(spin1)<=1 and 0<float(spin2)<=1): raise ValueError("Os spins devem ser inteiros ou semi-inteiros positivos e menores ou iguais a 1!")
+            else: 
+                
+                self.sistema = Sistema([spin1, spin2], sinal_J, [int_zmn_abs, int_dip_abs])
+                self.lista_str_props = self.sistema.lista_propriedades
+                self.resultado = Resultados(self.sistema)
+                self.lista_str_result = self.resultado.lista_resultados
+                self.PassarPlot(self.indice_diag)
+        
+        except ValueError as ve: messagebox.showerror("Erro", f"Valor(es) incorreto(s).\nDetalhes do erro: {ve}")
 
 interface = Interface('USUARIO').ConfigInterface()
