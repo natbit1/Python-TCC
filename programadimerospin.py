@@ -52,7 +52,7 @@ class Sistema:
         self.sinal_J = sinal_J
         self.const_J = Symbol(int((self.sinal_J=='-'))*'|' + 'J' + int((self.sinal_J=='-'))*'|', real=True, constant=True,  positive=True) #Constante de acoplamento magnético
         self.int_inter_abs = int_inter_abs
-        self.Numinter = len(self.int_inter_abs)
+        self.num_inter = len([int_inter for int_inter in self.int_inter_abs if int_inter>0]) + 1
         self.lista_propriedades = [('Energia interna', 'U'), 
                                    ('Entropia', 'S'), 
                                    ('Energia livre de Helmholtz', 'F'), 
@@ -62,37 +62,30 @@ class Sistema:
 
     def Hamiltoniano(self, formato): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
 
-        self.formato = formato 
-
-        #Variáveis globais
-
-        global ba_sistema
-        global Sz_ba
-        global dim_spin1
-        global dim_spin2
+        self.formato = formato
 
         #Criando as bases locais dos spins e a base acoplada para descrição do sistema
 
         bl_spin1 = Descrição('local', [self.spins[0]]) #base local {|s1,m1>} do spin 1
         bl_spin2 = Descrição('local', [self.spins[1]]) #base local {|s2,m2>} do spin 2
-        ba_sistema = Descrição('acoplada', [self.spins[0], self.spins[1]]) #base acoplada {|s,m>} do sistema 
+        self.ba_sistema = Descrição('acoplada', [self.spins[0], self.spins[1]]) #base acoplada {|s,m>} do sistema 
 
         #Construindo a representação dos operadores de spin na base produto tensorial {|s1,m1>⊗|s2,m2>} e na base acoplada {|s,m>}
 
-        dim_spin1 = bl_spin1.dim_esp #Dimensão do espaço do spin 1
-        dim_spin2 = bl_spin2.dim_esp #Dimensão do espaço do spin 2
+        self.dim_spin1 = bl_spin1.dim_esp #Dimensão do espaço do spin 1
+        self.dim_spin2 = bl_spin2.dim_esp #Dimensão do espaço do spin 2
 
-        S1z_bl = TensorProduct(bl_spin1.RepMatricial('Sz'), eye(dim_spin2)) #componente z de S1 na base local
-        S2z_bl = TensorProduct(eye(dim_spin1),bl_spin2.RepMatricial('Sz')) #componente z de S2 na base local
-        S1p_bl = TensorProduct(bl_spin1.RepMatricial('S+'), eye(dim_spin2)) #operador de levantamento do spin 1 na base local
-        S2p_bl = TensorProduct(eye(dim_spin1), bl_spin2.RepMatricial('S+')) #operador de levantamento do spin 2 na base local
-        S1n_bl = TensorProduct(bl_spin1.RepMatricial('S-'), eye(dim_spin2)) #operador de abaixamento do spin 1 na base local
-        S2n_bl = TensorProduct(eye(dim_spin1), bl_spin2.RepMatricial('S-')) #operador de abaixamento do spin 2 na base local
+        S1z_bl = TensorProduct(bl_spin1.RepMatricial('Sz'), eye(self.dim_spin2)) #componente z de S1 na base local
+        S2z_bl = TensorProduct(eye(self.dim_spin1),bl_spin2.RepMatricial('Sz')) #componente z de S2 na base local
+        S1p_bl = TensorProduct(bl_spin1.RepMatricial('S+'), eye(self.dim_spin2)) #operador de levantamento do spin 1 na base local
+        S2p_bl = TensorProduct(eye(self.dim_spin1), bl_spin2.RepMatricial('S+')) #operador de levantamento do spin 2 na base local
+        S1n_bl = TensorProduct(bl_spin1.RepMatricial('S-'), eye(self.dim_spin2)) #operador de abaixamento do spin 1 na base local
+        S2n_bl = TensorProduct(eye(self.dim_spin1), bl_spin2.RepMatricial('S-')) #operador de abaixamento do spin 2 na base local
         S1x_bl = Rational('1/2')*(S1p_bl + S1n_bl) #componente x de S1 na base local
         S2x_bl = Rational('1/2')*(S2p_bl + S2n_bl) #componente x de S2 na base local
         S1y_bl = -I*Rational('1/2')*(S1p_bl - S1n_bl) #componente y de S1 na base local
         S2y_bl = -I*Rational('1/2')*(S2p_bl - S2n_bl) #componente y de S2 na base local
-        Sz_ba = ba_sistema.RepMatricial('Sz')
+        self.Sz_ba = self.ba_sistema.RepMatricial('Sz')
 
         #Combinando as componentes dos spins
 
@@ -101,7 +94,7 @@ class Sistema:
 
         #Fazendo a transformação dos operadores para a base acoplada
 
-        transf_bl_ba = Transformação([('local', [bl_spin1.Estados(), bl_spin2.Estados()]), ('acoplada', ba_sistema.Estados())])
+        transf_bl_ba = Transformação([('local', [bl_spin1.Estados(), bl_spin2.Estados()]), ('acoplada', self.ba_sistema.Estados())])
 
         prod_comp_z_ba = transf_bl_ba.OpBaseFinal(prod_comp_z) #Diagonalizando o produto S1z*S2z 
         comb_ops_ba = transf_bl_ba.OpBaseFinal(prod_desenv) #Diagonalizando o produto S1*S2
@@ -109,7 +102,7 @@ class Sistema:
         #Hamiltoniano das interações
 
         H_hei = -int((self.sinal_J + str(1)))*self.const_J*comb_ops_ba #Hamiltoniano de Heisenberg
-        H_zmn = self.int_inter_abs[0]*self.const_J*Sz_ba #Hamiltoniano de Zeeman
+        H_zmn = self.int_inter_abs[0]*self.const_J*self.Sz_ba #Hamiltoniano de Zeeman
         H_dip = self.int_inter_abs[1]*self.const_J*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
 
         #Hamiltoniano total:
@@ -120,11 +113,9 @@ class Sistema:
         return H_total
     
     def FunçãoDePartição(self): #ESSA FUNÇÃO CALCULA A FUNÇÃO DE PARTIÇÃO DO SISTEMA A PARTIR DO HAMILTONIANO
-        
-        global exp_H
 
-        exp_H = exp(-β*self.Hamiltoniano('matriz')) #Matriz exponencial do Hamiltoniano
-        Z = exp_H.trace() #Calculando o traço da matriz exponencial -β*HAMILTONIANO()
+        self.exp_H = exp(-β*self.Hamiltoniano('matriz')) #Matriz exponencial do Hamiltoniano
+        Z = self.exp_H.trace() #Calculando o traço de exp(-β*H)
 
         return Z
 
@@ -134,9 +125,13 @@ class Sistema:
 
         #Funções termodinâmicas e magnéticas
 
-        if funcao == self.lista_propriedades[0][0]: f = simplify(-diff(ln(self.FunçãoDePartição()),β))
+        if funcao == self.lista_propriedades[0][0]: 
+            
+            f = simplify(-diff(ln(self.FunçãoDePartição()),β))
 
-        elif funcao == self.lista_propriedades[1][0]: f = simplify(k*(-β*diff(ln(self.FunçãoDePartição()),β) + ln(self.FunçãoDePartição())))
+        elif funcao == self.lista_propriedades[1][0]: 
+            
+            f = β*simplify(-diff(ln(self.FunçãoDePartição()),β)) + ln(self.FunçãoDePartição())
 
         elif funcao == self.lista_propriedades[2][0]: f = -ln(self.FunçãoDePartição())/β
 
@@ -144,14 +139,14 @@ class Sistema:
         
         elif funcao == self.lista_propriedades[4][0]:
 
-            prod_Sz_exp = Sz_ba*exp_H
+            prod_Sz_exp = self.Sz_ba*self.exp_H
             f = -g*μB*prod_Sz_exp.trace()
         
         else:
 
-            S2_ba = ba_sistema.RepMatricial('Sq') #operador S2 na base acoplada
-            S_total = (S2_ba + Rational('1/4')*eye(dim_spin1*dim_spin2))**Rational('1/2') - Rational('1/2')*eye(dim_spin1*dim_spin2) #Matriz spin total
-            comb_S2_exp = (2*S_total + eye(dim_spin1*dim_spin2))*S2_ba*exp_H #expressão combinada de S2_ba e de exp_H
+            S2_ba = self.ba_sistema.RepMatricial('Sq') #operador S2 na base acoplada
+            S_total = (S2_ba + Rational('1/4')*eye(self.dim_spin1*self.dim_spin2))**Rational('1/2') - Rational('1/2')*eye(self.dim_spin1*self.dim_spin2) #Matriz spin total
+            comb_S2_exp = (2*S_total + eye(self.dim_spin1*self.dim_spin2))*S2_ba*self.exp_H #expressão combinada de S2_ba e de exp_H
             f = simplify(Rational('1/3')*(g*μB)**2*β*comb_S2_exp.trace()/self.FunçãoDePartição())
         
         if self.var == 'T': f = f.subs(β,1/(k*T))
@@ -329,26 +324,25 @@ class Resultados:
         self.marg_topo_diag = 0.05 #Margem da altura do diagrama
 
         self.min_x, self.max_x = 0, 10 #Limites de plotagem para o eixo x
+        fator_ajuste = 1 + float(1/len(self.niv_deg_inter[self.sistema.num_inter-1])) #Fator de ajuste de expansão vertical
 
-        self.fator_ajuste = 1.1 #Fator de ajuste de expansão vertical
-
-        self.min_energia = float(min(self.lista_energias))*self.fator_ajuste #Mínimo de energia
-        self.max_energia = float(max(self.lista_energias))*self.fator_ajuste #Máximo de energia
+        self.min_energia = float(min(self.lista_energias))*fator_ajuste #Mínimo de energia
+        self.max_energia = float(max(self.lista_energias))*fator_ajuste #Máximo de energia
 
         self.dif_x = self.max_x - self.min_x #Diferença entre os limites do eixo x
         self.dif_energia = self.max_energia - self.min_energia #Diferença entre a energia máxima e a energia mínima
         self.lar_colunas = 0.15*self.dif_x #Largura das colunas
         self.esp_colunas = 1.1*self.lar_colunas #Espaçamento entre as colunas
-        self.lar_lin_nivel = 2.0*self.lar_colunas #largura relativa da linha dos níveis de energia
-        self.tam_txt_nvl = 35*self.lar_colunas//len(self.niv_deg_inter[self.num_inter-1]) #Tamanho da fonte das labels de energia
+        self.lar_lin_nivel = 8.0*self.lar_colunas/self.base_acoplada.dim_esp #largura relativa da linha dos níveis de energia
+        self.tam_txt_nvl = 35*self.lar_colunas//self.base_acoplada.dim_esp #Tamanho da fonte das labels de energia
         self.transp_fd_nvl = 0.7 #transparência do fundo do nível de energia
         self.cor_fd_nvl = '#010212' #cor do fundo de texto dos níveis
         self.mar_txt_nvl = 0.57*self.lar_colunas #Margem horizontal das labels de energia em relação às linhas de nível
-        self.tam_txt_dif_ener = 35*self.lar_colunas//len(self.niv_deg_inter[self.num_inter-1]) #Tamanho da fonte das diferenças de energia
+        self.tam_txt_dif_ener = 35*self.lar_colunas//self.base_acoplada.dim_esp #Tamanho da fonte das diferenças de energia
         self.transp_fd_dif_nvl = 0.00 #transparência do fundo da diferença de energia
         self.cor_fd_dif_nvl = '#010a1c' #cor do fundo de texto dos níveis
         self.mar_txt_lin_vert = 0.03*self.lar_colunas #Margem do texto das diferenças de energia em relação à linha vertical
-        self.tam_txt_est = 35*self.lar_colunas//len(self.niv_deg_inter[self.num_inter-1]) #Tamanho da fonte das labels dos estados
+        self.tam_txt_est = 35*self.lar_colunas//self.base_acoplada.dim_esp  #Tamanho da fonte das labels dos estados
         self.cor_bd_fd_est = 'none' #cor da borda de fundo do texto
         self.transp_fd_est = 0.0 #transparência do fundo dos estados
         self.mar_txt_est = 0.005*(self.tam_txt_est**(0.5))*self.dif_energia #Margem horizontal das labels de estados em relação às linhas de nível
@@ -412,7 +406,7 @@ class Resultados:
         self.marg_base_expr = 0.2
         self.marg_topo_expr = 0.05
 
-        self.tam_texto_expr = 15 #Tamanho do texto das expressões
+        self.tam_texto_expr = 13 #Tamanho do texto das expressões
         self.cor_texto_expr = 'white' #Cor do texto das expressões
 
         self.ft_tam_texto_H = 90 #Tamanho do texto hamiltoniano
@@ -484,8 +478,7 @@ class Resultados:
 
                 med_niv_energ = (col[lin+1][0] + col[lin][0])/2
                 dif_niv_energ = col[lin+1][0] - col[lin][0]
-                str_tex_dif = self.ExpressãoTeX([self.lista_resultados[0][0], ('', dif_niv_energ*self.const_J)])
-                rel_niv_energ = dif_niv_energ/self.dif_energia 
+                str_tex_dif = self.ExpressãoTeX([self.lista_resultados[0][0], ('', dif_niv_energ*self.const_J)]) 
                     
                 self.ax1.arrow(linha_x_final, med_niv_energ, 0, float(abs(dif_niv_energ/2)) - self.mar_seta_vert, length_includes_head=True, 
                                 head_width=self.alt_ponta_seta, head_length=self.lar_ponta_seta, linewidth=self.lar_seta_vert, color=self.cor_seta_vert)
@@ -503,8 +496,8 @@ class Resultados:
 
         if self.expr_num[0]==self.lista_resultados[0][0] or self.expr_num[0]==self.lista_resultados[1][0]: #Se a expressão for uma equação
 
-            #if self.expr_num[0]==self.lista_resultados[1][0]: 
             str_latex_expr = (r"\begin{eqnarray*}" + self.expr_num[1][0] + sp.latex(self.expr_num[1][1]) + r"\end{eqnarray*}")
+            str_latex_expr = str_latex_expr.replace('\cdot','')
             
         # if self.expr_num[0]==self.lista_resultados[0][0]: #Se a expressão for o hamiltoniano
 
@@ -563,9 +556,9 @@ class Resultados:
 
         self.ax2 = fig2.add_subplot(111)
         self.ax2.axis('off') #Desativando eixos
-        self.ax2.text(0.5, 0.5, expr_tex, fontsize=self.tam_texto_expr, 
-                        fontweight='bold', color = self.cor_texto_expr, ha='center', va='center', bbox=dict(facecolor=self.cor_fundo_texto, 
-                        edgecolor=self.cor_bd_fd_est, boxstyle='round,pad=0.5', alpha=self.transp_fd_nvl), transform=fig2.transFigure)
+        self.ax2.text(0.5, 0.5, expr_tex, fontsize=self.tam_texto_expr, fontweight='bold', color = self.cor_texto_expr, ha='center', 
+                      va='center', bbox=dict(facecolor=self.cor_fundo_texto, edgecolor=self.cor_bd_fd_est, boxstyle='round,pad=0.5', 
+                      alpha=self.transp_fd_nvl), transform=fig2.transFigure)
 
     def PlotGrafico(self, funcao): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
 
@@ -745,6 +738,8 @@ class Interface:
         self.entr_int_zmn = Entry(frame_input)
         self.entr_int_dip = Entry(frame_input)
 
+        #Posicionando as entradas
+
         self.entr_spin1.place(relx = relx_entr_spin1, rely = self.marg_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
         self.entr_spin2.place(relx = relx_entr_spin2, rely = self.marg_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
         self.entr_int_zmn.place(relx = relx_entr_int_zmn, rely = self.marg_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
@@ -776,9 +771,7 @@ class Interface:
         x_esq_2, y_esq_2 = x_dir_1 + self.marg_cb_lbl + larg_J_neg + self.marg_lbl_cb, y_esq_1 #coordenadas do ponto esquerdo checkbox 2
         x_dir_2, y_dir_2 = x_esq_2 + self.diam_checkbox, y_dir_1 #coordenadas do ponto direito do checkbox 2
 
-        self.coords_checkboxes = [(x_esq_1, y_esq_1, x_dir_1, y_dir_1), (x_esq_2, y_esq_2, x_dir_2, y_dir_2)]
-
-        #Labels checkbox 
+        self.coords_checkboxes = [(x_esq_1, y_esq_1, x_dir_1, y_dir_1), (x_esq_2, y_esq_2, x_dir_2, y_dir_2)] 
 
         self.val_logico_cb = [False, False]
 
@@ -991,13 +984,15 @@ class Interface:
             # int_dip_abs = Rational(self.entr_int_dip.get())
             # sinal_J = int(self.val_logico_cb[0])*'+' + int(self.val_logico_cb[1])*'-'
 
-            spin1 = Rational('1/2')
-            spin2 = Rational('1/2')
+            spin1 = Rational('1')
+            spin2 = Rational('1')
             int_zmn_abs = Rational('1')
             int_dip_abs = Rational('1')
             sinal_J = int(self.val_logico_cb[0])*'+' + int(self.val_logico_cb[1])*'-'
             
-            if not(4*float(spin1)%2==0 and 4*float(spin2)%2==0 and 0<float(spin1)<=1 and 0<float(spin2)<=1): raise ValueError("Os spins devem ser inteiros ou semi-inteiros positivos e menores ou iguais a 1!")
+            if not(4*float(spin1)%2==0 and 4*float(spin2)%2==0 and 0<float(spin1)<=1 and 0<float(spin2)<=1 and int_zmn_abs>=0 and int_dip_abs>=0): 
+                raise ValueError("Os spins devem ser inteiros ou semi-inteiros positivos e menores ou iguais a 1 e as constantes de interação devem ser não negativas!")
+            
             else: 
                 
                 self.sistema = Sistema([spin1, spin2], sinal_J, [int_zmn_abs, int_dip_abs])
