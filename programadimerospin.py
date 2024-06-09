@@ -43,6 +43,8 @@ D = Symbol('D', real=True, constant=True, positive=True) #Constante da interaç�
 comp_z = Symbol('m_z')
 spin_tot = Symbol('S')
 
+num_plot = 0
+
 ℏ = 1  #Constante reduzida de Planck
 
 #Escopo do programa
@@ -387,15 +389,14 @@ class Resultados:
         self.marg_hori_diag = 0.00 #Margem horizontal do diagrama
         self.marg_base_diag = 0.15 #Margem da base do diagrama
         self.marg_topo_diag = 0.05 #Margem da altura do diagrama
-
         self.min_x, self.max_x = 0, 10 #Limites de plotagem para o eixo x
-        fator_ajuste = 1 + float(1/len(self.niv_deg_inter[self.sistema.num_inter-1])) #Fator de ajuste de expansão vertical
+        self.fator_ajuste = 1 + float(1/len(self.niv_deg_inter[self.sistema.num_inter-1])) #Fator de ajuste de expansão vertical
 
-        self.min_energia = float(min(self.lista_energias))*fator_ajuste #Mínimo de energia
-        self.max_energia = float(max(self.lista_energias))*fator_ajuste #Máximo de energia
-
+        self.min_energia = float(min(self.lista_energias)) #Mínimo de energia
+        self.max_energia = float(max(self.lista_energias)) #Máximo de energia
         self.dif_x = self.max_x - self.min_x #Diferença entre os limites do eixo x
         self.dif_energia = self.max_energia - self.min_energia #Diferença entre a energia máxima e a energia mínima
+
         self.lar_colunas = 0.15*self.dif_x #Largura das colunas
         self.esp_colunas = 1.1*self.lar_colunas #Espaçamento entre as colunas
         self.lar_lin_nivel = 8.0*self.lar_colunas/self.base_acoplada.dim_esp #largura relativa da linha dos níveis de energia
@@ -473,8 +474,20 @@ class Resultados:
         self.marg_base_expr = 0.2 #Margem da base da janela das expressões matemáticas
         self.marg_topo_expr = 0.05 #Margem do topo da janela das expressões matemáticas
         
-        self.tam_texto_expr = 10 #Tamanho do texto das expressões
+        #Tamanho do texto das expressões
+
+        self.tam_texto_expr = [15, #Energia interna reduzida
+                               15, #Entropia reduzida
+                               15, #Energia livre de Helmholtz reduzida
+                               10, #Calor específico
+                               10,  #Magnetização
+                               10] #Susceptibilidade magnética reduzida
+        
         self.cor_texto_expr = 'white' #Cor do texto das expressões
+
+        self.cor_fd_expr = self.cor_fd_H
+        self.cor_bd_fd_expr = self.cor_bd_fd_H
+        self.transp_fd_expr = self.transp_fd_H
 
     def AjusteGraf(self):
 
@@ -515,8 +528,8 @@ class Resultados:
                                         boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_est))
 
             self.eixos_dado_en.text(x_med/self.dif_x, self.rely_leg_cols, self.legenda[self.lista_combs_inters.index(self.energ_comb_inter[self.niv_deg_inter.index(col)])], 
-                          fontsize = self.tam_leg_cols, fontweight='bold', color = self.cor_leg_col, ha='center', va='center', bbox=dict(facecolor=self.cor_fd_leg_col, 
-                          edgecolor=self.cor_bd_fd_est, boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_leg_col), transform=fig_dado_en.transFigure)
+                                    fontsize = self.tam_leg_cols, fontweight='bold', color = self.cor_leg_col, ha='center', va='center', bbox=dict(facecolor=self.cor_fd_leg_col, 
+                                    edgecolor=self.cor_bd_fd_est, boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_leg_col), transform=fig_dado_en.transFigure)
 
     def LinhasTracejadas(self):
 
@@ -560,8 +573,8 @@ class Resultados:
                 self.eixos_dado_en.arrow(linha_x_final, med_niv_energ, 0, -float(abs(dif_niv_energ/2)) + self.mar_seta_vert, length_includes_head=True, 
                                 head_width=self.alt_ponta_seta, head_length=self.lar_ponta_seta, linewidth=self.lar_seta_vert, color=self.cor_seta_vert)
                 self.eixos_dado_en.text(linha_x_inicial + self.mar_txt_lin_vert, med_niv_energ, str_tex_dif, fontsize=self.tam_txt_dif_ener, fontweight='bold', 
-                            color = self.cor_texto_est, ha='left', va='center', bbox=dict(facecolor=self.cor_fd_dif_nvl, edgecolor=self.cor_bd_fd_est, 
-                            boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_dif_nvl))
+                                color = self.cor_texto_est, ha='left', va='center', bbox=dict(facecolor=self.cor_fd_dif_nvl, edgecolor=self.cor_bd_fd_est, 
+                                boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_dif_nvl))
     
     def ExpressãoTeX(self, expr):
 
@@ -589,10 +602,15 @@ class Resultados:
         self.dado = dado
 
         self.DadosSistema()
-        self.AjusteDiag()
-        self.AjusteExpr()
+
+        try: fig_dado_en
+        except NameError: fig_dado_en = None
+
+        if fig_dado_en is not None: plt.close(fig_dado_en)
 
         if self.dado==self.lista_resultados[0][0]:
+
+            self.AjusteExpr()
 
             hamilt = self.sistema.Hamiltoniano('Matriz')
             expr_tex_H = self.ExpressãoTeX([self.lista_resultados[0][0],('H', hamilt)])
@@ -600,7 +618,6 @@ class Resultados:
             fig_dado_en = plt.figure(figsize=(6,6), dpi=100)
             fig_dado_en.subplots_adjust(left=self.marg_hori_expr, right=1-self.marg_hori_expr, top=1-self.marg_topo_expr, bottom=self.marg_base_expr)
             fig_dado_en.set_facecolor('#010a1c')
-            fig_dado_en.tight_layout()
 
             self.eixos_dado_en = fig_dado_en.add_subplot(111)
             self.eixos_dado_en.axis('off') #Desativando eixos
@@ -610,17 +627,24 @@ class Resultados:
 
         else:
 
+            self.AjusteDiag()
+
+            med_energia = (self.min_energia + self.max_energia)/2
+            dif_ener_expand = self.fator_ajuste*self.dif_energia
+
             fig_dado_en = plt.figure(figsize=(6, 6), dpi=100)
             fig_dado_en.subplots_adjust(left=self.marg_hori_diag, right=1-self.marg_hori_diag, top=1-self.marg_topo_diag, bottom=self.marg_base_diag)
             fig_dado_en.set_facecolor('#010a1c')
             self.eixos_dado_en = fig_dado_en.add_subplot(111)
             self.eixos_dado_en.axis('off') #Desativando eixos
             self.eixos_dado_en.set_xlim(self.min_x, self.max_x)
-            self.eixos_dado_en.set_ylim(self.min_energia, self.max_energia)
+            self.eixos_dado_en.set_ylim(med_energia-dif_ener_expand/2, med_energia+dif_ener_expand/2)
 
             self.LinhasNiveis()
             self.LinhasTracejadas()
             self.LinhasVerticais()
+
+            fig_dado_en.tight_layout()
 
     def PlotEquação(self, funcao):
 
@@ -628,33 +652,36 @@ class Resultados:
 
         self.AjusteExpr()
 
+        try: fig_eq
+        except NameError: fig_eq = None
+
+        if fig_eq is not None: plt.close(fig_eq)
+
         self.func = funcao
-
         self.expr = self.sistema.Propriedades(self.func[0], 'canônica', 'T')
-
-        print(self.func)
-
-
         expr_tex = self.ExpressãoTeX([self.lista_resultados[1][0],(self.func[1] + '(T)' + '=', self.expr)])
-
         self.expr = self.expr.subs(N, len(self.niv_deg_inter[self.sistema.num_inter-1]))
 
         fig_eq = Figure(figsize=(6,6), dpi=100)
         fig_eq.subplots_adjust(left=self.marg_hori_expr, right=1-self.marg_hori_expr, top=1-self.marg_topo_expr, bottom=self.marg_base_expr)
         fig_eq.set_facecolor('#010a1c')
-        fig_eq.tight_layout()
 
-        self.eixos_eq = fig_eq.add_subplot(111)
-        self.eixos_eq.axis('off') #Desativando eixos
-        self.eixos_eq.text(0.5, 0.5, expr_tex, fontsize=self.tam_texto_expr, fontweight='bold', color = self.cor_texto_expr, ha='center', 
-                      va='center', bbox=dict(facecolor=self.cor_fd_txt, edgecolor=self.cor_bd_fd_est, boxstyle='round,pad=0.5', 
-                      alpha=self.transp_fd_nvl), transform=fig_eq.transFigure)
+        eixos_eq = fig_eq.add_subplot(111)
+        eixos_eq.axis('off') #Desativando eixos
+        eixos_eq.text(0.5, 0.5, expr_tex, fontsize=self.tam_texto_expr[self.sistema.lista_propriedades.index(self.func)], fontweight='bold', color = self.cor_texto_expr, ha='center', 
+                      va='center', bbox=dict(facecolor=self.cor_fd_expr, edgecolor=self.cor_bd_fd_expr, boxstyle='round,pad=0.5', 
+                      alpha=self.transp_fd_expr), transform=fig_eq.transFigure)
 
     def PlotGrafico(self, funcao): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
 
         global fig_graf
 
         self.AjusteGraf()
+
+        try: fig_graf
+        except NameError: fig_graf = None
+
+        if fig_graf is not None: plt.close(fig_graf)
         
         #const_mul = [J, k, J, k/J, g*μB, β*(g*μB)**2]
 
@@ -696,11 +723,10 @@ class Interface:
     def __init__(self, interface):
 
         self.interface = interface
+        self.janela = Tk()
         self.dados_plot = ['Distribuição de energia', 'Propriedades termodinâmicas']
         
     def ConfigInterface(self):
-
-        self.janela = Tk()
         
         self.indice_diag = 0 #indice tela inicial para dados do diagrama
         fator_tela = 0.898 #Porcentagem visível da altura da tela (sem a barra de tarefas do Windows)
@@ -728,8 +754,8 @@ class Interface:
         self.alt_frame_setas = 0.040 #Altura do frame do controle dos gráficos
         self.alt_frame_exprs = 0.160 #Altura do frame das expressões
         self.alt_frame_plots = [0.914,
-                                0.828, #Altura do frame dos gráficos
-                                0.662]
+                                0.834, #Altura do frame dos gráficos
+                                0.668]
 
         self.larg_borda_frames = 1.0
 
@@ -1019,7 +1045,6 @@ class Interface:
         self.indice_diag = (self.indice_diag + 1)%len(self.lista_str_result[0])
         self.indice_graf = (self.indice_graf + 1)%len(self.lista_str_props)
         
-        print(self.indice_graf)
         if self.indice_dado==0: self.PassarDadoEnergia(self.indice_diag)
         else: self.PassarGrafico(self.indice_graf)
 
@@ -1050,6 +1075,11 @@ class Interface:
 
     def PassarDadoEnergia(self, indice):
 
+        # try: canvas_dado_en
+        # except NameError: canvas_dado_en = None
+
+        # if canvas_dado_en is not None: canvas_dado_en.get_tk_widget().destroy()
+
         self.ind_dado_en = indice
         dado = self.lista_str_result[0][self.ind_dado_en]
         self.lbl_tit_plot.config(text = dado)
@@ -1071,10 +1101,10 @@ class Interface:
         self.lbl_tit_plot.place(relx = (1 - self.lrel_lbl_plot)/2, rely = self.rely_tit_graf)
         canvas_expr = FigureCanvasTkAgg(fig_eq, master=self.frame_exprs)
         canvas_expr.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
-        canvas_expr.draw()
+        #canvas_expr.draw()
         canvas_graf = FigureCanvasTkAgg(fig_graf, master=self.frame_plots)
         canvas_graf.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
-        canvas_graf.draw()
+        #canvas_graf.draw()
 
     def Input(self):
 
@@ -1094,7 +1124,7 @@ class Interface:
             spin1 = Rational('1/2')
             spin2 = Rational('1/2')
             int_zmn_abs = Rational('1')
-            int_dip_abs = Rational('0')
+            int_dip_abs = Rational('1')
             sinal_J = int(self.val_logico_cb[0])*'+' + int(self.val_logico_cb[1])*'-'
             
             if not(4*float(spin1)%2==0 and 4*float(spin2)%2==0 and 0<float(spin1)<=1 and 0<float(spin2)<=1 and int_zmn_abs>=0 and int_dip_abs>=0): 
