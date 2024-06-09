@@ -23,27 +23,19 @@ import matplotlib.ticker as ticker
 import matplotlib.gridspec as gridspec
 
 #Criando símbolos para parâmetros e variáveis
-#testeteste
 
-N = Symbol('N', real=True, constant=True,  positive=True)  #Número de dímeros
+d = Symbol('d', real=True, constant=True, positive=True) #Dimensão do espaço de Hilbert
 k = Symbol('k_B', real=True, constant=True,  positive=True)  #Constante de Boltzmann
-g = Symbol('g', real=True, constant=True,  positive=True)  #Constante giromagnética
-μz = Symbol('μz', real=True, constant=True, positive=True)  #Momento magnético na direção z
-μB = Symbol('μB', real=True, constant=True, positive=True)  #Magneton de Bohr
-μ0 = Symbol('μ0', real=True, constant=True, positive=True)  #Permeabilidade magnética do vácuo
+μB = Symbol('μ0', real=True, constant=True, positive=True)  #Permeabilidade magnética do vácuo
 β = Symbol('β', real=True, constant=False, positive=True)  #Fator beta (β = 1/(kT))
-x = Symbol('x', real=True, constant=False, positive=True)  #Variável de substituição
-y = Symbol('y', real=True, constant=True, positive=False)  #Variável de substituição
 T = Symbol('T', real=True, constant=False, positive=True)  #Variável de substituição
-Bz = Symbol('Bz', real=True, constant=True, positive=True)  #Campo magnético na direção z
 bz = Symbol('bz', real=True, constant=False, positive=True)  #bz = g*μB*Bz
 D = Symbol('D', real=True, constant=True, positive=True) #Constante da interação dipolar
-α = Symbol('D', real=True, constant=True, positive=True) #Constante auxiliar não positiva para cálculo de limite
-β, nvl_en, deg_nvl, i, N = symbols('β, E_i, g_i, i, n')
-comp_z = Symbol('m_z')
-spin_tot = Symbol('S')
-
-num_plot = 0
+E = Symbol('E_i', real=True, constant=False) #Nível de energia
+g = Symbol('g_i', real=True, constant=True,  positive=True)  #Degenerescência dos níveis de energia
+m = Symbol('m_z', real=True, constant=False) #Componente do spin total
+S = Symbol('S', real=True, constant=False, positive=True) #Spin
+i = Symbol('i', real=True, constant=False, positive=True) #índice simbólico
 
 ℏ = 1  #Constante reduzida de Planck
 
@@ -123,8 +115,8 @@ class Sistema:
 
         if self.forma == 'canônica':
 
-            self.exp_nvl = exp(-β*nvl_en)
-            func_part = Sum(self.exp_nvl*deg_nvl,(i,1,N))
+            self.exp_nvl = exp(-β*E)
+            func_part = Sum(self.exp_nvl*g,(i,1,N))
 
         else:
 
@@ -161,15 +153,15 @@ class Sistema:
             #Calor específico
 
             calor_especifico = (k*β**2)*diff(-energia_interna,β)
-            calor_especifico = sympify(str(calor_especifico).replace( 'Sum(-E' , '-Sum(E' ))
+            #calor_especifico = sympify(str(calor_especifico).replace( 'Sum(-E' , '-Sum(E' ))
 
             #Magnetização reduzida
 
-            mag_reduzida = -g*μB*Sum(comp_z*self.exp_nvl, (i,1,self.ba_sistema.dim_esp))
+            mag_reduzida = -g*μB*Sum(m*self.exp_nvl, (i,1,self.ba_sistema.dim_esp))
 
             #Susceptibilidade magnética reduzida
 
-            suscept_mag_red = Rational('1/3')*(g*μB)**2*β*Sum((2*spin_tot + 1)*(spin_tot + 1)*spin_tot*self.exp_nvl, 
+            suscept_mag_red = Rational('1/3')*(g*μB)**2*β*Sum((2*S + 1)*(S + 1)*S*self.exp_nvl, 
                              (i,1,self.ba_sistema.dim_esp))/self.FunçãoDePartição(self.forma)
             
             if self.funcao == self.lista_propriedades[0][0]: func =  energia_interna #Energia interna reduzida
@@ -659,8 +651,8 @@ class Resultados:
 
         self.func = funcao
         self.expr = self.sistema.Propriedades(self.func[0], 'canônica', 'T')
-        expr_tex = self.ExpressãoTeX([self.lista_resultados[1][0],(self.func[1] + '(T)' + '=', self.expr)])
         self.expr = self.expr.subs(N, len(self.niv_deg_inter[self.sistema.num_inter-1]))
+        expr_tex = self.ExpressãoTeX([self.lista_resultados[1][0],(self.func[1] + '(T)' + '=', self.expr)])
 
         fig_eq = Figure(figsize=(6,6), dpi=100)
         fig_eq.subplots_adjust(left=self.marg_hori_expr, right=1-self.marg_hori_expr, top=1-self.marg_topo_expr, bottom=self.marg_base_expr)
@@ -1123,8 +1115,8 @@ class Interface:
 
             spin1 = Rational('1/2')
             spin2 = Rational('1/2')
-            int_zmn_abs = Rational('1')
-            int_dip_abs = Rational('1')
+            int_zmn_abs = Rational('0')
+            int_dip_abs = Rational('0')
             sinal_J = int(self.val_logico_cb[0])*'+' + int(self.val_logico_cb[1])*'-'
             
             if not(4*float(spin1)%2==0 and 4*float(spin2)%2==0 and 0<float(spin1)<=1 and 0<float(spin2)<=1 and int_zmn_abs>=0 and int_dip_abs>=0): 
