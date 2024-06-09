@@ -26,7 +26,7 @@ import matplotlib.gridspec as gridspec
 
 d = Symbol('d', real=True, constant=True, positive=True) #Dimensão do espaço de Hilbert
 k = Symbol('k_B', real=True, constant=True,  positive=True)  #Constante de Boltzmann
-μB = Symbol('μ0', real=True, constant=True, positive=True)  #Permeabilidade magnética do vácuo
+μB = Symbol('\mu_0', real=True, constant=True, positive=True)  #Permeabilidade magnética do vácuo
 β = Symbol('β', real=True, constant=False, positive=True)  #Fator beta (β = 1/(kT))
 T = Symbol('T', real=True, constant=False, positive=True)  #Variável de substituição
 bz = Symbol('bz', real=True, constant=False, positive=True)  #bz = g*μB*Bz
@@ -55,7 +55,8 @@ class Sistema:
                                    ('Energia livre de Helmholtz', 'F'), 
                                    ('Calor especifico', 'c'), 
                                    ('Magnetização', 'M'),
-                                   ('Susceptibilidade magnética', r'\chi')]
+                                   ('Susceptibilidade magnética','\chi')]
+        self.lista_forma_expr = ['contraída', 'expandida']
 
     def Hamiltoniano(self, formato): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
 
@@ -109,11 +110,11 @@ class Sistema:
 
         return H_total
     
-    def FunçãoDePartição(self, forma): #ESSA FUNÇÃO CALCULA A FUNÇÃO DE PARTIÇÃO DO SISTEMA A PARTIR DO HAMILTONIANO
+    def FunçãoDePartição(self, forma): #ESSE MÉTODO CALCULA A FUNÇÃO DE PARTIÇÃO DO SISTEMA A PARTIR DO HAMILTONIANO
 
         self.forma = forma
 
-        if self.forma == 'canônica':
+        if self.forma == self.lista_forma_expr[0]:
 
             self.exp_nvl = exp(-β*E)
             func_part = Sum(self.exp_nvl*g,(i,1,N))
@@ -125,7 +126,7 @@ class Sistema:
             
         return func_part
 
-    def Propriedades(self, funcao, forma, var): #ESSA FUNÇÃO CALCULA AS FUNÇÕES DENSIDADES TERMODINÂMICAS DO SISTEMA A PARTIR DA FUNÇÃO DE PARTIÇÃO
+    def Propriedades(self, funcao, forma, var): #ESSE MÉTODO CALCULA AS PROPRIEDADES MAGNÉTICAS E TERMODINÂMICAS DO SISTEMA A PARTIR DA FUNÇÃO DE PARTIÇÃO
  
         self.funcao = funcao
         self.forma = forma
@@ -135,7 +136,7 @@ class Sistema:
         
         #Funções termodinâmicas e magnéticas
 
-        if self.forma=='canônica':
+        if self.forma==self.lista_forma_expr[0]:
 
             # Realize a soma simbólica da função f(x, i) para N termos usando Sum
 
@@ -161,8 +162,7 @@ class Sistema:
 
             #Susceptibilidade magnética reduzida
 
-            suscept_mag_red = Rational('1/3')*(g*μB)**2*β*Sum((2*S + 1)*(S + 1)*S*self.exp_nvl, 
-                             (i,1,self.ba_sistema.dim_esp))/self.FunçãoDePartição(self.forma)
+            suscept_mag_red = Rational('1/3')*(g*μB)**2*β*Sum((2*S + 1)*(S + 1)*S*self.exp_nvl, (i,1,self.ba_sistema.dim_esp))/self.FunçãoDePartição(self.forma)
             
             if self.funcao == self.lista_propriedades[0][0]: func =  energia_interna #Energia interna reduzida
             elif self.funcao == self.lista_propriedades[1][0]: func = entropia_reduzida #Entropia reduzida
@@ -206,7 +206,7 @@ class Sistema:
             elif self.funcao == self.lista_propriedades[2][0]: func = energia_livre_H #Energia livre de Helmholtz reduzida
             elif self.funcao == self.lista_propriedades[3][0]: func = calor_especifico #Calor específico    
             elif self.funcao == self.lista_propriedades[4][0]: func = mag_reduzida #Magnetização reduzida
-            else: funcao = suscept_mag_red #Susceptibilidade magnética reduzida
+            else: func = suscept_mag_red #Susceptibilidade magnética reduzida
         
         if self.var == 'T': func = func.subs(β,1/(k*T))
 
@@ -468,12 +468,12 @@ class Resultados:
         
         #Tamanho do texto das expressões
 
-        self.tam_texto_expr = [15, #Energia interna reduzida
-                               15, #Entropia reduzida
-                               15, #Energia livre de Helmholtz reduzida
-                               10, #Calor específico
-                               10,  #Magnetização
-                               10] #Susceptibilidade magnética reduzida
+        self.tam_texto_expr = [(15, 15), #Energia interna reduzida
+                               (15, 15), #Entropia reduzida
+                               (15, 15), #Energia livre de Helmholtz reduzida
+                               (10, 15), #Calor específico
+                               (10, 15),  #Magnetização
+                               (10, 15)] #Susceptibilidade magnética reduzida
         
         self.cor_texto_expr = 'white' #Cor do texto das expressões
 
@@ -644,15 +644,16 @@ class Resultados:
 
         self.AjusteExpr()
 
+        self.func = funcao
+        self.forma = 'expandida'
+        self.expr = self.sistema.Propriedades(self.func[0], self.forma, 'T')
+        self.expr = self.expr.subs(N, len(self.niv_deg_inter[self.sistema.num_inter-1]))
+        expr_tex = self.ExpressãoTeX([self.lista_resultados[1][0],(self.func[1] + '(T)' + '=', self.expr)])
+
         try: fig_eq
         except NameError: fig_eq = None
 
         if fig_eq is not None: plt.close(fig_eq)
-
-        self.func = funcao
-        self.expr = self.sistema.Propriedades(self.func[0], 'canônica', 'T')
-        self.expr = self.expr.subs(N, len(self.niv_deg_inter[self.sistema.num_inter-1]))
-        expr_tex = self.ExpressãoTeX([self.lista_resultados[1][0],(self.func[1] + '(T)' + '=', self.expr)])
 
         fig_eq = Figure(figsize=(6,6), dpi=100)
         fig_eq.subplots_adjust(left=self.marg_hori_expr, right=1-self.marg_hori_expr, top=1-self.marg_topo_expr, bottom=self.marg_base_expr)
@@ -660,9 +661,9 @@ class Resultados:
 
         eixos_eq = fig_eq.add_subplot(111)
         eixos_eq.axis('off') #Desativando eixos
-        eixos_eq.text(0.5, 0.5, expr_tex, fontsize=self.tam_texto_expr[self.sistema.lista_propriedades.index(self.func)], fontweight='bold', color = self.cor_texto_expr, ha='center', 
-                      va='center', bbox=dict(facecolor=self.cor_fd_expr, edgecolor=self.cor_bd_fd_expr, boxstyle='round,pad=0.5', 
-                      alpha=self.transp_fd_expr), transform=fig_eq.transFigure)
+        eixos_eq.text(0.5, 0.5, expr_tex, fontsize=self.tam_texto_expr[self.sistema.lista_propriedades.index(self.func)][int(self.forma!='contraída')], 
+                      fontweight='bold', color = self.cor_texto_expr, ha='center', va='center', bbox=dict(facecolor=self.cor_fd_expr, 
+                      edgecolor=self.cor_bd_fd_expr, boxstyle='round,pad=0.5', alpha=self.transp_fd_expr), transform=fig_eq.transFigure)
 
     def PlotGrafico(self, funcao): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
 
