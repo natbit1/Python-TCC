@@ -24,18 +24,20 @@ import matplotlib.gridspec as gridspec
 
 #Criando símbolos para parâmetros e variáveis
 
-d = Symbol('d', real=True, constant=True, positive=True) #Dimensão do espaço de Hilbert
+N = Symbol('N', real=True, constant=True, positive=True) #Número de dímeros
 k = Symbol('k_B', real=True, constant=True,  positive=True)  #Constante de Boltzmann
+g = Symbol('g', real=True, constante=True, positive=True) #Constante giromagnética
 μB = Symbol('\mu_0', real=True, constant=True, positive=True)  #Permeabilidade magnética do vácuo
 β = Symbol('β', real=True, constant=False, positive=True)  #Fator beta (β = 1/(kT))
 T = Symbol('T', real=True, constant=False, positive=True)  #Variável de substituição
 bz = Symbol('bz', real=True, constant=False, positive=True)  #bz = g*μB*Bz
 D = Symbol('D', real=True, constant=True, positive=True) #Constante da interação dipolar
 E = Symbol('E_i', real=True, constant=False) #Nível de energia
-g = Symbol('g_i', real=True, constant=True,  positive=True)  #Degenerescência dos níveis de energia
-m = Symbol('m_z', real=True, constant=False) #Componente do spin total
-S = Symbol('S', real=True, constant=False, positive=True) #Spin
+d = Symbol('d_i', real=True, constant=True,  positive=True)  #Degenerescência dos níveis de energia
+m = Symbol('m_i', real=True, constant=False) #Componente do spin total
+S = Symbol('S_i', real=True, constant=False, positive=True) #Spin
 i = Symbol('i', real=True, constant=False, positive=True) #índice simbólico
+x = Symbol('x', real=True, constant=False, positive=True) #Variável eixo x para plotagem do gráfico
 
 ℏ = 1  #Constante reduzida de Planck
 
@@ -56,11 +58,9 @@ class Sistema:
                                    ('Calor especifico', 'c'), 
                                    ('Magnetização', 'M'),
                                    ('Susceptibilidade magnética','\chi')]
-        self.lista_forma_expr = ['contraída', 'expandida']
+        self.lista_forma_expr = ['compacta', 'expandida']
 
-    def Hamiltoniano(self, formato): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
-
-        self.formato = formato
+    def Hamiltoniano(self): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
 
         #Criando as bases locais dos spins e a base acoplada para descrição do sistema
 
@@ -105,24 +105,29 @@ class Sistema:
 
         #Hamiltoniano total:
 
-        if self.formato == 'lista': H_total = [H_hei, H_zmn, H_dip]
-        else: H_total = H_hei + H_zmn + H_dip
-
-        return H_total
+        H_inters = [H_hei, H_zmn, H_dip]
+      
+        return H_inters
     
     def FunçãoDePartição(self, forma): #ESSE MÉTODO CALCULA A FUNÇÃO DE PARTIÇÃO DO SISTEMA A PARTIR DO HAMILTONIANO
 
         self.forma = forma
 
+        H_inters = self.Hamiltoniano()
+        self.H_total = H_inters[0] + H_inters[1] + H_inters[2]
+        diag_H_h_abs = list(self.H_total.diagonal())
+        deg_nvl = list(Counter(sorted(diag_H_h_abs)).items())
+        self.lista_deg_nvl = [tupla[1] for tupla in deg_nvl for i in range(tupla[1])]
+
         if self.forma == self.lista_forma_expr[0]:
 
             self.exp_nvl = exp(-β*E)
-            func_part = Sum(self.exp_nvl*g,(i,1,N))
+            func_part = Pow(Sum(self.exp_nvl*d,(i,1,len(self.lista_deg_nvl))), N)
 
         else:
 
-            self.exp_H = exp(-β*self.Hamiltoniano('matriz')) #Matriz exponencial do Hamiltoniano
-            func_part = self.exp_H.trace() #Calculando o traço de exp(-β*H)
+            self.exp_H = exp(-β*self.H_total) #Matriz exponencial do Hamiltoniano
+            func_part = (self.exp_H.trace())**N #Calculando o traço de exp(-β*H)
             
         return func_part
 
@@ -138,14 +143,14 @@ class Sistema:
 
         if self.forma==self.lista_forma_expr[0]:
 
-            # Realize a soma simbólica da função f(x, i) para N termos usando Sum
+            #Energia interna
 
-            # Calcule a derivada da soma simbólica em relação a x
             energia_interna = -diff(log_func_part, β)
 
             #Entropia reduzida
 
-            entropia_reduzida = β*energia_interna + log_func_part
+            entropia_reduzida = k*(β*energia_interna + log_func_part)
+            print(entropia_reduzida)
 
             #Energia livre de Helmholtz reduzida
 
@@ -153,12 +158,12 @@ class Sistema:
 
             #Calor específico
 
-            calor_especifico = (k*β**2)*diff(-energia_interna,β)
+            calor_especifico = -(k*β**2)*diff(energia_interna,β)
             #calor_especifico = sympify(str(calor_especifico).replace( 'Sum(-E' , '-Sum(E' ))
 
             #Magnetização reduzida
 
-            mag_reduzida = -g*μB*Sum(m*self.exp_nvl, (i,1,self.ba_sistema.dim_esp))
+            mag_reduzida = -g*μB*Sum(m*self.exp_nvl, (i,1,self.ba_sistema.dim_esp))/self.FunçãoDePartição(self.forma)
 
             #Susceptibilidade magnética reduzida
 
@@ -179,7 +184,7 @@ class Sistema:
 
             #Entropia reduzida
 
-            entropia_reduzida = β*simplify(energia_interna) + ln(self.FunçãoDePartição(self.forma))
+            entropia_reduzida = k*(β*simplify(energia_interna) + ln(self.FunçãoDePartição(self.forma)))
 
             #Energia livre de Helmholtz reduzida
             
@@ -192,13 +197,14 @@ class Sistema:
             #Magnetização reduzida
 
             prod_Sz_exp = self.Sz_ba*self.exp_H
-            mag_reduzida = -g*μB*prod_Sz_exp.trace()
+            mag_reduzida = -g*μB*prod_Sz_exp.trace()/self.FunçãoDePartição(self.forma)
 
             #Susceptibilidade magnética reduzida
 
-            S2_ba = self.ba_sistema.RepMatricial('Sq') #operador S2 na base acoplada
-            S_total = (S2_ba + Rational('1/4')*eye(self.dim_spin1*self.dim_spin2))**Rational('1/2') - Rational('1/2')*eye(self.dim_spin1*self.dim_spin2) #Matriz spin total
-            comb_S2_exp = (2*S_total + eye(self.dim_spin1*self.dim_spin2))*S2_ba*self.exp_H #expressão combinada de S2_ba e de exp_H
+            matriz_deg_nvl = Matrix([[self.lista_deg_nvl[i] if i==j else 0 for i in range(len(self.lista_deg_nvl))] for j in range(len(self.lista_deg_nvl))])
+            S2_ba = self.ba_sistema.RepMatricial('S2') #operador S2 na base acoplada
+            S_total = (S2_ba + Rational('1/4')*eye(self.ba_sistema.dim_esp))**Rational('1/2') - Rational('1/2')*eye(self.ba_sistema.dim_esp) #Matriz spin total
+            comb_S2_exp = (2*S_total + eye(self.dim_spin1*self.dim_spin2))*S2_ba*self.exp_H*matriz_deg_nvl.inv() #expressão combinada de S2_ba e de exp_H
             suscept_mag_red = simplify(Rational('1/3')*(g*μB)**2*β*comb_S2_exp.trace()/self.FunçãoDePartição(self.forma))
 
             if self.funcao == self.lista_propriedades[0][0]: func =  energia_interna #Energia interna reduzida
@@ -271,9 +277,8 @@ class Descrição:
         bool1 = operador not in self.obs_comp
         bool2 = operador=='Sz'
         bool3 = '-' in operador
-        auto_valor = (sum([(-1)**j*prod([self.DadoSpin(self.dados[int(bool2) + j], self.est) + i*(-1)**(int(bool3)*j) for i in range(2-int(bool2))]) 
-                    for j in range(int(bool1)+1)]))**Rational(str(1 - int(bool1)/2))
-        
+        auto_valor = (sum([(-1)**j*prod([self.DadoSpin(self.dados[int(bool2) + j], self.est) + i*(-1)**(int(bool3)*j) 
+                     for i in range(2-int(bool2))]) for j in range(int(bool1)+1)]))**Rational(str(1 - int(bool1)/2))
         return auto_valor
     
     def RepMatricial(self, operador):
@@ -284,7 +289,6 @@ class Descrição:
         ests = self.Estados()                
         matriz_op = Matrix([[self.Autovalor(self.op, ests[col])*(Dagger(ests[lin])*(ests + [JzKet(0,0)])[col-int(bool1)+int(bool2)]).doit() 
                     for col in range(len(ests))] for lin in range(len(ests))])
-        
         return matriz_op
 
 class Transformação:
@@ -340,7 +344,7 @@ class Resultados:
 
         self.const_J = self.sistema.const_J
         self.inters = [bool(self.sistema.int_inter_abs[0]), bool(self.sistema.int_inter_abs[1])]
-        H_inters = self.sistema.Hamiltoniano('lista')
+        H_inters = self.sistema.Hamiltoniano()
 
         #Fazendo todas combinações possíveis das interações
         
@@ -472,8 +476,8 @@ class Resultados:
                                (15, 15), #Entropia reduzida
                                (15, 15), #Energia livre de Helmholtz reduzida
                                (10, 15), #Calor específico
-                               (10, 15),  #Magnetização
-                               (10, 15)] #Susceptibilidade magnética reduzida
+                               (15, 15),  #Magnetização
+                               (15, 15)] #Susceptibilidade magnética reduzida
         
         self.cor_texto_expr = 'white' #Cor do texto das expressões
 
@@ -570,18 +574,18 @@ class Resultados:
     
     def ExpressãoTeX(self, expr):
 
-        self.expr_num = expr
+        self.expr_graf = expr
 
         rcParams['text.usetex'] = True
 
-        if self.expr_num[0]==self.lista_resultados[0][1] or self.expr_num[0]==self.lista_resultados[1][0]: #Se a expressão for uma equação
+        if self.expr_graf[0]==self.lista_resultados[0][1] or self.expr_graf[0]==self.lista_resultados[1][0]: #Se a expressão for uma equação
 
-            str_latex_expr = (r"\begin{eqnarray*}" + self.expr_num[1][0] + sp.latex(self.expr_num[1][1]) + r"\end{eqnarray*}")
+            str_latex_expr = (r"\begin{eqnarray*}" + self.expr_graf[1][0] + sp.latex(self.expr_graf[1][1]) + r"\end{eqnarray*}")
             str_latex_expr = str_latex_expr.replace('\cdot','').replace('log','ln')
             
         else: #Se a expressão for o hamiltoniano
 
-            str_latex_expr = '$' + self.expr_num[1][0] + '=' + sp.latex(self.expr_num[1][1]) + '$'
+            str_latex_expr = '$' + self.expr_graf[1][0] + '=' + sp.latex(self.expr_graf[1][1]) + '$'
             str_latex_expr = str_latex_expr.replace(r'\begin{matrix}',r'\begin{matrix}' + '{'+ self.base_acoplada.dim_esp*'c'+ '}')
             str_latex_expr = str_latex_expr.replace('matrix','array')
         
@@ -604,8 +608,7 @@ class Resultados:
 
             self.AjusteExpr()
 
-            hamilt = self.sistema.Hamiltoniano('Matriz')
-            expr_tex_H = self.ExpressãoTeX([self.lista_resultados[0][0],('H', hamilt)])
+            expr_tex_H = self.ExpressãoTeX([self.lista_resultados[0][0],('H', self.H_hdz)])
 
             fig_dado_en = plt.figure(figsize=(6,6), dpi=100)
             fig_dado_en.subplots_adjust(left=self.marg_hori_expr, right=1-self.marg_hori_expr, top=1-self.marg_topo_expr, bottom=self.marg_base_expr)
@@ -645,9 +648,8 @@ class Resultados:
         self.AjusteExpr()
 
         self.func = funcao
-        self.forma = 'expandida'
+        self.forma = 'compacta'
         self.expr = self.sistema.Propriedades(self.func[0], self.forma, 'T')
-        self.expr = self.expr.subs(N, len(self.niv_deg_inter[self.sistema.num_inter-1]))
         expr_tex = self.ExpressãoTeX([self.lista_resultados[1][0],(self.func[1] + '(T)' + '=', self.expr)])
 
         try: fig_eq
@@ -676,40 +678,42 @@ class Resultados:
 
         if fig_graf is not None: plt.close(fig_graf)
         
-        #const_mul = [J, k, J, k/J, g*μB, β*(g*μB)**2]
+        const_mul = [N*self.sistema.const_J, N*k, N*self.sistema.const_J, N*k/self.sistema.const_J, N*g*μB, N*β*(g*μB)**2]
 
-        self.func = funcao
-        self.expr = self.sistema.Propriedades(self.func[0], 'expressa', 'T')
-        self.expr_num = self.expr.subs(k,1).subs(self.const_J,1).subs(g,1).subs(μB,1)
+        # self.func = funcao
+        # self.var = 'T'
+        # self.expr = self.sistema.Propriedades(self.func[0], 'expressa', self.var)
+        # self.expr_graf = self.expr/const_mul[self.sistema.lista_propriedades.index(self.func)]
+        # self.expr_graf = self.expr_graf.subs(self.sistema.const_J/(T*k), x)
 
-        if self.func[0] == 'Susceptibilidade magnética': self.func = ('Susceptibilidade magnética','X')
-        # if self.expr!=0: self.expr_simp = str(self.expr.subs(self.expr, Symbol(self.func[1]))/const_mul[self.sistema.lista_propriedades.index(self.func)])
-        # else: self.expr_simp = str(Symbol(self.func[1])/const_mul[self.sistema.lista_propriedades.index(self.func)])
+        # fig_graf = Figure(figsize=(6, 6), dpi=100)
+        # fig_graf.subplots_adjust(left=self.marg_hori_graf, right=1-self.marg_hori_graf, top=1-self.marg_topo_graf, bottom=self.marg_base_graf)
+        # fig_graf.set_facecolor('#010a1c')
 
-        fig_graf = Figure(figsize=(6, 6), dpi=100)
-        fig_graf.subplots_adjust(left=self.marg_hori_graf, right=1-self.marg_hori_graf, top=1-self.marg_topo_graf, bottom=self.marg_base_graf)
-        fig_graf.set_facecolor('#010a1c')
+        # eixos_graf = fig_graf.add_subplot(111)
+        # eixos_graf.spines['bottom'].set_color('white')
+        # eixos_graf.spines['top'].set_color('white') 
+        # eixos_graf.spines['right'].set_color('white')
+        # eixos_graf.spines['left'].set_color('white')
+        # eixos_graf.tick_params(axis='x', colors='white')
+        # eixos_graf.tick_params(axis='y', colors='white')
+        # eixos_graf.set_xlabel("$K_{B}T/J$", color='white')
+        # eixos_graf.set_ylabel('$' + self.func[1] + '/' + str(const_mul[self.sistema.lista_propriedades.index(self.func)]).replace('*','') + '$', color='white')
+        # eixos_graf.set_facecolor(self.cor_fundo_graf)
+        # eixos_graf.patch.set_alpha(self.transp_fd_graf)
 
-        eixos_graf = fig_graf.add_subplot(111)
-        eixos_graf.spines['bottom'].set_color('white')
-        eixos_graf.spines['top'].set_color('white') 
-        eixos_graf.spines['right'].set_color('white')
-        eixos_graf.spines['left'].set_color('white')
-        eixos_graf.tick_params(axis='x', colors='white')
-        eixos_graf.tick_params(axis='y', colors='white')
-        eixos_graf.set_xlabel("T", color='white')
-        eixos_graf.set_ylabel(self.func[1], color='white')
-        eixos_graf.set_facecolor(self.cor_fundo_graf)
-        eixos_graf.patch.set_alpha(self.transp_fd_graf)
+        # x_inf = 0
+        # x_sup = 20
 
-        lista_T = [T for T in np.arange(0.1,101)]
-        lista_F = [float(self.expr_num.subs(T,val_T)) for val_T in lista_T]
-        eixos_graf.set_xlim(0,100)
+        # lista_X = [x for x in np.arange(0.1,x_sup,0.1)]
+        # lista_F = [float(self.expr_graf.subs(x,val_x)) for val_x in lista_X]
 
-        if self.expr_num == 0: eixos_graf.set_ylim(0, 1)
-        else: eixos_graf.set_ylim(min(lista_F), max(lista_F))
+        # eixos_graf.set_xlim(x_inf,x_sup)
 
-        eixos_graf.plot(lista_T, lista_F, color=self.cor_curva_graf)
+        # if self.expr_graf == 0: eixos_graf.set_ylim(0, 1)
+        # else: eixos_graf.set_ylim(min(lista_F), max(lista_F))
+
+        # eixos_graf.plot(lista_X, lista_F, color=self.cor_curva_graf)
 
 class Interface:
 
