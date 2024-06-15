@@ -215,6 +215,26 @@ class Sistema:
 
             arg_ext = lista_expr.pop()  # Remove o elemento do topo da pilha
 
+            if isinstance(arg_ext, Mul):
+
+                num_add = 0
+
+                for arg_int in arg_ext.args:
+
+                    if isinstance(arg_int, Sum) and -1 in arg_int.args[0].args: 
+                            
+                        arg_int_mod = -Sum(Mul(*arg_int.args[0].args[1:]), arg_int.args[1])
+                        expr = expr.subs(arg_int, arg_int_mod)
+                        arg_ext = arg_ext.subs(arg_int, arg_int_mod)
+
+                    if isinstance(arg_int, Add): num_add = num_add + 1
+                    
+                if num_add==1:
+
+                    arg_ext_mod = expand(arg_ext)
+                    expr = expr.subs(arg_ext, arg_ext_mod)
+                    arg_ext = arg_ext_mod
+
             if isinstance(arg_ext, Add):
                 
                 terms = Add.make_args(arg_ext)
@@ -232,16 +252,6 @@ class Sistema:
 
                     fator_comum = gcd(fator_comum, term)
                     expr = expr.subs(arg_ext, collect(arg_ext_mod, fator_comum))
-
-            if isinstance(arg_ext, Mul):
-
-                for arg_int in arg_ext.args:
-
-                    if isinstance(arg_int, Sum) and -1 in arg_int.args[0].args: 
-                            
-                        arg_int_mod = -Sum(Mul(*arg_int.args[0].args[1:]), arg_int.args[1])
-                        expr = expr.subs(arg_int, arg_int_mod)
-                        arg_ext = arg_ext.subs(arg_int, arg_int_mod)
 
             if isinstance(arg_ext, Pow) and isinstance(arg_ext.args[0], Sum):
 
@@ -725,7 +735,7 @@ class Resultados:
 
         self.func = funcao
         self.var = 'T'
-        self.expr = self.sistema.Propriedades(self.func[0], 'expressa', self.var)
+        self.expr = self.sistema.Propriedades(self.func[0], 'compacta', self.var)
 
         self.expr_graf = self.expr.subs(T, self.sistema.const_J*x/k)
         self.expr_graf = self.expr/const_mul[self.sistema.lista_propriedades.index(self.func)]
