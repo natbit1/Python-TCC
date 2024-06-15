@@ -6,6 +6,7 @@ from sympy.physics.matrices import Matrix
 from sympy.physics.quantum import TensorProduct, Dagger
 from sympy.physics.quantum.cg import CG
 from sympy.physics.quantum.spin import JzKet
+from sympy.core.numbers import NegativeOne, One
 from sympy import *
 from tkinter import *
 from tkinter import messagebox
@@ -13,7 +14,6 @@ from matplotlib import rcParams
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from collections import Counter, defaultdict
 from matplotlib.figure import Figure
-from fractions import Fraction
 import matplotlib.pyplot as plt
 import sympy as smp
 import numpy as np
@@ -122,12 +122,12 @@ class Sistema:
         if self.forma == self.lista_forma_expr[0]:
 
             self.exp_nvl = exp(-β*E)
-            func_part = Pow(Sum(self.exp_nvl*d,(i,1,len(self.lista_deg_nvl))), N)
+            func_part = Sum(self.exp_nvl*d,(i,1,len(self.lista_deg_nvl)))
 
         else:
 
             self.exp_H = exp(-β*self.H_total) #Matriz exponencial do Hamiltoniano
-            func_part = (self.exp_H.trace())**N #Calculando o traço de exp(-β*H)
+            func_part = self.exp_H.trace() #Calculando o traço de exp(-β*H)
             
         return func_part
 
@@ -137,7 +137,7 @@ class Sistema:
         self.forma = forma
         self.var = var
 
-        log_func_part = log(self.FunçãoDePartição(self.forma))
+        log_func_part = log(self.FunçãoDePartição(self.forma)**N)
         
         #Funções termodinâmicas e magnéticas
 
@@ -149,8 +149,7 @@ class Sistema:
 
             #Entropia reduzida
 
-            entropia_reduzida = k*(β*energia_interna + log_func_part)
-            print(entropia_reduzida)
+            entropia = k*(β*energia_interna + log_func_part)
 
             #Energia livre de Helmholtz reduzida
 
@@ -158,23 +157,16 @@ class Sistema:
 
             #Calor específico
 
-            calor_especifico = -(k*β**2)*diff(energia_interna,β)
+            calor_espec = -(k*β**2)*diff(energia_interna,β)/N
             #calor_especifico = sympify(str(calor_especifico).replace( 'Sum(-E' , '-Sum(E' ))
 
             #Magnetização reduzida
 
-            mag_reduzida = -g*μB*Sum(m*self.exp_nvl, (i,1,self.ba_sistema.dim_esp))/self.FunçãoDePartição(self.forma)
+            magnetiz = -N*g*μB*Sum(m*self.exp_nvl, (i,1,self.ba_sistema.dim_esp))/self.FunçãoDePartição(self.forma)
 
             #Susceptibilidade magnética reduzida
 
-            suscept_mag_red = Rational('1/3')*(g*μB)**2*β*Sum((2*S + 1)*(S + 1)*S*self.exp_nvl, (i,1,self.ba_sistema.dim_esp))/self.FunçãoDePartição(self.forma)
-            
-            if self.funcao == self.lista_propriedades[0][0]: func =  energia_interna #Energia interna reduzida
-            elif self.funcao == self.lista_propriedades[1][0]: func = entropia_reduzida #Entropia reduzida
-            elif self.funcao == self.lista_propriedades[2][0]: func = energia_livre_H #Energia livre de Helmholtz reduzida
-            elif self.funcao == self.lista_propriedades[3][0]: func = calor_especifico #Calor específico    
-            elif self.funcao == self.lista_propriedades[4][0]: func = mag_reduzida #Magnetização reduzida
-            else: func = suscept_mag_red #Susceptibilidade magnética reduzida
+            suscept_mag = Rational('1/3')*N*(g*μB)**2*β*Sum((2*S + 1)*(S + 1)*S*self.exp_nvl, (i,1,self.ba_sistema.dim_esp))/self.FunçãoDePartição(self.forma)
 
         else: 
 
@@ -184,7 +176,7 @@ class Sistema:
 
             #Entropia reduzida
 
-            entropia_reduzida = k*(β*simplify(energia_interna) + ln(self.FunçãoDePartição(self.forma)))
+            entropia = k*(β*simplify(energia_interna) + ln(self.FunçãoDePartição(self.forma)))
 
             #Energia livre de Helmholtz reduzida
             
@@ -192,12 +184,12 @@ class Sistema:
 
             #Calor específico
 
-            calor_especifico = -(k*β**2)*simplify(diff(energia_interna,β))
+            calor_espec = -(k*β**2)*simplify(diff(energia_interna,β))/N
 
             #Magnetização reduzida
 
             prod_Sz_exp = self.Sz_ba*self.exp_H
-            mag_reduzida = -g*μB*prod_Sz_exp.trace()/self.FunçãoDePartição(self.forma)
+            magnetiz = -N*g*μB*prod_Sz_exp.trace()/self.FunçãoDePartição(self.forma)
 
             #Susceptibilidade magnética reduzida
 
@@ -205,18 +197,69 @@ class Sistema:
             S2_ba = self.ba_sistema.RepMatricial('S2') #operador S2 na base acoplada
             S_total = (S2_ba + Rational('1/4')*eye(self.ba_sistema.dim_esp))**Rational('1/2') - Rational('1/2')*eye(self.ba_sistema.dim_esp) #Matriz spin total
             comb_S2_exp = (2*S_total + eye(self.dim_spin1*self.dim_spin2))*S2_ba*self.exp_H*matriz_deg_nvl.inv() #expressão combinada de S2_ba e de exp_H
-            suscept_mag_red = simplify(Rational('1/3')*(g*μB)**2*β*comb_S2_exp.trace()/self.FunçãoDePartição(self.forma))
-
-            if self.funcao == self.lista_propriedades[0][0]: func =  energia_interna #Energia interna reduzida
-            elif self.funcao == self.lista_propriedades[1][0]: func = entropia_reduzida #Entropia reduzida
-            elif self.funcao == self.lista_propriedades[2][0]: func = energia_livre_H #Energia livre de Helmholtz reduzida
-            elif self.funcao == self.lista_propriedades[3][0]: func = calor_especifico #Calor específico    
-            elif self.funcao == self.lista_propriedades[4][0]: func = mag_reduzida #Magnetização reduzida
-            else: func = suscept_mag_red #Susceptibilidade magnética reduzida
+            suscept_mag = simplify(Rational('1/3')*N*(g*μB)**2*β*comb_S2_exp.trace()/self.FunçãoDePartição(self.forma))
         
+        if self.funcao == self.lista_propriedades[0][0]: func =  energia_interna #Energia interna reduzida
+        elif self.funcao == self.lista_propriedades[1][0]: func = entropia #Entropia reduzida
+        elif self.funcao == self.lista_propriedades[2][0]: func = energia_livre_H #Energia livre de Helmholtz reduzida
+        elif self.funcao == self.lista_propriedades[3][0]: func = calor_espec #Calor específico    
+        elif self.funcao == self.lista_propriedades[4][0]: func = magnetiz #Magnetização reduzida
+        else: func = suscept_mag #Susceptibilidade magnética reduzida
+
         if self.var == 'T': func = func.subs(β,1/(k*T))
 
-        return func
+        lista_expr = [func]  # Inicializa a pilha com a expressão principal
+        expr = func
+
+        while lista_expr:
+
+            arg_ext = lista_expr.pop()  # Remove o elemento do topo da pilha
+
+            if isinstance(arg_ext, Add):
+                
+                terms = Add.make_args(arg_ext)
+                fator_comum = terms[0]
+
+                for term in terms: 
+                    
+                    if isinstance(term, log) and isinstance(term.args[0], Pow): 
+                        
+                        term_mod = Mul(term.args[0].args[1],log(term.args[0].args[0]), evaluate=False)
+                        arg_ext_mod = arg_ext.subs(term, term_mod)
+                        term = term_mod
+
+                    else: arg_ext_mod = arg_ext
+
+                    fator_comum = gcd(fator_comum, term)
+                    expr = expr.subs(arg_ext, collect(arg_ext_mod, fator_comum))
+
+            if isinstance(arg_ext, Mul):
+
+                for arg_int in arg_ext.args:
+
+                    if isinstance(arg_int, Sum) and -1 in arg_int.args[0].args: 
+                            
+                        arg_int_mod = -Sum(Mul(*arg_int.args[0].args[1:]), arg_int.args[1])
+                        expr = expr.subs(arg_int, arg_int_mod)
+                        arg_ext = arg_ext.subs(arg_int, arg_int_mod)
+
+            if isinstance(arg_ext, Pow) and isinstance(arg_ext.args[0], Sum):
+
+                if -1 in arg_ext.args[0].args[0].args: 
+                            
+                    arg_int_mod = -Sum(Mul(*arg_ext.args[0].args[0].args[1:]), arg_ext.args[0].args[1])
+                    expr = expr.subs(arg_ext.args[0], arg_int_mod)
+
+            if isinstance(arg_ext, log) and isinstance(arg_ext.args[0], Pow): 
+                        
+                arg_ext_mod = Mul(arg_ext.args[0].args[1],log(arg_ext.args[0].args[0]), evaluate=False)
+                expr = expr.subs(arg_ext, arg_ext_mod)
+
+            for arg_int in arg_ext.args:
+
+                if arg_int.args: lista_expr.append(arg_int)
+
+        return expr
         
     def limite_propriedade(func_entrada, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
 
@@ -332,7 +375,7 @@ class Transformação:
                         + int(val_bool)*transp_transf)
 
         return rep_oper_final 
-
+        
 class Resultados:
 
     def __init__(self, sistema):
@@ -475,7 +518,7 @@ class Resultados:
         self.tam_texto_expr = [(15, 15), #Energia interna reduzida
                                (15, 15), #Entropia reduzida
                                (15, 15), #Energia livre de Helmholtz reduzida
-                               (10, 15), #Calor específico
+                               (11, 15), #Calor específico
                                (15, 15),  #Magnetização
                                (15, 15)] #Susceptibilidade magnética reduzida
         
@@ -663,7 +706,7 @@ class Resultados:
 
         eixos_eq = fig_eq.add_subplot(111)
         eixos_eq.axis('off') #Desativando eixos
-        eixos_eq.text(0.5, 0.5, expr_tex, fontsize=self.tam_texto_expr[self.sistema.lista_propriedades.index(self.func)][int(self.forma!='contraída')], 
+        eixos_eq.text(0.5, 0.5, expr_tex, fontsize=self.tam_texto_expr[self.sistema.lista_propriedades.index(self.func)][int(self.forma!=self.sistema.lista_forma_expr[0])], 
                       fontweight='bold', color = self.cor_texto_expr, ha='center', va='center', bbox=dict(facecolor=self.cor_fd_expr, 
                       edgecolor=self.cor_bd_fd_expr, boxstyle='round,pad=0.5', alpha=self.transp_fd_expr), transform=fig_eq.transFigure)
 
@@ -678,13 +721,14 @@ class Resultados:
 
         if fig_graf is not None: plt.close(fig_graf)
         
-        const_mul = [N*self.sistema.const_J, N*k, N*self.sistema.const_J, N*k/self.sistema.const_J, N*g*μB, N*β*(g*μB)**2]
+        const_mul = [N*self.sistema.const_J, N*k, N*self.sistema.const_J, k/self.sistema.const_J, N*g*μB, N*(g*μB)**2/k*T]
 
-        # self.func = funcao
-        # self.var = 'T'
-        # self.expr = self.sistema.Propriedades(self.func[0], 'expressa', self.var)
-        # self.expr_graf = self.expr/const_mul[self.sistema.lista_propriedades.index(self.func)]
-        # self.expr_graf = self.expr_graf.subs(self.sistema.const_J/(T*k), x)
+        self.func = funcao
+        self.var = 'T'
+        self.expr = self.sistema.Propriedades(self.func[0], 'expressa', self.var)
+
+        self.expr_graf = self.expr.subs(T, self.sistema.const_J*x/k)
+        self.expr_graf = self.expr/const_mul[self.sistema.lista_propriedades.index(self.func)]
 
         # fig_graf = Figure(figsize=(6, 6), dpi=100)
         # fig_graf.subplots_adjust(left=self.marg_hori_graf, right=1-self.marg_hori_graf, top=1-self.marg_topo_graf, bottom=self.marg_base_graf)
@@ -1120,8 +1164,8 @@ class Interface:
 
             spin1 = Rational('1/2')
             spin2 = Rational('1/2')
-            int_zmn_abs = Rational('0')
-            int_dip_abs = Rational('0')
+            int_zmn_abs = Rational('1')
+            int_dip_abs = Rational('1')
             sinal_J = int(self.val_logico_cb[0])*'+' + int(self.val_logico_cb[1])*'-'
             
             if not(4*float(spin1)%2==0 and 4*float(spin2)%2==0 and 0<float(spin1)<=1 and 0<float(spin2)<=1 and int_zmn_abs>=0 and int_dip_abs>=0): 
