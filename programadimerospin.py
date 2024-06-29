@@ -6,7 +6,7 @@ from sympy.physics.matrices import Matrix
 from sympy.physics.quantum import TensorProduct, Dagger
 from sympy.physics.quantum.cg import CG
 from sympy.physics.quantum.spin import JzKet
-from sympy.core.numbers import NegativeOne, One
+from sympy.core.containers import Tuple
 from sympy import *
 from tkinter import *
 from tkinter import messagebox
@@ -22,26 +22,232 @@ import matplotlib as mpl
 import matplotlib.ticker as ticker
 import matplotlib.gridspec as gridspec
 
-#Criando símbolos para parâmetros e variáveis
-
-N = Symbol('N', real=True, constant=True, positive=True) #Número de dímeros
-k = Symbol('k_B', real=True, constant=True,  positive=True)  #Constante de Boltzmann
-g = Symbol('g', real=True, constante=True, positive=True) #Constante giromagnética
-μB = Symbol('\mu_0', real=True, constant=True, positive=True)  #Permeabilidade magnética do vácuo
-β = Symbol('β', real=True, constant=False, positive=True)  #Fator beta (β = 1/(kT))
-T = Symbol('T', real=True, constant=False, positive=True)  #Variável de substituição
-bz = Symbol('bz', real=True, constant=False, positive=True)  #bz = g*μB*Bz
-D = Symbol('D', real=True, constant=True, positive=True) #Constante da interação dipolar
-E = Symbol('E_i', real=True, constant=False) #Nível de energia
-d = Symbol('d_i', real=True, constant=True,  positive=True)  #Degenerescência dos níveis de energia
-m = Symbol('m_i', real=True, constant=False) #Componente do spin total
-S = Symbol('S_i', real=True, constant=False, positive=True) #Spin
-i = Symbol('i', real=True, constant=False, positive=True) #índice simbólico
-x = Symbol('x', real=True, constant=False, positive=True) #Variável eixo x para plotagem do gráfico
-
 ℏ = 1  #Constante reduzida de Planck
 
 #Escopo do programa
+
+class Expressões:
+
+    def __init__(self, sinal_const_troca):
+
+        self.sinal_const_troca = sinal_const_troca
+        self.simbols = {'Momento do magnético do spin': [r'S_{A}', r'\mu_{0}'], 
+                        'Número de dímeros': [r'S_{B}', 'N'], 
+                        'Constante giromagnética': [r'S_{C}', 'g'], 
+                        'Momento do campo magnético': [r'S_{D}', r'\mu_{B}'], 
+                        'Constante de troca': [r'S_{E}', int((self.sinal_const_troca=='-'))*'|' + 'J' + int((self.sinal_const_troca=='-'))*'|'], 
+                        'Constante de Boltzmann': [r'S_{F}', r'k_{B}'],
+                        'Fator de Boltzmann': [r'S_{G}', 'β'],
+                        'Temperatura': [r'S_{H}', 'T'],
+                        'Spin total': [r'S_{I}', r'S_{i}'],
+                        'Componente do spin total': [r'S_{J}', r'm_{i}'],
+                        'Nível de energia': [r'S_{K}', r'E_{i}'],
+                        'Degenerescência': [r'S_{L}', r'd_{i}'],
+                        'Iteração do nível de energia': [r'S_{M}', 'i']}
+
+    def Symbol(self, lista_especif):
+
+        self.lista_especif = lista_especif
+        self.lista_nome_simbs = list(self.simbols.keys())
+
+        simb = Symbol(self.simbols[lista_especif[0]][0], real=lista_especif[1][0], constant=lista_especif[1][1], positive=lista_especif[1][2], commutative=lista_especif[1][3])
+
+        return simb
+    
+    def Fator(self, arg):
+
+        self.arg = arg
+
+        if isinstance(self.arg, Add):
+    
+            terms = Add.make_args(self.arg)
+            fator_comum = terms[0]
+
+            for term in terms:  
+                    
+                if isinstance(term, log) and isinstance(term.args[0], Pow):
+
+                    term_mod = self.Expand_log(term)
+                    self.arg = self.arg.subs(term, term_mod)
+                    term = term_mod
+
+                fator_comum = gcd(fator_comum, term)
+
+            if fator_comum.args: lista_args_fc = [arg_int for arg_int in fator_comum.args if (isinstance(arg_int, Pow) and not arg_int.base.args) or not arg_int.args]
+            else: lista_args_fc = [fator_comum]
+
+            fator_comum_simb = Mul(*lista_args_fc)
+
+            if not any(isinstance(arg_int, Sum) for arg_int in fator_comum.args): arg_mod = collect(self.arg, fator_comum_simb)
+            else: arg_mod = self.arg
+
+        else: arg_mod = self.SinalSum(self.arg)
+
+        return arg_mod
+    
+    def SimpPot(self, arg):
+
+        self.arg = arg
+
+        if isinstance(self.arg, Mul) and any(isinstance(arg_int, Pow) for arg_int in self.arg.args):
+            
+            lista_arg_pots = []
+            pots = []
+
+            for base, expo in self.arg.as_powers_dict().items():
+
+                if expo>0: lista_arg_pots = lista_arg_pots + [(base, expo)]
+                else: lista_arg_pots = lista_arg_pots + [(1/base, -expo)]
+
+            dic_agrupado = defaultdict(list)
+            
+            for base, expo in lista_arg_pots: dic_agrupado[expo].append(base)
+            lista_arg_pots = [(base, exp) for exp, base in dic_agrupado.items()] #Convertendo os itens do dicionário na lista de tuplas desejada
+
+            for j in range(len(lista_arg_pots)):
+
+                prod_bases = Mul(*lista_arg_pots[j][0])
+                pots = pots + [Pow(prod_bases, lista_arg_pots[j][1], evaluate=lista_arg_pots[j][1]==1 or isinstance(prod_bases, Pow))]
+
+            arg_mod = Mul(*pots, evaluate=False)
+
+        else: arg_mod = self.arg
+
+        return arg_mod
+    
+    def SepararExpr(self, arg):
+
+        self.arg = arg
+
+        if isinstance(self.arg, Mul) and any(isinstance(arg_int, Pow) for arg_int in self.arg.args):
+
+            lista_args_simb, lista_args_sums = [], []
+            num_sum_pot = 0
+
+            for arg_int in self.arg.args: self.arg = self.arg.subs(arg_int, self.SinalSum(arg_int))  
+
+            for arg_int in self.arg.args:
+
+                if isinstance(arg_int, Pow) and isinstance(arg_int.base, Symbol) or not arg_int.args: lista_args_simb = lista_args_simb + [arg_int]
+                else: 
+                    
+                    if isinstance(arg_int, Pow) and isinstance(arg_int.base, Sum): num_sum_pot+=1
+                    
+                    lista_args_sums = lista_args_sums + [arg_int]
+
+            if -1 in lista_args_simb and len(lista_args_simb)>1 or -1 not in lista_args_simb and len(lista_args_simb)>=1:
+
+                arg_simb_pot = self.SimpPot(Mul(*lista_args_simb))
+
+                if arg_simb_pot.args: 
+                    
+                    if not any(not(isinstance(arg_int, Pow) and arg_int.exp.is_negative) for arg_int in arg_simb_pot.args):
+
+                        arg_simb_pot_ord = [arg_int for arg_int in arg_simb_pot.args]
+                        args_simb = UnevaluatedExpr(Mul(*arg_simb_pot_ord))
+                        
+                    else: 
+
+                        arg_simb_pot_ord = [UnevaluatedExpr(arg_int) if not arg_int.is_negative else arg_int for arg_int in arg_simb_pot.args]
+                        args_simb = Mul(*arg_simb_pot_ord)
+
+                else: 
+                    
+                    arg_simb_pot_ord = [UnevaluatedExpr(arg_simb_pot)]
+                    args_simb = Mul(*arg_simb_pot_ord)
+
+                args_sums = UnevaluatedExpr(Mul(*lista_args_sums))
+                arg_mod = Mul(args_simb, args_sums)
+                
+            else: arg_mod = self.arg
+
+        else: arg_mod = self.arg
+
+        return arg_mod
+    
+    def SinalSum(self, arg):
+
+        self.arg = arg
+
+        if isinstance(self.arg, Sum): arg_mod = (1 - 2*(-1 in self.arg.args[0].args))*Sum(Mul(*self.arg.args[0].args[-1 in self.arg.args[0].args:]), 
+                                                self.arg.args[1])
+            
+        else: arg_mod = self.arg
+        
+        return arg_mod
+    
+    def Simplif(self, arg):
+
+        self.arg = arg
+        num_add = 0
+
+        for arg_int in self.arg.args:
+
+            if isinstance(arg_int, Add): num_add+=1
+
+        if num_add==1: arg_mod = expand(self.arg)
+        else: arg_mod = self.arg
+
+        return arg_mod
+    
+    def Expand_log(self, arg):
+
+        self.arg = arg
+
+        if isinstance(self.arg, log) and isinstance(self.arg.args[0], Pow): arg_mod = expand_log(self.arg, force=True)
+        else: arg_mod = self.arg
+
+        return arg_mod
+
+    def Decomp_expr(self, expr):
+
+        if not isinstance(expr, Expr) or len(expr.args) == 0: return [expr]
+        else: return [expr, [self.Decomp_expr(arg) for arg in expr.args if type(arg)!=Tuple]]
+
+    def Reescrev_lista(self, lista_arg, lista_args_exts, args_ints_ants):
+
+        lista_args_ints = lista_arg[1] #Lista de todos os argumentos da expressão lista_arg[0]
+        lista_arg_int = lista_args_ints[0] #Lista do primeiro argumento da expressão lista_arg[0]
+
+        if len(lista_arg_int)>1: #Se o primeiro argumento da expressão lista_arg[0] possuir argumentos internos
+
+            args_ints_ants = args_ints_ants + [lista_arg_int[0]]
+            lista_args_exts = lista_args_exts + [lista_arg] #A lista do argumento externo é armazenada para ser acessada depois
+            return self.Reescrev_lista(lista_arg_int, lista_args_exts, args_ints_ants) #E a função é chamada passando a lista do argumento como entrada
+        
+        else: #Se o primeiro argumento da expressão não possuir argumentos internos
+
+            if not lista_arg_int[0].args: args_ints_ants = args_ints_ants + [lista_arg_int[0]]
+
+            arg_log = self.Expand_log(lista_args_ints.pop(0)[0])
+            arg_sim = self.Simplif(arg_log)
+            arg_fat = self.Fator(arg_sim)
+            arg_pot = self.SimpPot(arg_fat)
+
+            lista_arg[0] = lista_arg[0].subs(args_ints_ants.pop(-1), arg_pot) #o argumento antigo é substituido dentro da expressão lista_arg_ext[0] pelo argumento novo
+
+            if lista_args_ints==[]:
+
+                del(lista_arg[-1])
+                
+                if lista_args_exts: return self.Reescrev_lista(lista_args_exts.pop(-1), lista_args_exts, args_ints_ants)
+                else: 
+                    
+                    arg_log = self.Expand_log(lista_arg[0])
+                    arg_sim = self.Simplif(arg_log)
+                    arg_fat = self.Fator(arg_sim)
+                    arg_sep = self.SepararExpr(arg_fat)
+
+                    return arg_sep
+
+            else: return self.Reescrev_lista(lista_arg, lista_args_exts, args_ints_ants)
+
+    def Reescrev_expr(self, expr):
+
+        lista_expr = self.Decomp_expr(expr)
+        expr_mod = self.Reescrev_lista(lista_expr, [], [lista_expr[0]])
+
+        return expr_mod
 
 class Sistema:
 
@@ -49,7 +255,6 @@ class Sistema:
 
         self.spins = conj_spins
         self.sinal_J = sinal_J
-        self.const_J = Symbol(int((self.sinal_J=='-'))*'|' + 'J' + int((self.sinal_J=='-'))*'|', real=True, constant=True,  positive=True) #Constante de acoplamento magnético
         self.int_inter_abs = int_inter_abs
         self.num_inter = len([int_inter for int_inter in self.int_inter_abs if int_inter>0]) + 1
         self.lista_propriedades = [('Energia interna', 'U'), 
@@ -62,6 +267,13 @@ class Sistema:
 
     def Hamiltoniano(self): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
 
+        global const_J
+
+        self.simb_vals = (True, True, True, True) #real = True, constant = True, positive = True, comutative = True
+        self.var_vals = (True, False, True, True) #real = True, constant = False, positive = True, comutative = True
+        self.expr = Expressões(self.sinal_J)
+        const_J = self.expr.Symbol(['Constante de troca', self.simb_vals]) #Constante de acoplamento magnético
+        
         #Criando as bases locais dos spins e a base acoplada para descrição do sistema
 
         bl_spin1 = Descrição('local', [self.spins[0]]) #base local {|s1,m1>} do spin 1
@@ -99,9 +311,9 @@ class Sistema:
 
         #Hamiltoniano das interações
 
-        H_hei = -int((self.sinal_J + str(1)))*self.const_J*comb_ops_ba #Hamiltoniano de Heisenberg
-        H_zmn = self.int_inter_abs[0]*self.const_J*self.Sz_ba #Hamiltoniano de Zeeman
-        H_dip = self.int_inter_abs[1]*self.const_J*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
+        H_hei = -int((self.sinal_J + '1'))*const_J*comb_ops_ba #Hamiltoniano de Heisenberg
+        H_zmn = self.int_inter_abs[0]*const_J*self.Sz_ba #Hamiltoniano de Zeeman
+        H_dip = self.int_inter_abs[1]*const_J*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
 
         #Hamiltoniano total:
 
@@ -113,6 +325,11 @@ class Sistema:
 
         self.forma = forma
 
+        β = self.expr.Symbol(['Fator de Boltzmann', self.var_vals])  #Fator beta (β = 1/(kT))
+        E_i = self.expr.Symbol(['Nível de energia', self.simb_vals]) #Nível de energia
+        d = self.expr.Symbol(['Degenerescência', self.simb_vals])  #Degenerescência dos níveis de energia
+        i = self.expr.Symbol(['Iteração do nível de energia', self.simb_vals]) #índice simbólico
+
         H_inters = self.Hamiltoniano()
         self.H_total = H_inters[0] + H_inters[1] + H_inters[2]
         diag_H_h_abs = list(self.H_total.diagonal())
@@ -121,7 +338,7 @@ class Sistema:
 
         if self.forma == self.lista_forma_expr[0]:
 
-            self.exp_nvl = exp(-β*E)
+            self.exp_nvl = exp(-β*E_i)
             func_part = Sum(self.exp_nvl*d,(i,1,len(self.lista_deg_nvl)))
 
         else:
@@ -132,13 +349,26 @@ class Sistema:
         return func_part
 
     def Propriedades(self, funcao, forma, var): #ESSE MÉTODO CALCULA AS PROPRIEDADES MAGNÉTICAS E TERMODINÂMICAS DO SISTEMA A PARTIR DA FUNÇÃO DE PARTIÇÃO
- 
+
         self.funcao = funcao
         self.forma = forma
         self.var = var
 
-        log_func_part = log(self.FunçãoDePartição(self.forma)**N)
-        
+        self.var_vals = (True, False, True, True)
+
+        g = self.expr.Symbol(['Constante giromagnética', self.simb_vals])
+        k = self.expr.Symbol(['Constante de Boltzmann', self.simb_vals]) #Constante de Boltzmann
+        n = self.expr.Symbol(['Número de dímeros', self.simb_vals]) #Número de dímeros
+        μ0 = self.expr.Symbol(['Momento do magnético do spin', self.simb_vals]) #Permeabilidade magnética do vácuo
+        μB = self.expr.Symbol(['Momento do campo magnético', self.simb_vals]) #Permeabilidade magnética do vácuo
+        S_i = self.expr.Symbol(['Spin total', self.simb_vals]) #Spin
+        m = self.expr.Symbol(['Componente do spin total', self.simb_vals]) #Componente do spin total
+        i = self.expr.Symbol(['Iteração do nível de energia', self.simb_vals]) #índice simbólico
+        β = self.expr.Symbol(['Fator de Boltzmann', self.var_vals])  #Fator beta (β = 1/(kT))
+        t = self.expr.Symbol(['Temperatura', self.var_vals])  #Variável de substituição
+
+        log_func_part = log(self.FunçãoDePartição(self.forma)**n)
+
         #Funções termodinâmicas e magnéticas
 
         if self.forma==self.lista_forma_expr[0]:
@@ -157,16 +387,15 @@ class Sistema:
 
             #Calor específico
 
-            calor_espec = -(k*β**2)*diff(energia_interna,β)/N
-            #calor_especifico = sympify(str(calor_especifico).replace( 'Sum(-E' , '-Sum(E' ))
+            calor_espec = -(k*β**2)*diff(energia_interna,β)/n
 
             #Magnetização reduzida
 
-            magnetiz = -N*g*μB*Sum(m*self.exp_nvl, (i,1,self.ba_sistema.dim_esp))/self.FunçãoDePartição(self.forma)
+            magnetiz = -n*g*μB*Sum(m*self.exp_nvl, (i,1,self.ba_sistema.dim_esp))/self.FunçãoDePartição(self.forma)
 
             #Susceptibilidade magnética reduzida
 
-            suscept_mag = Rational('1/3')*N*(g*μB)**2*β*Sum((2*S + 1)*(S + 1)*S*self.exp_nvl, (i,1,self.ba_sistema.dim_esp))/self.FunçãoDePartição(self.forma)
+            suscept_mag = Rational('1/3')*n*μ0*(g*μB)**2*β*Sum((2*S_i + 1)*(S_i + 1)*S_i*self.exp_nvl, (i,1,self.ba_sistema.dim_esp))/self.FunçãoDePartição(self.forma)
 
         else: 
 
@@ -176,7 +405,7 @@ class Sistema:
 
             #Entropia reduzida
 
-            entropia = k*(β*simplify(energia_interna) + ln(self.FunçãoDePartição(self.forma)))
+            entropia = k*(self.β*simplify(energia_interna) + ln(self.FunçãoDePartição(self.forma)))
 
             #Energia livre de Helmholtz reduzida
             
@@ -184,12 +413,12 @@ class Sistema:
 
             #Calor específico
 
-            calor_espec = -(k*β**2)*simplify(diff(energia_interna,β))/N
+            calor_espec = -(k*β**2)*simplify(diff(energia_interna,β))/n
 
             #Magnetização reduzida
 
             prod_Sz_exp = self.Sz_ba*self.exp_H
-            magnetiz = -N*g*μB*prod_Sz_exp.trace()/self.FunçãoDePartição(self.forma)
+            magnetiz = -n*g*μB*prod_Sz_exp.trace()/self.FunçãoDePartição(self.forma)
 
             #Susceptibilidade magnética reduzida
 
@@ -197,7 +426,7 @@ class Sistema:
             S2_ba = self.ba_sistema.RepMatricial('S2') #operador S2 na base acoplada
             S_total = (S2_ba + Rational('1/4')*eye(self.ba_sistema.dim_esp))**Rational('1/2') - Rational('1/2')*eye(self.ba_sistema.dim_esp) #Matriz spin total
             comb_S2_exp = (2*S_total + eye(self.dim_spin1*self.dim_spin2))*S2_ba*self.exp_H*matriz_deg_nvl.inv() #expressão combinada de S2_ba e de exp_H
-            suscept_mag = simplify(Rational('1/3')*N*(g*μB)**2*β*comb_S2_exp.trace()/self.FunçãoDePartição(self.forma))
+            suscept_mag = simplify(Rational('1/3')*n*μ0*(g*μB)**2*β*comb_S2_exp.trace()/self.FunçãoDePartição(self.forma))
         
         if self.funcao == self.lista_propriedades[0][0]: func =  energia_interna #Energia interna reduzida
         elif self.funcao == self.lista_propriedades[1][0]: func = entropia #Entropia reduzida
@@ -206,81 +435,22 @@ class Sistema:
         elif self.funcao == self.lista_propriedades[4][0]: func = magnetiz #Magnetização reduzida
         else: func = suscept_mag #Susceptibilidade magnética reduzida
 
-        if self.var == 'T': func = func.subs(β,1/(k*T))
+        if self.var == 'T': func = func.subs(β,1/(k*t))
 
-        lista_expr = [func]  # Inicializa a pilha com a expressão principal
-        expr = func
-
-        while lista_expr:
-
-            arg_ext = lista_expr.pop()  # Remove o elemento do topo da pilha
-
-            if isinstance(arg_ext, Mul):
-
-                num_add = 0
-
-                for arg_int in arg_ext.args:
-
-                    if isinstance(arg_int, Sum) and -1 in arg_int.args[0].args: 
-                            
-                        arg_int_mod = -Sum(Mul(*arg_int.args[0].args[1:]), arg_int.args[1])
-                        expr = expr.subs(arg_int, arg_int_mod)
-                        arg_ext = arg_ext.subs(arg_int, arg_int_mod)
-
-                    if isinstance(arg_int, Add): num_add = num_add + 1
-                    
-                if num_add==1:
-
-                    arg_ext_mod = expand(arg_ext)
-                    expr = expr.subs(arg_ext, arg_ext_mod)
-                    arg_ext = arg_ext_mod
-
-            if isinstance(arg_ext, Add):
-                
-                terms = Add.make_args(arg_ext)
-                fator_comum = terms[0]
-
-                for term in terms: 
-                    
-                    if isinstance(term, log) and isinstance(term.args[0], Pow): 
-                        
-                        term_mod = Mul(term.args[0].args[1],log(term.args[0].args[0]), evaluate=False)
-                        arg_ext_mod = arg_ext.subs(term, term_mod)
-                        term = term_mod
-
-                    else: arg_ext_mod = arg_ext
-
-                    fator_comum = gcd(fator_comum, term)
-                    expr = expr.subs(arg_ext, collect(arg_ext_mod, fator_comum))
-
-            if isinstance(arg_ext, Pow) and isinstance(arg_ext.args[0], Sum):
-
-                if -1 in arg_ext.args[0].args[0].args: 
-                            
-                    arg_int_mod = -Sum(Mul(*arg_ext.args[0].args[0].args[1:]), arg_ext.args[0].args[1])
-                    expr = expr.subs(arg_ext.args[0], arg_int_mod)
-
-            if isinstance(arg_ext, log) and isinstance(arg_ext.args[0], Pow): 
-                        
-                arg_ext_mod = Mul(arg_ext.args[0].args[1],log(arg_ext.args[0].args[0]), evaluate=False)
-                expr = expr.subs(arg_ext, arg_ext_mod)
-
-            for arg_int in arg_ext.args:
-
-                if arg_int.args: lista_expr.append(arg_int)
+        expr = self.expr.Reescrev_expr(func)
 
         return expr
         
-    def limite_propriedade(func_entrada, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
+    # def limite_propriedade(func_entrada, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
 
-        if func_entrada[0] == 'entropia_reduzida': func = func_entrada[1]/k
-        elif func_entrada[0] == 'magnetizacao_reduzida': func = func_entrada[1]/(g*μB)
-        elif func_entrada[0] == 'susceptibilidade_magnetica_reduzida': func = func_entrada[1]/(β*(g*μB)**2)
-        else: func = func_entrada[1]
+    #     if func_entrada[0] == 'entropia_reduzida': func = func_entrada[1]/k
+    #     elif func_entrada[0] == 'magnetizacao_reduzida': func = func_entrada[1]/(g*μB)
+    #     elif func_entrada[0] == 'susceptibilidade_magnetica_reduzida': func = func_entrada[1]/(β*(g*μB)**2)
+    #     else: func = func_entrada[1]
 
-        lim_func = limit(func,β,valor_limite)
+    #     lim_func = limit(func,β,valor_limite)
 
-        return lim_func
+    #     return lim_func
 
 class Descrição:
 
@@ -295,14 +465,14 @@ class Descrição:
         
     def Estados(self):
 
-        spin_min = np.diff([0] + sorted(self.lista_spins[0:int(self.bool)+1]))[-1]
+        spin_min = np.diff([0] + sorted(self.lista_spins[0:self.bool+1]))[-1]
         spin_max = sum([spin for spin in self.lista_spins])
         val_spins = self.lista_spins + [spin_max for i in range(self.num_spins)]
         lista_estados = []
 
         while val_spins[-2] >= spin_min:
 
-            min_comp_z, max_comp_z = -val_spins[-2*int(self.bool)], val_spins[-2*int(self.bool)] - 1
+            min_comp_z, max_comp_z = -val_spins[-2*self.bool], val_spins[-2*self.bool] - 1
 
             while val_spins[-1] >= min_comp_z:
 
@@ -330,8 +500,8 @@ class Descrição:
         bool1 = operador not in self.obs_comp
         bool2 = operador=='Sz'
         bool3 = '-' in operador
-        auto_valor = (sum([(-1)**j*prod([self.DadoSpin(self.dados[int(bool2) + j], self.est) + i*(-1)**(int(bool3)*j) 
-                     for i in range(2-int(bool2))]) for j in range(int(bool1)+1)]))**Rational(str(1 - int(bool1)/2))
+        auto_valor = (sum([(-1)**j*prod([self.DadoSpin(self.dados[bool2 + j], self.est) + i*(-1)**(bool3*j) 
+                     for i in range(2-bool2)]) for j in range(bool1+1)]))**Rational(str(1 - bool1/2))
         return auto_valor
     
     def RepMatricial(self, operador):
@@ -340,7 +510,7 @@ class Descrição:
         bool1 = '+' in operador
         bool2 = '-' in operador
         ests = self.Estados()                
-        matriz_op = Matrix([[self.Autovalor(self.op, ests[col])*(Dagger(ests[lin])*(ests + [JzKet(0,0)])[col-int(bool1)+int(bool2)]).doit() 
+        matriz_op = Matrix([[self.Autovalor(self.op, ests[col])*(Dagger(ests[lin])*(ests + [JzKet(0,0)])[col-bool1+bool2]).doit() 
                     for col in range(len(ests))] for lin in range(len(ests))])
         return matriz_op
 
@@ -385,7 +555,7 @@ class Transformação:
                         + int(val_bool)*transp_transf)
 
         return rep_oper_final 
-        
+
 class Resultados:
 
     def __init__(self, sistema):
@@ -395,7 +565,6 @@ class Resultados:
 
     def DadosSistema(self):
 
-        self.const_J = self.sistema.const_J
         self.inters = [bool(self.sistema.int_inter_abs[0]), bool(self.sistema.int_inter_abs[1])]
         H_inters = self.sistema.Hamiltoniano()
 
@@ -408,10 +577,10 @@ class Resultados:
 
         #Extraindo a diagonal principal das matrizes das interações em valores absolutos 
 
-        diag_H_h_abs = list(H_h.diagonal()/self.const_J) #Diagonal principal hamiltoniano de Heisenberg
-        diag_H_hz_abs = list(H_hz.diagonal()/self.const_J) #Diagonal principal hamiltoniano de Heisenberg + Zeeman
-        diag_H_hd_abs = list(H_hd.diagonal()/self.const_J) #Diagonal principal hamiltoniano de Heisenberg + Dipolar
-        diag_H_hdz_abs = list(self.H_hdz.diagonal()/self.const_J) #Diagonal principal hamiltoniano de Heisenberg + Dipolar + Zeeman
+        diag_H_h_abs = list(H_h.diagonal()/const_J) #Diagonal principal hamiltoniano de Heisenberg
+        diag_H_hz_abs = list(H_hz.diagonal()/const_J) #Diagonal principal hamiltoniano de Heisenberg + Zeeman
+        diag_H_hd_abs = list(H_hd.diagonal()/const_J) #Diagonal principal hamiltoniano de Heisenberg + Dipolar
+        diag_H_hdz_abs = list(self.H_hdz.diagonal()/const_J) #Diagonal principal hamiltoniano de Heisenberg + Dipolar + Zeeman
 
         self.lista_combs_inters = [diag_H_h_abs, diag_H_hz_abs, diag_H_hd_abs, diag_H_hdz_abs]
 
@@ -562,7 +731,7 @@ class Resultados:
                 nivel_coords_x = [x_inicial, x_final]
                 nivel_coords_y = [nvl, nvl]
                 str_tex_not_nvl = "E_" + str(lin + 1)
-                str_tex_nvl = self.ExpressãoTeX([self.lista_resultados[0][1], (str_tex_not_nvl + ' = ', col[lin][0]*self.const_J)])
+                str_tex_nvl = self.ExpressãoTeX([self.lista_resultados[0][1], (str_tex_not_nvl + ' = ', col[lin][0]*const_J)])
                 estados_ba = self.base_acoplada.Estados()
                 ests = [estados_ba[dado[0]] for dado in list(enumerate(self.energ_comb_inter[self.niv_deg_inter.index(col)])) if dado[1]==col[lin][0]]
                 str_latex_est = self.ExpressãoTeX([self.lista_resultados[0][1], ('', ests)]).replace('\left[','').replace(r'\right]','')
@@ -615,7 +784,7 @@ class Resultados:
 
                 med_niv_energ = (col[lin+1][0] + col[lin][0])/2
                 dif_niv_energ = col[lin+1][0] - col[lin][0]
-                str_tex_dif = self.ExpressãoTeX([self.lista_resultados[0][1], ('', dif_niv_energ*self.const_J)]) 
+                str_tex_dif = self.ExpressãoTeX([self.lista_resultados[0][1], ('', dif_niv_energ*const_J)]) 
                     
                 self.eixos_dado_en.arrow(linha_x_final, med_niv_energ, 0, float(abs(dif_niv_energ/2)) - self.mar_seta_vert, length_includes_head=True, 
                                 head_width=self.alt_ponta_seta, head_length=self.lar_ponta_seta, linewidth=self.lar_seta_vert, color=self.cor_seta_vert)
@@ -631,16 +800,49 @@ class Resultados:
 
         rcParams['text.usetex'] = True
 
+        lista_nome_simbs = list(Expressões(self.sistema.sinal_J).simbols.values())
+
         if self.expr_graf[0]==self.lista_resultados[0][1] or self.expr_graf[0]==self.lista_resultados[1][0]: #Se a expressão for uma equação
 
             str_latex_expr = (r"\begin{eqnarray*}" + self.expr_graf[1][0] + sp.latex(self.expr_graf[1][1]) + r"\end{eqnarray*}")
             str_latex_expr = str_latex_expr.replace('\cdot','').replace('log','ln')
+
+            for nome_simb in lista_nome_simbs: str_latex_expr = str_latex_expr.replace(nome_simb[0], nome_simb[1])
+
+            parenteses = [[ind, car] for ind, car in list(enumerate(str_latex_expr)) if car==')' or car=='('][2:]
+            lista_seps = [('(', '[', '{'), (')', ']', '}')]
+            i,sep = 0,0
+            separadores = parenteses.copy()
+
+            while parenteses!=[]:
+
+                if parenteses[i][1]=='(' and parenteses[i+1][1]==')' and i<len(parenteses)-1: 
+                    
+                    abre, fecha = parenteses.pop(i), parenteses.pop(i)
+                    separadores[separadores.index(abre)] = [abre[0], lista_seps[0][sep]]
+                    separadores[separadores.index(fecha)] = [fecha[0], lista_seps[1][sep]]
+
+                    if i>len(parenteses)-1: i=len(parenteses)-1
+
+                else: 
+                    
+                    if i<len(parenteses)-2: i+=1
+                    else:
+
+                        if sep<2: sep+=1
+                        else: sep=2
+
+                        i = 0
+
+            for sep in separadores: str_latex_expr = str_latex_expr[:sep[0]] + sep[1] + str_latex_expr[sep[0]+1:]
             
         else: #Se a expressão for o hamiltoniano
 
             str_latex_expr = '$' + self.expr_graf[1][0] + '=' + sp.latex(self.expr_graf[1][1]) + '$'
             str_latex_expr = str_latex_expr.replace(r'\begin{matrix}',r'\begin{matrix}' + '{'+ self.base_acoplada.dim_esp*'c'+ '}')
             str_latex_expr = str_latex_expr.replace('matrix','array')
+            
+            for nome_simb in lista_nome_simbs: str_latex_expr = str_latex_expr.replace(nome_simb[0], nome_simb[1])
         
         return str_latex_expr
 
@@ -724,6 +926,8 @@ class Resultados:
 
         global fig_graf
 
+        #x = self.expr.Symbol(['x', self.simb_vals]) #Variável eixo x para plotagem do gráfico
+
         self.AjusteGraf()
 
         try: fig_graf
@@ -731,14 +935,14 @@ class Resultados:
 
         if fig_graf is not None: plt.close(fig_graf)
         
-        const_mul = [N*self.sistema.const_J, N*k, N*self.sistema.const_J, k/self.sistema.const_J, N*g*μB, N*(g*μB)**2/k*T]
+        # const_mul = [N*self.sistema.const_J, N*k, N*self.sistema.const_J, k/self.sistema.const_J, N*g*μB, N*(g*μB)**2/k*T]
 
-        self.func = funcao
-        self.var = 'T'
-        self.expr = self.sistema.Propriedades(self.func[0], 'compacta', self.var)
+        # self.func = funcao
+        # self.var = 'T'
+        # self.expr = self.sistema.Propriedades(self.func[0], 'compacta', self.var)
 
-        self.expr_graf = self.expr.subs(T, self.sistema.const_J*x/k)
-        self.expr_graf = self.expr/const_mul[self.sistema.lista_propriedades.index(self.func)]
+        # self.expr_graf = self.expr.subs(T, self.sistema.const_J*x/k)
+        # self.expr_graf = self.expr/const_mul[self.sistema.lista_propriedades.index(self.func)]
 
         # fig_graf = Figure(figsize=(6, 6), dpi=100)
         # fig_graf.subplots_adjust(left=self.marg_hori_graf, right=1-self.marg_hori_graf, top=1-self.marg_topo_graf, bottom=self.marg_base_graf)
@@ -1176,7 +1380,7 @@ class Interface:
             spin2 = Rational('1/2')
             int_zmn_abs = Rational('1')
             int_dip_abs = Rational('1')
-            sinal_J = int(self.val_logico_cb[0])*'+' + int(self.val_logico_cb[1])*'-'
+            sinal_J = self.val_logico_cb[0]*'+' + self.val_logico_cb[1]*'-'
             
             if not(4*float(spin1)%2==0 and 4*float(spin2)%2==0 and 0<float(spin1)<=1 and 0<float(spin2)<=1 and int_zmn_abs>=0 and int_dip_abs>=0): 
                 raise ValueError("Os spins devem ser inteiros ou semi-inteiros positivos e menores ou iguais a 1 e as constantes de interação devem ser não negativas!")
