@@ -47,13 +47,23 @@ class Expressões:
 
     def Symbol(self, lista_especif):
 
-        self.lista_especif = lista_especif
-        self.lista_nome_simbs = list(self.simbols.keys())
+        if lista_especif[0] in list(self.simbols.keys()): txt = self.simbols[lista_especif[0]][0]
+        else: txt = lista_especif[0]
 
-        simb = Symbol(self.simbols[lista_especif[0]][0], real=lista_especif[1][0], constant=lista_especif[1][1], positive=lista_especif[1][2], commutative=lista_especif[1][3])
+        simb = Symbol(txt, real=lista_especif[1][0], constant=lista_especif[1][1], positive=lista_especif[1][2], commutative=lista_especif[1][3])
 
         return simb
     
+    def FormatSimb(self, arg, lista_simbs_args_somas):
+
+        for dict_simbs in lista_simbs_args_somas:
+
+            lista_simb_args = list(dict_simbs.items())
+
+            for simb_args in lista_simb_args: arg = arg.subs(simb_args[1], simb_args[0])
+
+        return arg
+
     def Fator(self, arg):
 
         self.arg = arg
@@ -78,7 +88,11 @@ class Expressões:
 
             fator_comum_simb = Mul(*lista_args_fc)
 
-            if not any(isinstance(arg_int, Sum) for arg_int in fator_comum.args): arg_mod = collect(self.arg, fator_comum_simb)
+            if fator_comum!=1 and not any(isinstance(arg_int, Sum) for arg_int in fator_comum.args): 
+                
+                lista_arg_int_mod = [self.SimpPot(arg_int/fator_comum_simb) for arg_int in self.arg.args]
+                arg_mod = Mul(Add(*lista_arg_int_mod, evaluate=False), fator_comum_simb, evaluate=False)
+
             else: arg_mod = self.arg
 
         else: arg_mod = self.SinalSum(self.arg)
@@ -89,57 +103,53 @@ class Expressões:
 
         self.arg = arg
 
-        if isinstance(self.arg, Mul) and any(isinstance(arg_int, Pow) for arg_int in self.arg.args):
-            
-            lista_arg_pots = []
-            pots = []
+        if isinstance(self.arg, Mul):
 
-            for base, expo in self.arg.as_powers_dict().items():
+            self.arg = Mul(*self.arg.args, evaluate=True)
+        
+            if any(isinstance(arg_int, Pow) for arg_int in self.arg.args):
+                
+                lista_arg_pots = []
+                pots = []
 
-                if expo>0: lista_arg_pots = lista_arg_pots + [(base, expo)]
-                else: lista_arg_pots = lista_arg_pots + [(1/base, -expo)]
+                for base, expo in self.arg.as_powers_dict().items():
 
-            dic_agrupado = defaultdict(list)
-            
-            for base, expo in lista_arg_pots: dic_agrupado[expo].append(base)
-            lista_arg_pots = [(base, exp) for exp, base in dic_agrupado.items()] #Convertendo os itens do dicionário na lista de tuplas desejada
+                    if expo>0: lista_arg_pots = lista_arg_pots + [(base, expo)]
+                    else: lista_arg_pots = lista_arg_pots + [(1/base, -expo)]
 
-            for j in range(len(lista_arg_pots)):
+                dic_agrupado = defaultdict(list)
+                
+                for base, expo in lista_arg_pots: dic_agrupado[expo].append(base)
+                lista_arg_pots = [(base, exp) for exp, base in dic_agrupado.items()] #Convertendo os itens do dicionário na lista de tuplas desejada
 
-                prod_bases = Mul(*lista_arg_pots[j][0])
-                pots = pots + [Pow(prod_bases, lista_arg_pots[j][1], evaluate=lista_arg_pots[j][1]==1 or isinstance(prod_bases, Pow))]
+                for j in range(len(lista_arg_pots)):
 
-            arg_mod = Mul(*pots, evaluate=False)
+                    prod_bases = Mul(*lista_arg_pots[j][0])
+                    pots = pots + [Pow(prod_bases, lista_arg_pots[j][1], evaluate=lista_arg_pots[j][1]==1 or isinstance(prod_bases, Pow))]
+
+                arg_mod = Mul(*pots, evaluate=False)
+
+            else: arg_mod = self.arg
 
         else: arg_mod = self.arg
 
         return arg_mod
     
-    def SepararExpr(self, arg):
+    def SepararExpr(self, arg,  lista_simbs_args_somas):
 
         self.arg = arg
 
-        if isinstance(self.arg, Mul) and any(isinstance(arg_int, Pow) for arg_int in self.arg.args):
+        if isinstance(self.arg, Mul) and 'Sum' in str(self.FormatSimb(self.arg, lista_simbs_args_somas)):
 
-            lista_args_simb, lista_args_sums = [], []
-            num_sum_pot = 0
-
-            for arg_int in self.arg.args: self.arg = self.arg.subs(arg_int, self.SinalSum(arg_int))  
-
-            for arg_int in self.arg.args:
-
-                if isinstance(arg_int, Pow) and isinstance(arg_int.base, Symbol) or not arg_int.args: lista_args_simb = lista_args_simb + [arg_int]
-                else: 
-                    
-                    if isinstance(arg_int, Pow) and isinstance(arg_int.base, Sum): num_sum_pot+=1
-                    
-                    lista_args_sums = lista_args_sums + [arg_int]
+            lista_args_ints = [arg_int[0] for arg_int in self.Decomp_expr(self.arg)[1]]
+            lista_args_simb = [arg_int for arg_int in lista_args_ints if not 'Sum' in str(self.FormatSimb(arg_int, lista_simbs_args_somas))]
+            lista_args_sums = [arg_int for arg_int in lista_args_ints if 'Sum' in str(self.FormatSimb(arg_int, lista_simbs_args_somas))]
 
             if -1 in lista_args_simb and len(lista_args_simb)>1 or -1 not in lista_args_simb and len(lista_args_simb)>=1:
 
                 arg_simb_pot = self.SimpPot(Mul(*lista_args_simb))
 
-                if arg_simb_pot.args: 
+                if arg_simb_pot.args and not isinstance(arg_simb_pot, Pow):
                     
                     if not any(not(isinstance(arg_int, Pow) and arg_int.exp.is_negative) for arg_int in arg_simb_pot.args):
 
@@ -165,12 +175,29 @@ class Expressões:
 
         return arg_mod
     
+    def OrdenarSoma(self, arg, ind):
+
+        lista_args_ints_pos = [arg_int for arg_int in arg.args if str(arg_int)[0]!='-']
+        lista_args_ints_neg = [arg_int for arg_int in arg.args if str(arg_int)[0]=='-']
+        lista_args_ints = lista_args_ints_pos + lista_args_ints_neg
+        dict_args_ints = {arg_int: self.Symbol(['A_{' + str(lista_args_ints.index(arg_int) + ind + 1) + '}', (True, True, True, True)]) for arg_int in lista_args_ints}
+
+        for arg_int in arg.args: arg = arg.subs(arg_int, dict_args_ints[arg_int])
+
+        arg_mod = [arg, dict_args_ints]
+
+        return arg_mod
+    
     def SinalSum(self, arg):
 
         self.arg = arg
 
-        if isinstance(self.arg, Sum): arg_mod = (1 - 2*(-1 in self.arg.args[0].args))*Sum(Mul(*self.arg.args[0].args[-1 in self.arg.args[0].args:]), 
-                                                self.arg.args[1])
+        if isinstance(self.arg, Sum): 
+            
+            if isinstance(self.arg.args[0], Mul): lista_arg_int_soma = [arg_int for arg_int in self.arg.args[0].args]
+            else: lista_arg_int_soma = [self.arg.args[0]]
+            
+            arg_mod = (1 - 2*(-1 in lista_arg_int_soma))*Sum(Mul(*lista_arg_int_soma[-1 in lista_arg_int_soma:]), self.arg.args[1])
             
         else: arg_mod = self.arg
         
@@ -179,13 +206,19 @@ class Expressões:
     def Simplif(self, arg):
 
         self.arg = arg
-        num_add = 0
 
-        for arg_int in self.arg.args:
+        if isinstance(self.arg, Mul):
 
-            if isinstance(arg_int, Add): num_add+=1
+            lista_args_soma = [arg_int for arg_int in self.arg.args if isinstance(arg_int, Add)]
+            lista_simbs_mul = [arg_int for arg_int in self.arg.args if not isinstance(arg_int, Add)]
 
-        if num_add==1: arg_mod = expand(self.arg)
+            if len(lista_args_soma)==1:
+
+                lista_args_int_mod = [Mul(*lista_simbs_mul, arg_int_soma, evaluate=arg_int_soma==1) for arg_int_soma in lista_args_soma[0].args]
+                arg_mod = Add(*lista_args_int_mod)
+
+            else: arg_mod = self.arg
+            
         else: arg_mod = self.arg
 
         return arg_mod
@@ -202,9 +235,33 @@ class Expressões:
     def Decomp_expr(self, expr):
 
         if not isinstance(expr, Expr) or len(expr.args) == 0: return [expr]
-        else: return [expr, [self.Decomp_expr(arg) for arg in expr.args if type(arg)!=Tuple]]
+        else: 
+            
+            if isinstance(expr, Mul) and expr.args[-1]!=1:
 
-    def Reescrev_lista(self, lista_arg, lista_args_exts, args_ints_ants):
+                lista_args = []
+
+                for arg in expr.args:
+
+                    if isinstance(arg, Mul): lista_args = lista_args + [arg_int for arg_int in arg.args]
+                    else: lista_args = lista_args + [arg]
+
+                return [expr, [self.Decomp_expr(arg) for arg in lista_args]]
+
+            else: return [expr, [self.Decomp_expr(arg) for arg in expr.args if type(arg)!=Tuple]]
+
+    def Subs_arg(self, arg, arg_ant, arg_alt):
+
+        if isinstance(arg, Add) and any(isinstance(arg_int, Pow) and not arg_int.exp.is_negative for arg_int in arg_ant.args):
+
+            lista_args_soma = [arg_alt if arg==arg_ant else arg for arg in arg.args]
+            expr_mod = Add(*lista_args_soma, evaluate=False)
+            
+        else: expr_mod = arg.subs(arg_ant, arg_alt)
+
+        return expr_mod
+
+    def Reescrev_expr3(self, lista_arg, lista_args_exts, args_ints_ants, list_num_args_soma, lista_simbs_args_somas, ciclo):
 
         lista_args_ints = lista_arg[1] #Lista de todos os argumentos da expressão lista_arg[0]
         lista_arg_int = lista_args_ints[0] #Lista do primeiro argumento da expressão lista_arg[0]
@@ -213,40 +270,60 @@ class Expressões:
 
             args_ints_ants = args_ints_ants + [lista_arg_int[0]]
             lista_args_exts = lista_args_exts + [lista_arg] #A lista do argumento externo é armazenada para ser acessada depois
-            return self.Reescrev_lista(lista_arg_int, lista_args_exts, args_ints_ants) #E a função é chamada passando a lista do argumento como entrada
+            return self.Reescrev_expr3(lista_arg_int, lista_args_exts, args_ints_ants, list_num_args_soma, lista_simbs_args_somas, ciclo) #E a função é chamada passando a lista do argumento como entrada
         
         else: #Se o primeiro argumento da expressão não possuir argumentos internos
 
             if not lista_arg_int[0].args: args_ints_ants = args_ints_ants + [lista_arg_int[0]]
 
-            arg_log = self.Expand_log(lista_args_ints.pop(0)[0])
-            arg_sim = self.Simplif(arg_log)
-            arg_fat = self.Fator(arg_sim)
-            arg_pot = self.SimpPot(arg_fat)
+            if ciclo==1:
 
-            lista_arg[0] = lista_arg[0].subs(args_ints_ants.pop(-1), arg_pot) #o argumento antigo é substituido dentro da expressão lista_arg_ext[0] pelo argumento novo
+                arg_log = self.Expand_log(lista_args_ints.pop(0)[0])
+                arg_sim = self.Simplif(arg_log)
+                arg_fat = self.Fator(arg_sim)
+                arg_pot = self.SimpPot(arg_fat)
+                arg_mod = arg_pot
+            
+            else: 
+                
+                arg_sep = self.SepararExpr(lista_args_ints.pop(0)[0], lista_simbs_args_somas)
 
-            if lista_args_ints==[]:
+                if isinstance(arg_sep, Add) and str(arg_sep)[0]=='-':
+
+                    num_args_soma = list_num_args_soma.pop(0)
+                    list_num_args_soma = list_num_args_soma + [len(arg_sep.args)]
+                    arg_ord = self.OrdenarSoma(arg_sep, num_args_soma)
+                    lista_simbs_args_somas = lista_simbs_args_somas + [arg_ord[1]]
+                    arg_mod = arg_ord[0]
+
+                else: arg_mod = arg_sep
+
+            lista_arg[0] = self.Subs_arg(lista_arg[0], args_ints_ants.pop(-1), arg_mod)
+        
+            if not lista_args_ints:
 
                 del(lista_arg[-1])
                 
-                if lista_args_exts: return self.Reescrev_lista(lista_args_exts.pop(-1), lista_args_exts, args_ints_ants)
-                else: 
-                    
-                    arg_log = self.Expand_log(lista_arg[0])
-                    arg_sim = self.Simplif(arg_log)
-                    arg_fat = self.Fator(arg_sim)
-                    arg_sep = self.SepararExpr(arg_fat)
+                if lista_args_exts: return self.Reescrev_expr3(lista_args_exts.pop(-1), lista_args_exts, args_ints_ants, list_num_args_soma, 
+                                    lista_simbs_args_somas, ciclo)
+                else: return [lista_arg[0], lista_simbs_args_somas]
 
-                    return arg_sep
+            else: return self.Reescrev_expr3(lista_arg, lista_args_exts, args_ints_ants, list_num_args_soma, lista_simbs_args_somas, ciclo)
 
-            else: return self.Reescrev_lista(lista_arg, lista_args_exts, args_ints_ants)
+    def Reescrev_expr2(self, expr, ciclo):
+
+        expr_eval = Mul(expr, 1, evaluate=False)
+        lista_expr = self.Decomp_expr(expr_eval)
+        del(lista_expr[1][-1])
+        lista_expr[0] = expr
+        expr_mod = self.Reescrev_expr3(lista_expr, [], [lista_expr[0]], [0], [], ciclo)
+
+        if ciclo==1: return self.Reescrev_expr2(expr_mod[0], 2)
+        else: return expr_mod
 
     def Reescrev_expr(self, expr):
 
-        lista_expr = self.Decomp_expr(expr)
-        expr_mod = self.Reescrev_lista(lista_expr, [], [lista_expr[0]])
-
+        expr_mod = self.Reescrev_expr2(expr, 1)
         return expr_mod
 
 class Sistema:
@@ -376,6 +453,8 @@ class Sistema:
             #Energia interna
 
             energia_interna = -diff(log_func_part, β)
+
+            #energia_interna = n*(Sum(g,(i,0,5))/Sum(k,(i,0,5)) - Sum(n,(i,0,5))**2/Sum(k,(i,0,5))**2)
 
             #Entropia reduzida
 
@@ -807,6 +886,15 @@ class Resultados:
             str_latex_expr = (r"\begin{eqnarray*}" + self.expr_graf[1][0] + sp.latex(self.expr_graf[1][1]) + r"\end{eqnarray*}")
             str_latex_expr = str_latex_expr.replace('\cdot','').replace('log','ln')
 
+            for dict_simbs in self.expr[1]:
+
+                lista_simb_args = list(dict_simbs.items())
+
+                for simb_args in lista_simb_args: 
+                    
+                    arg_soma = sp.latex(simb_args[0])
+                    str_latex_expr = str_latex_expr.replace(int(arg_soma[0]=='-')*'+ ' + str(simb_args[1]), arg_soma)
+
             for nome_simb in lista_nome_simbs: str_latex_expr = str_latex_expr.replace(nome_simb[0], nome_simb[1])
 
             parenteses = [[ind, car] for ind, car in list(enumerate(str_latex_expr)) if car==')' or car=='('][2:]
@@ -905,7 +993,7 @@ class Resultados:
         self.func = funcao
         self.forma = 'compacta'
         self.expr = self.sistema.Propriedades(self.func[0], self.forma, 'T')
-        expr_tex = self.ExpressãoTeX([self.lista_resultados[1][0],(self.func[1] + '(T)' + '=', self.expr)])
+        expr_tex = self.ExpressãoTeX([self.lista_resultados[1][0],(self.func[1] + '(T)' + '=', self.expr[0])])
 
         try: fig_eq
         except NameError: fig_eq = None
