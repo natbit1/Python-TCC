@@ -175,11 +175,20 @@ class Expressões:
 
         return arg_mod
     
+    def CondSoma(self, arg):
+
+        cond1 = 'log' in str(arg)
+        cond2 = str(arg)[0]=='-'
+        conds = cond1 or cond2
+
+        return conds
+    
     def OrdenarSoma(self, arg, ind):
 
-        lista_args_ints_pos = [arg_int for arg_int in arg.args if str(arg_int)[0]!='-']
-        lista_args_ints_neg = [arg_int for arg_int in arg.args if str(arg_int)[0]=='-']
-        lista_args_ints = lista_args_ints_pos + lista_args_ints_neg
+        lista_args_cond = [arg_int for arg_int in arg.args if self.CondSoma(arg_int)]
+        lista_args_ncond = [arg_int for arg_int in arg.args if not self.CondSoma(arg_int)]
+
+        lista_args_ints = lista_args_ncond + lista_args_cond
         dict_args_ints = {arg_int: self.Symbol(['A_{' + str(lista_args_ints.index(arg_int) + ind + 1) + '}', (True, True, True, True)]) for arg_int in lista_args_ints}
 
         for arg_int in arg.args: arg = arg.subs(arg_int, dict_args_ints[arg_int])
@@ -288,7 +297,7 @@ class Expressões:
                 
                 arg_sep = self.SepararExpr(lista_args_ints.pop(0)[0], lista_simbs_args_somas)
 
-                if isinstance(arg_sep, Add) and str(arg_sep)[0]=='-':
+                if isinstance(arg_sep, Add) and self.CondSoma(arg_sep):
 
                     num_args_soma = list_num_args_soma.pop(0)
                     list_num_args_soma = list_num_args_soma + [len(arg_sep.args)]
@@ -884,7 +893,6 @@ class Resultados:
         if self.expr_graf[0]==self.lista_resultados[0][1] or self.expr_graf[0]==self.lista_resultados[1][0]: #Se a expressão for uma equação
 
             str_latex_expr = (r"\begin{eqnarray*}" + self.expr_graf[1][0] + sp.latex(self.expr_graf[1][1]) + r"\end{eqnarray*}")
-            str_latex_expr = str_latex_expr.replace('\cdot','').replace('log','ln')
 
             for dict_simbs in self.expr[1]:
 
@@ -896,6 +904,8 @@ class Resultados:
                     str_latex_expr = str_latex_expr.replace(int(arg_soma[0]=='-')*'+ ' + str(simb_args[1]), arg_soma)
 
             for nome_simb in lista_nome_simbs: str_latex_expr = str_latex_expr.replace(nome_simb[0], nome_simb[1])
+
+            str_latex_expr = str_latex_expr.replace('\cdot','').replace('log','ln')
 
             parenteses = [[ind, car] for ind, car in list(enumerate(str_latex_expr)) if car==')' or car=='('][2:]
             lista_seps = [('(', '[', '{'), (')', ']', '}')]
