@@ -1002,9 +1002,7 @@ class Resultados:
         
         # const_mul = [n*const_J, n*k, n*const_J, k/const_J, n*g*μB, n*(g*μB)**2/k*t]
 
-        self.expr = self.sistema.Propriedades(func[0], 'expandida', 'T')[0]
-
-        print(self.expr)
+        expr = self.sistema.Propriedades(func[0], 'expandida', 'T')[0]
 
         # self.expr_graf = self.expr.subs(t, const_J*x/k)
         # self.expr_graf = self.expr/const_mul[self.sistema.lista_propriedades.index(self.func)]
