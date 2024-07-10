@@ -221,20 +221,25 @@ class Expressões:
     def ExtrairArgs(self, expr):
 
         if not isinstance(expr, Expr) or len(expr.args) == 0: return [expr]
-        else: 
-            
-            if isinstance(expr, Mul) and expr.args[-1]!=1:
+        else:
 
+            if isinstance(expr, Mul) and any(isinstance(arg, Mul) for arg in expr.args) and expr.args[-1]!=1:
+
+                arg = expr
                 lista_args = []
+                
+                while any(isinstance(arg_int, Mul) for arg_int in arg.args):
 
-                for arg in expr.args:
+                    for arg_int in arg.args:
 
-                    if isinstance(arg, Mul): lista_args = lista_args + [arg_int for arg_int in arg.args]
-                    else: lista_args = lista_args + [arg]
+                        if isinstance(arg_int, Mul): arg = arg_int
+                        else: lista_args = lista_args + [arg_int]
 
-                return [expr, [self.ExtrairArgs(arg) for arg in lista_args]]
+                lista_args = lista_args + list(arg.args)
 
-            else: return [expr, [self.ExtrairArgs(arg) for arg in expr.args if type(arg)!=Tuple]]
+            else: lista_args = list(expr.args)
+                
+            return [expr, [self.ExtrairArgs(arg) for arg in lista_args if type(arg)!=Tuple]]
 
     def AltArg(self, arg, arg_ant, arg_novo):
 
@@ -270,9 +275,10 @@ class Expressões:
                 arg_pot = self.SimpPot(arg_fat)
                 arg_mod = arg_pot
             
-            else: 
-                
-                arg_sep = self.SepararArg(lista_args_ints.pop(0)[0], lista_simbs_args_somas)
+            else:
+
+                argh = lista_args_ints.pop(0)[0]
+                arg_sep = self.SepararArg(argh, lista_simbs_args_somas)
 
                 if isinstance(arg_sep, Add) and ('log' in str(arg_sep) or str(arg_sep)[0]=='-'):
 
@@ -458,11 +464,12 @@ class Sistema:
 
             #Energia interna reduzida
 
-            energia_interna = simplify(-diff(log_func_part,β))
+            energia_interna = -diff(log_func_part,β)
 
             #Entropia reduzida
 
-            entropia = k*(β*simplify(energia_interna) + ln(self.FunçãoDePartição(forma)))
+            entropia = simplify(k*β*energia_interna) + k*expand_log(log_func_part)
+            #entropia = k*(β*simplify(energia_interna) + ln(self.FunçãoDePartição(forma)))
 
             #Energia livre de Helmholtz reduzida
             
@@ -494,10 +501,10 @@ class Sistema:
 
         if var == 'T': f = f.subs(β,1/(k*t))
 
-        #expr = self.expr.ReescrevExpr(func)
+        # if forma==self.lista_forma_expr[0]: expr = self.expr.ReescrevExpr(f)
+        # else: expr = [f, []]
 
-        if forma==self.lista_forma_expr[0]: expr = self.expr.ReescrevExpr(f)
-        else: expr = [f, []]
+        expr = self.expr.ReescrevExpr(f)
 
         return expr
         
@@ -965,7 +972,7 @@ class Resultados:
 
         self.AjusteExpr()
 
-        forma = 'compacta'
+        forma = 'expandida'
         expr = self.sistema.Propriedades(func[0], forma, 'T')
         expr_tex = self.ExpressãoTeX([self.lista_resultados[1][0], (func[1] + '(T)' + '=', expr)])
 
@@ -998,14 +1005,25 @@ class Resultados:
         self.simb_vals = (True, True, True, True) #real = True, constant = True, positive = True, comutative = True
         self.var_vals = (True, False, True, True) #real = True, constant = False, positive = True, comutative = True
 
+        expr = Expressões(self.sistema.sinal_J)
+
+        g = expr.CriarSimb(['Constante giromagnética', self.simb_vals])
+        k = expr.CriarSimb(['Constante de Boltzmann', self.simb_vals]) #Constante de Boltzmann
+        n = expr.CriarSimb(['Número de dímeros', self.simb_vals]) #Número de dímeros
+        μ0 = expr.CriarSimb(['Momento do magnético do spin', self.simb_vals]) #Permeabilidade magnética do vácuo
+        μB = expr.CriarSimb(['Momento do campo magnético', self.simb_vals]) #Permeabilidade magnética do vácuo
+        β = expr.CriarSimb(['Fator de Boltzmann', self.var_vals])  #Fator beta (β = 1/(kT))
+        t = expr.CriarSimb(['Temperatura', self.var_vals])  #Variável de substituição
+        x = expr.CriarSimb(['x', self.var_vals])
+
         # expres = Expressões(self.sistema.sinal_J)
         
-        # const_mul = [n*const_J, n*k, n*const_J, k/const_J, n*g*μB, n*(g*μB)**2/k*t]
+        const_mul = [n*const_J, n*k, n*const_J, k/const_J, n*g*μB, n*(g*μB)**2/k*t]
 
-        expr = self.sistema.Propriedades(func[0], 'expandida', 'T')[0]
+        #expr_graf = self.sistema.Propriedades(func[0], 'expandida', 'T')[0]
 
-        # self.expr_graf = self.expr.subs(t, const_J*x/k)
-        # self.expr_graf = self.expr/const_mul[self.sistema.lista_propriedades.index(self.func)]
+        #expr_graf = expr_graf.subs(t, const_J*x/k)
+        #expr_graf = expr_graf/const_mul[self.sistema.lista_propriedades.index(func)]
 
         # fig_graf = Figure(figsize=(6, 6), dpi=100)
         # fig_graf.subplots_adjust(left=self.marg_hori_graf, right=1-self.marg_hori_graf, top=1-self.marg_topo_graf, bottom=self.marg_base_graf)
