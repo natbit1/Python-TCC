@@ -69,15 +69,7 @@ class Expressões:
             terms = Add.make_args(arg)
             fator_comum = terms[0]
 
-            for term in terms:  
-                    
-                if isinstance(term, log) and isinstance(term.args[0], Pow):
-
-                    term_mod = self.PotLog(term)
-                    arg = arg.subs(term, term_mod)
-                    term = term_mod
-
-                fator_comum = gcd(fator_comum, term)
+            for term in terms: fator_comum = gcd(fator_comum, term)
 
             if fator_comum.args: lista_args_fc = [arg_int for arg_int in fator_comum.args if (isinstance(arg_int, Pow) and not arg_int.base.args) or not arg_int.args]
             else: lista_args_fc = [fator_comum]
@@ -129,13 +121,18 @@ class Expressões:
 
         return arg_mod
     
-    def SepararArg(self, arg,  lista_simbs_args_somas):
+    def SepararArg(self, arg, lista_simbs_args_somas):
 
-        if isinstance(arg, Mul) and 'Sum' in str(self.FormatArg(arg, lista_simbs_args_somas)) and '/' in str(self.FormatArg(arg, lista_simbs_args_somas)):
+        arvore_args = self.ArvoreArgs(arg)
+        lista_args = self.ListaArgs(self.ArvoreArgs(self.FormatArg(arg, lista_simbs_args_somas)))
 
-            lista_args_ints = [arg_int[0] for arg_int in self.ExtrairArgs(arg)[1]]
-            lista_args_simb = [arg_int for arg_int in lista_args_ints if not 'Sum' in str(self.FormatArg(arg_int, lista_simbs_args_somas))]
-            lista_args_sums = [arg_int for arg_int in lista_args_ints if 'Sum' in str(self.FormatArg(arg_int, lista_simbs_args_somas))]
+        print('\n',lista_args)
+
+        if isinstance(arg, Mul) and any(isinstance(arg_int_int, Pow) and arg_int_int.base.args and arg_int_int.exp.is_negative for arg_int_int in lista_args):
+
+            lista_args_ints = [arg_int[0] for arg_int in arvore_args[1]]
+            lista_args_simb = [arg_int for arg_int in lista_args_ints if not 'exp' in str(self.FormatArg(arg_int, lista_simbs_args_somas))]
+            lista_args_sums = [arg_int for arg_int in lista_args_ints if 'exp' in str(self.FormatArg(arg_int, lista_simbs_args_somas))]
 
             if -1 in lista_args_simb and len(lista_args_simb)>1 or -1 not in lista_args_simb and len(lista_args_simb)>=1:
 
@@ -167,7 +164,7 @@ class Expressões:
 
         return arg_mod
     
-    def OrdenarSoma(self, arg, ind):                                                                                                                                                              
+    def OrdenarSoma(self, arg, ind):                                                                                                                                                           
 
         lista_args_cond = [arg_int for arg_int in arg.args if 'log' in str(arg_int) or str(arg_int)[0]=='-']
         lista_args_ncond = [arg_int for arg_int in arg.args if not ('log' in str(arg_int) or str(arg_int)[0]=='-')]
@@ -182,7 +179,7 @@ class Expressões:
     
     def SinalSum(self, arg):
 
-        if isinstance(arg, Sum): 
+        if isinstance(arg, Sum):
             
             if isinstance(arg.args[0], Mul): lista_arg_int_soma = [arg_int for arg_int in arg.args[0].args]
             else: lista_arg_int_soma = [arg.args[0]]
@@ -218,7 +215,7 @@ class Expressões:
 
         return arg_mod
 
-    def ExtrairArgs(self, expr):
+    def ArvoreArgs(self, expr):
 
         if not isinstance(expr, Expr) or len(expr.args) == 0: return [expr]
         else:
@@ -239,18 +236,29 @@ class Expressões:
 
             else: lista_args = list(expr.args)
                 
-            return [expr, [self.ExtrairArgs(arg) for arg in lista_args if type(arg)!=Tuple]]
+            return [expr, [self.ArvoreArgs(arg) for arg in lista_args if type(arg)!=Tuple]]
+        
+    def ListaArgs(self, arvore_args):
+
+        lista_args = []
+
+        for el in arvore_args:
+
+            if isinstance(el, list): lista_args.extend(self.ListaArgs(el))
+            else: lista_args.append(el)
+
+        return lista_args
 
     def AltArg(self, arg, arg_ant, arg_novo):
 
         if isinstance(arg, Add) and any(isinstance(arg_int, Pow) and not arg_int.exp.is_negative for arg_int in arg_ant.args):
 
             lista_args_soma = [arg_novo if arg==arg_ant else arg for arg in arg.args]
-            expr_mod = Add(*lista_args_soma, evaluate=False)
+            arg_mod = Add(*lista_args_soma, evaluate=False)
             
-        else: expr_mod = arg.subs(arg_ant, arg_novo)
+        else: arg_mod = arg.subs(arg_ant, arg_novo)
 
-        return expr_mod
+        return arg_mod
 
     def ReescrevExpr3(self, lista_arg, lista_args_exts, args_ints_ants, list_num_args_soma, lista_simbs_args_somas, ciclo):
 
@@ -305,7 +313,7 @@ class Expressões:
     def ReescrevExpr2(self, expr, ciclo):
 
         expr_eval = Mul(expr, 1, evaluate=False)
-        lista_expr = self.ExtrairArgs(expr_eval)
+        lista_expr = self.ArvoreArgs(expr_eval)
         del(lista_expr[1][-1])
         lista_expr[0] = expr
         expr_mod = self.ReescrevExpr3(lista_expr, [], [lista_expr[0]], [0], [], ciclo)
@@ -972,7 +980,7 @@ class Resultados:
 
         self.AjusteExpr()
 
-        forma = 'expandida'
+        forma = 'compacta'
         expr = self.sistema.Propriedades(func[0], forma, 'T')
         expr_tex = self.ExpressãoTeX([self.lista_resultados[1][0], (func[1] + '(T)' + '=', expr)])
 
