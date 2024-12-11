@@ -8,7 +8,6 @@ from sympy.physics.quantum.cg import CG
 from sympy.physics.quantum.spin import JzKet
 from sympy.core.containers import Tuple
 from sympy import *
-from sympy.core.numbers import Exp1
 from tkinter import *
 from tkinter import messagebox
 from matplotlib import rcParams
@@ -62,56 +61,25 @@ class Expressões:
             for simb_args in lista_simb_args: arg = arg.subs(simb_args[1], simb_args[0])
 
         return arg
-    
-    def DividirArg(self, arg): #Essa função separa o numerador e o denominador de uma expressão
-
-        lista_args_num_arg, lista_args_den_arg = [], []
-
-        if isinstance(arg, Pow) or not arg.args: arg = Mul(arg,1,evaluate=False)
-
-        for arg_int in arg.args:
-
-            if not arg_int.args and not isinstance(arg_int, Symbol):
-
-                lista_args_num_arg = lista_args_num_arg + [arg_int.p]
-                lista_args_den_arg = lista_args_den_arg + [arg_int.q]
-
-            else: 
-
-                if isinstance(arg_int, Pow) and arg_int.exp.is_negative: lista_args_den_arg = lista_args_den_arg + [Pow(arg_int.base, -arg_int.exp)]
-                else: lista_args_num_arg = lista_args_num_arg + [arg_int]
-
-        num_a = Mul(*lista_args_num_arg)
-        den_a = Mul(*lista_args_den_arg)
-
-        return (num_a, den_a)
-
-    def MDC(self, arg1, arg2):
-        
-        num_arg1, den_arg1 = self.DividirArg(arg1)
-        num_arg2, den_arg2 = self.DividirArg(arg2)
-        
-        num_fc = gcd(num_arg1, num_arg2)
-        den_fc = gcd(den_arg1, den_arg2)
-
-        return simplify(num_fc/den_fc)
 
     def Fatorar(self, arg):
 
         if isinstance(arg, Add):
+    
+            terms = Add.make_args(arg)
+            fator_comum = terms[0]
 
-            args_soma = Add.make_args(arg)
-            args_soma = [Mul(*arg.args) if isinstance(arg, Mul) else arg for arg in args_soma]
-            fator_comum = args_soma[0]
+            for term in terms: fator_comum = gcd(fator_comum, term)
 
-            for arg in args_soma: fator_comum = self.MDC(fator_comum, arg)
+            if fator_comum.args: lista_args_fc = [arg_int for arg_int in fator_comum.args if (isinstance(arg_int, Pow) and not arg_int.base.args) or not arg_int.args]
+            else: lista_args_fc = [fator_comum]
 
-            if fator_comum!=1 and not any('Sum' in str(arg_int) for arg_int in fator_comum.args): 
+            fator_comum_simb = Mul(*lista_args_fc)
+
+            if fator_comum!=1 and not any(isinstance(arg_int, Sum) for arg_int in fator_comum.args): 
                 
-                lista_arg_int_mod = [self.SimpPot(arg_int/fator_comum) for arg_int in arg.args]
-                val_bl = not (any(isinstance(arg_int, Mul) and any(isinstance(arg_int_int, Pow) and arg_int_int.base.args for arg_int_int in arg_int.args) 
-                          for arg_int in lista_arg_int_mod) or any(isinstance(arg_int, Pow) and arg_int.base.args for arg_int in lista_arg_int_mod))
-                arg_mod = Mul(Add(*lista_arg_int_mod, evaluate=val_bl), fator_comum, evaluate=False)
+                lista_arg_int_mod = [self.SimpPot(arg_int/fator_comum_simb) for arg_int in arg.args]
+                arg_mod = Mul(Add(*lista_arg_int_mod, evaluate=False), fator_comum_simb, evaluate=False)
 
             else: arg_mod = arg
 
@@ -126,28 +94,25 @@ class Expressões:
             arg = Mul(*arg.args, evaluate=True)
         
             if any(isinstance(arg_int, Pow) for arg_int in arg.args):
-            
-                lista_arg_simbs_pot = []
+                
+                lista_arg_pots = []
                 pots = []
-                val_sinal = []
 
                 for base, expo in arg.as_powers_dict().items():
-                        
-                    if base.is_negative: 
 
-                        val_sinal = [-1]
-                        lista_arg_simbs_pot = lista_arg_simbs_pot + [(-base, expo)]
-
-                    else:
-                        
-                        if expo<0 and type(base)!=Exp1: lista_arg_simbs_pot = lista_arg_simbs_pot + [(1/base, -expo)]
-                        else: lista_arg_simbs_pot = lista_arg_simbs_pot + [(base, expo)]
+                    if expo>0: lista_arg_pots = lista_arg_pots + [(base, expo)]
+                    else: lista_arg_pots = lista_arg_pots + [(1/base, -expo)]
 
                 dic_agrupado = defaultdict(list)
                 
-                for base, expo in lista_arg_simbs_pot: dic_agrupado[expo].append(base)
-                lista_arg_simbs_pot = [(base, exp) for exp, base in dic_agrupado.items()] #Convertendo os itens do dicionário na lista de tuplas desejada
-                pots = val_sinal + [Pow(Mul(*arg[0]), arg[1], evaluate=arg[1]==1 or isinstance(Mul(*arg[0]), Pow)) for arg in lista_arg_simbs_pot if Mul(*arg[0])!=1]
+                for base, expo in lista_arg_pots: dic_agrupado[expo].append(base)
+                lista_arg_pots = [(base, exp) for exp, base in dic_agrupado.items()] #Convertendo os itens do dicionário na lista de tuplas desejada
+
+                for j in range(len(lista_arg_pots)):
+
+                    prod_bases = Mul(*lista_arg_pots[j][0])
+                    pots = pots + [Pow(prod_bases, lista_arg_pots[j][1], evaluate=lista_arg_pots[j][1]==1 or isinstance(prod_bases, Pow))]
+
                 arg_mod = Mul(*pots, evaluate=False)
 
             else: arg_mod = arg
@@ -160,6 +125,8 @@ class Expressões:
 
         arvore_args = self.ArvoreArgs(arg)
         lista_args = self.ListaArgs(self.ArvoreArgs(self.FormatArg(arg, lista_simbs_args_somas)))
+
+        print('\n',lista_args)
 
         if isinstance(arg, Mul) and any(isinstance(arg_int_int, Pow) and arg_int_int.base.args and arg_int_int.exp.is_negative for arg_int_int in lista_args):
 
