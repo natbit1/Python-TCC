@@ -1208,23 +1208,23 @@ class Interface:
 
         #Checkboxes e labels
 
-        self.canva_checkbox = Canvas(self.janela, width = 50, height = 50, bg=self.cor_ctrle_frames, highlightthickness = 0)
+        self.canva_cm = Canvas(self.janela, width = 50, height = 50, bg=self.cor_ctrle_frames, highlightthickness = 0)
 
-        lbl_J_pos = Label(self.canva_checkbox, text="J > 0: ", bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold'))
-        lbl_J_neg = Label(self.canva_checkbox, text="J < 0: ", bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold'))
+        lbl_J_pos = Label(self.canva_cm, text="J > 0: ", bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold'))
+        lbl_est_2 = Label(self.canva_cm, text="J < 0: ", bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold'))
 
         larg_J_pos = lbl_J_pos.winfo_reqwidth()
-        larg_J_neg = lbl_J_neg.winfo_reqwidth()
+        larg_J_neg = lbl_est_2.winfo_reqwidth()
 
         larg_canva_cb = 2*(self.marg_lbl_canva_x + self.diam_checkbox + self.marg_lbl_cb) + larg_J_pos + larg_J_neg + self.marg_cb_lbl #Largura do canva
         alt_canva_cb = 2*self.marg_cb_canva_y + self.diam_checkbox #Altura do canva
         relx_canva_cb = relx_entr_int_dip + self.lar_entradas + self.marg_cvcb_entr #posição relativa x do canva
         
         lbl_J_pos.place(relx = self.marg_lbl_canva_x/larg_canva_cb, rely = 0.20)
-        lbl_J_neg.place(relx = 1 - (self.marg_lbl_canva_x + self.diam_checkbox + self.marg_lbl_cb + larg_J_neg)/larg_canva_cb, rely = 0.20)
+        lbl_est_2.place(relx = 1 - (self.marg_lbl_canva_x + self.diam_checkbox + self.marg_lbl_cb + larg_J_neg)/larg_canva_cb, rely = 0.20)
         
-        self.canva_checkbox.config(width = larg_canva_cb, height = alt_canva_cb) #Alterando as dimensões do canva checkbox após ser criado
-        self.canva_checkbox.place(relx = relx_canva_cb, rely = self.rely_cvcb) #Posicionando o canva checkbox na janela
+        self.canva_cm.config(width = larg_canva_cb, height = alt_canva_cb) #Alterando as dimensões do canva checkbox após ser criado
+        self.canva_cm.place(relx = relx_canva_cb, rely = self.rely_cvcb) #Posicionando o canva checkbox na janela
 
         x_esq_1, y_esq_1  = self.marg_lbl_canva_x + larg_J_pos + self.marg_lbl_cb, self.marg_cb_canva_y #coordenadas do ponto esquerdo do checkbox 1
         x_dir_1, y_dir_1 = x_esq_1 + self.diam_checkbox, y_esq_1 + self.diam_checkbox #coordenadas do ponto direito do checkbox 1 
@@ -1232,13 +1232,13 @@ class Interface:
         x_esq_2, y_esq_2 = x_dir_1 + self.marg_cb_lbl + larg_J_neg + self.marg_lbl_cb, y_esq_1 #coordenadas do ponto esquerdo checkbox 2
         x_dir_2, y_dir_2 = x_esq_2 + self.diam_checkbox, y_dir_1 #coordenadas do ponto direito do checkbox 2
 
-        self.coords_checkboxes = [(x_esq_1, y_esq_1, x_dir_1, y_dir_1), (x_esq_2, y_esq_2, x_dir_2, y_dir_2)] 
+        self.coords_cm = [(x_esq_1, y_esq_1, x_dir_1, y_dir_1), (x_esq_2, y_esq_2, x_dir_2, y_dir_2)] 
 
         self.val_logico_cb = [False, False]
 
-        self.canva_checkbox.bind("<Button-1>", self.SelecionarCB)
+        self.canva_cm.bind("<Button-1>", self.SelecionarCB)
 
-        self.MarcarCB()
+        self.Marcar_Desmarcar_Cm()
 
         #Botão input
 
@@ -1311,22 +1311,22 @@ class Interface:
 
             x, y = evento.x, evento.y #capturando as coordenadas do botão esquerdo do mouse ao ser pressionado
 
-            for i, (x0, y0, x1, y1) in enumerate(self.coords_checkboxes): 
+            for i, (x0, y0, x1, y1) in enumerate(self.coords_cm): 
 
                 if x0 <= x <= x1 and y0 <= y <= y1 and self.val_logico_cb[i] == False: #se as coordenadas do botão do mouse estiver sobre o checkbox e se o valor lógico dele for falso
 
                     self.val_logico_cb[i] = True #ele muda para verdadeiro
                     self.val_logico_cb[i-1] = False #o outro checkbox muda para falso
 
-                    self.MarcarCB() #e a marcação no interior do checkbox aparece
+                    self.Marcar_Desmarcar_Cm() #e a marcação no interior do checkbox aparece
 
-    def MarcarCB(self): #Essa função cria a marcação no interior do checkbox quando ele é selecionado
+    def Marcar_Desmarcar_Cm(self): #Essa função cria a marcação no interior do checkbox quando ele é selecionado
 
-        self.canva_checkbox.delete("all") #limpando o canva dos checkboxes
+        self.canva_cm.delete("all") #limpando o canva dos checkboxes
 
-        for i, (valor_logico, (x0, y0, x1, y1)) in enumerate(zip(self.val_logico_cb, self.coords_checkboxes)):
+        for i, (valor_logico, (x0, y0, x1, y1)) in enumerate(zip(self.val_logico_cb, self.coords_cm)):
 
-            self.canva_checkbox.create_oval(x0, y0, x1, y1, outline="black", width=2, fill="white" if valor_logico else "white") #Criando o círculo dos checkboxes
+            self.canva_cm.create_oval(x0, y0, x1, y1, outline="black", width=2, fill="white" if valor_logico else "white") #Criando o círculo dos checkboxes
 
             if valor_logico: #se o valor lógico de um checkbox for TRUE,
 
@@ -1336,7 +1336,7 @@ class Interface:
                 centro_cb_y = (y0 + y1) / 2
                 espaçamento = 6.4
 
-                self.canva_checkbox.create_oval(centro_cb_x - espaçamento, centro_cb_y - espaçamento, centro_cb_x + espaçamento, centro_cb_y + espaçamento, outline="black", width=0, fill="black") #e o círculo interno é criado com uma margem especificada
+                self.canva_cm.create_oval(centro_cb_x - espaçamento, centro_cb_y - espaçamento, centro_cb_x + espaçamento, centro_cb_y + espaçamento, outline="black", width=0, fill="black") #e o círculo interno é criado com uma margem especificada
 
     def PressSetaEsqDado(self, evento):
         
@@ -1430,7 +1430,7 @@ class Interface:
         self.resultado.PlotDiagrama(dado)
         self.lrel_lbl_plot = self.lbl_tit_plot.winfo_reqwidth()/self.larg_canva_bs
         self.lbl_tit_plot.place(relx = (1 - self.lrel_lbl_plot)/2, rely = self.rely_tit_graf)
-        canvas_dado_en = FigureCanvasTkAgg(fig_dado_en, master=self.frame_plots)
+        canvas_dado_en = FigureCanvasTkAgg(fig_dado_en, self.janela=self.frame_plots)
         canvas_dado_en.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
         canvas_dado_en.draw()
 
@@ -1443,10 +1443,10 @@ class Interface:
         self.resultado.PlotGrafico(prop)
         self.lrel_lbl_plot = self.lbl_tit_plot.winfo_reqwidth()/self.larg_canva_bs
         self.lbl_tit_plot.place(relx = (1 - self.lrel_lbl_plot)/2, rely = self.rely_tit_graf)
-        canvas_expr = FigureCanvasTkAgg(fig_eq, master=self.frame_exprs)
+        canvas_expr = FigureCanvasTkAgg(fig_eq, self.janela=self.frame_exprs)
         canvas_expr.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
         #canvas_expr.draw()
-        canvas_graf = FigureCanvasTkAgg(fig_graf, master=self.frame_plots)
+        canvas_graf = FigureCanvasTkAgg(fig_graf, self.janela=self.frame_plots)
         canvas_graf.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
         #canvas_graf.draw()
 
