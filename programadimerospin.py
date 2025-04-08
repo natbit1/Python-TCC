@@ -1321,6 +1321,7 @@ class Interface:
 
     def PassarPlot(self, indice):
 
+<<<<<<< HEAD
         print(indice)
 
         str_result = self.dados_plot[indice]
@@ -1333,6 +1334,18 @@ class Interface:
         rely_frame_exprs = self.rely_frame_cplot + self.alt_frame_setas + self.marg_dados_frams
         rely_frame_plots = rely_frame_exprs + indice*(self.alt_frame_exprs + self.marg_dados_frams)
 
+=======
+        str_result = self.dados_plot[indice]
+        self.lbl_tit_diag.config(text = str_result)
+        dado = self.lista_str_result[0][indice]
+        self.lbl_tit_plot1.config(text = dado)
+        
+        rely_frame_cdado1 = self.alt_frame_input + self.marg_frames_y + self.marg_ctrle_frams
+        self.rely_frame_cplot = rely_frame_cdado1 + self.alt_frame_setas + self.marg_ctrle_frams
+        rely_frame_exprs = self.rely_frame_cplot + self.alt_frame_setas + self.marg_dados_frams
+        rely_frame_plots = rely_frame_exprs + indice*(self.alt_frame_exprs + self.marg_dados_frams)
+
+>>>>>>> 0eeb3570e1086f60cc7b2ef6fa7e3cc75776febd
         self.frame_cdado1.place(relx = self.marg_frames_x, rely = rely_frame_cdado1, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas)
         self.frame_cplot.place(relx = self.marg_frames_x, rely = self.rely_frame_cplot, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas)
         self.frame_exprs.place(relx = self.marg_frames_x, rely = rely_frame_exprs, relwidth = 1 - 2*self.marg_frames_x, relheight = indice*self.alt_frame_exprs)
