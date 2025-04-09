@@ -1036,9 +1036,9 @@ class Interface:
         #Frames
 
         frame_input = Frame(self.janela, bd=4, bg=self.cor_ctrle_frames, highlightbackground=self.cor_borda_frames, highlightthickness=self.larg_borda_frames)
-        self.frame_cdado1 = Frame(self.janela, bd=4, bg=self.cor_ctrle_frames, highlightbackground=self.cor_borda_frames, highlightthickness=self.larg_borda_frames)
-        self.frame_cdado2 = Frame(self.janela, bd=4, bg=self.cor_ctrle_frames, highlightbackground=self.cor_borda_frames, highlightthickness=self.larg_borda_frames)
-        self.frame_cplot = Frame(self.janela, bd=4, bg=self.cor_ctrle_frames, highlightbackground=self.cor_borda_frames, highlightthickness=self.larg_borda_frames)
+        self.frame_select_1 = Frame(self.janela, bd=4, bg=self.cor_ctrle_frames, highlightbackground=self.cor_borda_frames, highlightthickness=self.larg_borda_frames)
+        self.frame_select_2 = Frame(self.janela, bd=4, bg=self.cor_ctrle_frames, highlightbackground=self.cor_borda_frames, highlightthickness=self.larg_borda_frames)
+        self.frame_select_3 = Frame(self.janela, bd=4, bg=self.cor_ctrle_frames, highlightbackground=self.cor_borda_frames, highlightthickness=self.larg_borda_frames)
         self.frame_exprs = Frame(self.janela, bd=4, bg=self.cor_dados_frames, highlightbackground=self.cor_borda_frames, highlightthickness=self.larg_borda_frames)
         self.frame_plots = Frame(self.janela, bd=4, bg=self.cor_dados_frames, highlightbackground=self.cor_borda_frames, highlightthickness=self.larg_borda_frames)
 
@@ -1135,15 +1135,15 @@ class Interface:
 
         #Botões setas
 
-        self.canva_setas_diagr1 = Canvas(self.frame_cdado1, width = 200, height = self.alt_bsetas + 2*self.lar_lin_ext_setas, bg=self.cor_ctrle_frames, highlightthickness = 0)
-        self.canva_setas_diagr2 = Canvas(self.frame_cdado2, width = 200, height = self.alt_bsetas + 2*self.lar_lin_ext_setas, bg=self.cor_ctrle_frames, highlightthickness = 0)
-        self.canva_setas_grafs = Canvas(self.frame_cplot, width = 200, height = self.alt_bsetas + 2*self.lar_lin_ext_setas, bg=self.cor_ctrle_frames, highlightthickness = 0)
+        self.canva_setas_1 = Canvas(self.frame_select_1, width = 200, height = self.alt_bsetas + 2*self.lar_lin_ext_setas, bg=self.cor_ctrle_frames, highlightthickness = 0)
+        self.canva_setas_2 = Canvas(self.frame_select_2, width = 200, height = self.alt_bsetas + 2*self.lar_lin_ext_setas, bg=self.cor_ctrle_frames, highlightthickness = 0)
+        self.canva_setas_3 = Canvas(self.frame_select_3, width = 200, height = self.alt_bsetas + 2*self.lar_lin_ext_setas, bg=self.cor_ctrle_frames, highlightthickness = 0)
 
-        self.lbl_tit_diag = Label(self.canva_setas_diagr1, text = '', bg=self.cor_ctrle_frames, fg=self.cor_labels, 
+        self.label1 = Label(self.canva_setas_1, text = '', bg=self.cor_ctrle_frames, fg=self.cor_labels, 
                        font=(self.font_labels,self.tam_labels,'bold'))
-        self.lbl_tit_plot1 = Label(self.canva_setas_grafs, text = '', bg=self.cor_ctrle_frames, fg=self.cor_labels, 
+        self.label2 = Label(self.canva_setas_2, text = '', bg=self.cor_ctrle_frames, fg=self.cor_labels, 
                        font=(self.font_labels,self.tam_labels,'bold'))
-        self.lbl_tit_plot2 = Label(self.canva_setas_diagr2, text = '', bg=self.cor_ctrle_frames, fg=self.cor_labels, 
+        self.label3 = Label(self.canva_setas_3, text = '', bg=self.cor_ctrle_frames, fg=self.cor_labels, 
                        font=(self.font_labels,self.tam_labels,'bold'))
         
         larg_bseta = ((3**1/2)/2)*self.alt_bsetas
@@ -1151,24 +1151,21 @@ class Interface:
         lrel_canva_bs = self.larg_canva_bs/self.lar_tela_pxls
         relx_canva_bs = (1 - lrel_canva_bs)/2
 
-        self.lrel_lbl_diag = self.lbl_tit_diag.winfo_reqwidth()/self.larg_canva_bs
-        self.lrel_lbl_plot1 = self.lbl_tit_plot1.winfo_reqwidth()/self.larg_canva_bs
-        self.lrel_lbl_plot2 = self.lbl_tit_plot2.winfo_reqwidth()/self.larg_canva_bs
+        self.lrel_lbl_1 = self.label1.winfo_reqwidth()/self.larg_canva_bs
+        self.lrel_lbl_2 = self.label2.winfo_reqwidth()/self.larg_canva_bs
+        self.lrel_lbl_3 = self.label3.winfo_reqwidth()/self.larg_canva_bs
 
-        self.canva_setas_diagr1.config(width = self.larg_canva_bs)
-        self.canva_setas_diagr2.config(width = self.larg_canva_bs)
-        self.canva_setas_grafs.config(width = self.larg_canva_bs)
+        self.canva_setas_1.config(width = self.larg_canva_bs)
+        self.canva_setas_2.config(width = self.larg_canva_bs)
+        self.canva_setas_3.config(width = self.larg_canva_bs)
 
-        self.canva_setas_diagr1.place(relx = relx_canva_bs, rely = self.rely_canva_bs)
-        self.canva_setas_diagr2.place(relx = relx_canva_bs, rely = self.rely_canva_bs)
-        self.canva_setas_grafs.place(relx = relx_canva_bs, rely = self.rely_canva_bs)
+        self.canva_setas_1.place(relx = relx_canva_bs, rely = self.rely_canva_bs)
+        self.canva_setas_2.place(relx = relx_canva_bs, rely = self.rely_canva_bs)
+        self.canva_setas_3.place(relx = relx_canva_bs, rely = self.rely_canva_bs)
 
-        self.canva_setas_diagr1.place(relx = relx_canva_bs, rely = self.rely_canva_bs)
-        self.canva_setas_grafs.place(relx = relx_canva_bs, rely = self.rely_canva_bs)
-
-        self.lbl_tit_diag.place(relx = (1 - self.lrel_lbl_diag)/2, rely = self.rely_tit_diag)
-        self.lbl_tit_plot1.place(relx = (1 - self.lrel_lbl_diag)/2, rely = self.rely_tit_graf)
-        self.lbl_tit_plot2.place(relx = (1 - self.lrel_lbl_diag)/2, rely = self.rely_tit_graf)
+        self.label1.place(relx = (1 - self.lrel_lbl_1)/2, rely = self.rely_tit_diag)
+        self.label2.place(relx = (1 - self.lrel_lbl_1)/2, rely = self.rely_tit_graf)
+        self.label3.place(relx = (1 - self.lrel_lbl_1)/2, rely = self.rely_tit_graf)
 
         x_esq_1, y_esq_1 = 0, self.alt_bsetas/2 + self.lar_lin_ext_setas
         x_inf_1, y_inf_1 = x_esq_1 + larg_bseta, y_esq_1 - self.alt_bsetas/2 - self.lar_lin_ext_setas
@@ -1181,32 +1178,32 @@ class Interface:
         pts_seta_esq = (x_esq_1, y_esq_1, x_inf_1, y_inf_1, x_sup_1, y_sup_1)
         pts_seta_dir = (x_dir_2, y_dir_2, x_inf_2, y_inf_2, x_sup_2, y_sup_2)
         
-        self.seta_esq_diag1 = self.canva_setas_diagr1.create_polygon(pts_seta_esq, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas)
-        self.seta_dir_diag1 = self.canva_setas_diagr1.create_polygon(pts_seta_dir, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas)
+        self.seta_esq_1 = self.canva_setas_1.create_polygon(pts_seta_esq, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas)
+        self.seta_dir_1 = self.canva_setas_1.create_polygon(pts_seta_dir, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas)
 
-        self.seta_esq_diag2 = self.canva_setas_diagr2.create_polygon(pts_seta_esq, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas)
-        self.seta_dir_diag2 = self.canva_setas_diagr2.create_polygon(pts_seta_dir, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas)
+        self.seta_esq_2 = self.canva_setas_2.create_polygon(pts_seta_esq, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas)
+        self.seta_dir_2 = self.canva_setas_2.create_polygon(pts_seta_dir, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas)
 
-        self.seta_esq_graf = self.canva_setas_grafs.create_polygon(pts_seta_esq, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas)
-        self.seta_dir_graf = self.canva_setas_grafs.create_polygon(pts_seta_dir, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas)
+        self.seta_esq_3 = self.canva_setas_3.create_polygon(pts_seta_esq, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas)
+        self.seta_dir_3 = self.canva_setas_3.create_polygon(pts_seta_dir, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas)
 
-        self.canva_setas_diagr1.tag_bind(self.seta_esq_diag1, '<ButtonPress-1>', self.PressSetaEsqDado1)
-        self.canva_setas_diagr1.tag_bind(self.seta_esq_diag1, '<ButtonRelease-1>', self.SoltarSetaEsqDado1)
+        self.canva_setas_1.tag_bind(self.seta_esq_1, '<ButtonPress-1>', self.PressSetaEsq1)
+        self.canva_setas_1.tag_bind(self.seta_esq_1, '<ButtonRelease-1>', self.SoltarSetaEsq1)
 
-        self.canva_setas_diagr1.tag_bind(self.seta_dir_diag1, '<ButtonPress-1>', self.PressSetaDirDado1)
-        self.canva_setas_diagr1.tag_bind(self.seta_dir_diag1, '<ButtonRelease-1>', self.SoltarSetaDirDado1)
+        self.canva_setas_1.tag_bind(self.seta_dir_1, '<ButtonPress-1>', self.PressSetaDir1)
+        self.canva_setas_1.tag_bind(self.seta_dir_1, '<ButtonRelease-1>', self.SoltarSetaDir1)
 
-        self.canva_setas_diagr2.tag_bind(self.seta_esq_diag2, '<ButtonPress-1>', self.PressSetaEsqDado2)
-        self.canva_setas_diagr2.tag_bind(self.seta_esq_diag2, '<ButtonRelease-1>', self.SoltarSetaEsqDado2)
+        self.canva_setas_2.tag_bind(self.seta_esq_2, '<ButtonPress-1>', self.PressSetaEsq2)
+        self.canva_setas_2.tag_bind(self.seta_esq_2, '<ButtonRelease-1>', self.SoltarSetaEsq2)
 
-        self.canva_setas_diagr2.tag_bind(self.seta_dir_diag2, '<ButtonPress-1>', self.PressSetaDirDado2)
-        self.canva_setas_diagr2.tag_bind(self.seta_dir_diag2, '<ButtonRelease-1>', self.SoltarSetaDirDado2)
+        self.canva_setas_2.tag_bind(self.seta_dir_2, '<ButtonPress-1>', self.PressSetaDir2)
+        self.canva_setas_2.tag_bind(self.seta_dir_2, '<ButtonRelease-1>', self.SoltarSetaDir2)
 
-        self.canva_setas_grafs.tag_bind(self.seta_esq_graf, '<ButtonPress-1>', self.PressSetaEsqPlot)
-        self.canva_setas_grafs.tag_bind(self.seta_esq_graf, '<ButtonRelease-1>', self.SoltarSetaEsqPlot)
+        self.canva_setas_3.tag_bind(self.seta_esq_3, '<ButtonPress-1>', self.PressSetaEsq3)
+        self.canva_setas_3.tag_bind(self.seta_esq_3, '<ButtonRelease-1>', self.SoltarSetaEsq3)
 
-        self.canva_setas_grafs.tag_bind(self.seta_dir_graf, '<ButtonPress-1>', self.PressSetaDirPlot)
-        self.canva_setas_grafs.tag_bind(self.seta_dir_graf, '<ButtonRelease-1>', self.SoltarSetaDirPlot)
+        self.canva_setas_3.tag_bind(self.seta_dir_3, '<ButtonPress-1>', self.PressSetaDir3)
+        self.canva_setas_3.tag_bind(self.seta_dir_3, '<ButtonRelease-1>', self.SoltarSetaDir3)
 
         self.janela.mainloop() 
 
@@ -1241,128 +1238,126 @@ class Interface:
 
                 self.canva_checkbox.create_oval(centro_cb_x - espaçamento, centro_cb_y - espaçamento, centro_cb_x + espaçamento, centro_cb_y + espaçamento, outline="black", width=0, fill="black") #e o círculo interno é criado com uma margem especificada
 
-    def PressSetaEsqDado1(self, evento):
+    def PressSetaEsq1(self, evento):
         
-        self.canva_setas_diagr1.itemconfig(self.seta_esq_diag1, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
-        self.canva_setas_diagr1.move(self.seta_esq_diag1, 0, 2)  # Move o triângulo ligeiramente para baixo
+        self.canva_setas_1.itemconfig(self.seta_esq_1, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
+        self.canva_setas_1.move(self.seta_esq_1, 0, 2)  # Move o triângulo ligeiramente para baixo
 
-    def SoltarSetaEsqDado1(self, evento):
+    def SoltarSetaEsq1(self, evento):
 
-        self.canva_setas_diagr1.itemconfig(self.seta_esq_diag1, fill='white')  # Restaura a cor original
-        self.canva_setas_diagr1.move(self.seta_esq_diag1, 0, -2)  # Move o triângulo de volta para cima
-        self.indice_dado1 = (self.indice_dado1 - 1)%len(self.dados_plot)
-        self.PassarPlot(self.indice_dado1)
+        self.canva_setas_1.itemconfig(self.seta_esq_1, fill='white')  # Restaura a cor original
+        self.canva_setas_1.move(self.seta_esq_1, 0, -2)  # Move o triângulo de volta para cima
+        self.ind_select_1 = (self.ind_select_1 - 1)%len(self.dados_plot)
+        self.Plot1(self.ind_select_1)
 
-    def PressSetaDirDado1(self, evento):
+    def PressSetaDir1(self, evento):
         
-        self.canva_setas_diagr1.itemconfig(self.seta_dir_diag1, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
-        self.canva_setas_diagr1.move(self.seta_dir_diag1, 0, 2)  # Move o triângulo ligeiramente para baixo
+        self.canva_setas_1.itemconfig(self.seta_dir_1, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
+        self.canva_setas_1.move(self.seta_dir_1, 0, 2)  # Move o triângulo ligeiramente para baixo
 
-    def SoltarSetaDirDado1(self, evento):
+    def SoltarSetaDir1(self, evento):
 
-        self.canva_setas_diagr1.itemconfig(self.seta_dir_diag1, fill='white')  # Restaura a cor original
-        self.canva_setas_diagr1.move(self.seta_dir_diag1, 0, -2)  # Move o triângulo de volta para cima
-        self.indice_dado1 = (self.indice_dado1 + 1)%len(self.dados_plot)
-        self.PassarPlot(self.indice_dado1)
+        self.canva_setas_1.itemconfig(self.seta_dir_1, fill='white')  # Restaura a cor original
+        self.canva_setas_1.move(self.seta_dir_1, 0, -2)  # Move o triângulo de volta para cima
+        self.ind_select_1 = (self.ind_select_1 + 1)%len(self.dados_plot)
+        self.Plot1(self.ind_select_1)
 
-    def PressSetaEsqDado2(self, evento):
+    def PressSetaEsq2(self, evento):
         
-        self.canva_setas_diagr2.itemconfig(self.seta_esq_diag2, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
-        self.canva_setas_diagr2.move(self.seta_esq_diag2, 0, 2)  # Move o triângulo ligeiramente para baixo
+        self.canva_setas_2.itemconfig(self.seta_esq_2, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
+        self.canva_setas_2.move(self.seta_esq_2, 0, 2)  # Move o triângulo ligeiramente para baixo
 
-    def SoltarSetaEsqDado2(self, evento):
+    def SoltarSetaEsq2(self, evento):
 
-        self.canva_setas_diagr2.itemconfig(self.seta_esq_diag2, fill='white')  # Restaura a cor original
-        self.canva_setas_diagr2.move(self.seta_esq_diag2, 0, -2)  # Move o triângulo de volta para cima
-        self.indice_dado2 = (self.indice_dado2 - 1)%len(self.dados_plot)
-        self.PassarDadoEnergia2(self.indice_dado2)
-
-    def PressSetaDirDado2(self, evento):
-        
-        self.canva_setas_diagr2.itemconfig(self.seta_dir_diag2, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
-        self.canva_setas_diagr2.move(self.seta_dir_diag2, 0, 2)  # Move o triângulo ligeiramente para baixo
-
-    def SoltarSetaDirDado2(self, evento):
-
-        self.canva_setas_diagr2.itemconfig(self.seta_dir_diag2, fill='white')  # Restaura a cor original
-        self.canva_setas_diagr2.move(self.seta_dir_diag2, 0, -2)  # Move o triângulo de volta para cima
-        self.indice_dado2 = (self.indice_dado2 + 1)%len(self.dados_plot)
-        self.PassarDadoEnergia2(self.indice_dado2)
-
-    def PressSetaEsqPlot(self, evento):
-        
-        self.canva_setas_grafs.itemconfig(self.seta_esq_graf, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
-        self.canva_setas_grafs.move(self.seta_esq_graf, 0, 2)  # Move o triângulo ligeiramente para baixo
-
-    def SoltarSetaEsqPlot(self, evento):
-
-        self.canva_setas_grafs.itemconfig(self.seta_esq_graf, fill='white')  # Restaura a cor original
-        self.canva_setas_grafs.move(self.seta_esq_graf, 0, -2)  # Move o triângulo de volta para cima
+        self.canva_setas_2.itemconfig(self.seta_esq_2, fill='white')  # Restaura a cor original
+        self.canva_setas_2.move(self.seta_esq_2, 0, -2)  # Move o triângulo de volta para cima
         self.indice_diag = (self.indice_diag - 1)%len(self.lista_str_result[0])
         self.indice_graf = (self.indice_graf - 1)%len(list(self.dict_props.items()))
         
-        if self.indice_dado1==0: self.PassarDadoEnergia1(self.indice_diag)
+        if self.ind_select_1==0: self.Plot2(self.indice_diag)
         else: self.PassarGrafico(self.indice_graf)
 
-    def PressSetaDirPlot(self, evento):
+    def PressSetaDir2(self, evento):
         
-        self.canva_setas_grafs.itemconfig(self.seta_dir_graf, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
-        self.canva_setas_grafs.move(self.seta_dir_graf, 0, 2)  # Move o triângulo ligeiramente para baixo
+        self.canva_setas_2.itemconfig(self.seta_dir_2, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
+        self.canva_setas_2.move(self.seta_dir_2, 0, 2)  # Move o triângulo ligeiramente para baixo
 
-    def SoltarSetaDirPlot(self, evento):
+    def SoltarSetaDir2(self, evento):
 
-        self.canva_setas_grafs.itemconfig(self.seta_dir_graf, fill='white')  # Restaura a cor original
-        self.canva_setas_grafs.move(self.seta_dir_graf, 0, -2)  # Move o triângulo de volta para cima
+        self.canva_setas_2.itemconfig(self.seta_dir_2, fill='white')  # Restaura a cor original
+        self.canva_setas_2.move(self.seta_dir_2, 0, -2)  # Move o triângulo de volta para cima
         self.indice_diag = (self.indice_diag + 1)%len(self.lista_str_result[0])
         self.indice_graf = (self.indice_graf + 1)%len(list(self.dict_props.items()))
         
-        if self.indice_dado1==0: self.PassarDadoEnergia1(self.indice_diag)
+        if self.ind_select_1==0: self.Plot2(self.indice_diag)
         else: self.PassarGrafico(self.indice_graf)
 
-    def PassarPlot(self, indice):
+    def PressSetaEsq3(self, evento):
+        
+        self.canva_setas_3.itemconfig(self.seta_esq_3, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
+        self.canva_setas_3.move(self.seta_esq_3, 0, 2)  # Move o triângulo ligeiramente para baixo
 
-        str_result = self.dados_plot[indice]
-        self.lbl_tit_diag.config(text = str_result)
-        dado = self.lista_str_result[0][indice]
-        self.lbl_tit_plot1.config(text = dado)
+    def SoltarSetaEsq3(self, evento):
+
+        self.canva_setas_3.itemconfig(self.seta_esq_3, fill='white')  # Restaura a cor original
+        self.canva_setas_3.move(self.seta_esq_3, 0, -2)  # Move o triângulo de volta para cima
+        self.indice_dado2 = (self.indice_dado2 - 1)%len(self.dados_plot)
+        self.PassarDadoEnergia2(self.indice_dado2)
+
+    def PressSetaDir3(self, evento):
+        
+        self.canva_setas_3.itemconfig(self.seta_dir_3, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
+        self.canva_setas_3.move(self.seta_dir_3, 0, 2)  # Move o triângulo ligeiramente para baixo
+
+    def SoltarSetaDir3(self, evento):
+
+        self.canva_setas_3.itemconfig(self.seta_dir_3, fill='white')  # Restaura a cor original
+        self.canva_setas_3.move(self.seta_dir_3, 0, -2)  # Move o triângulo de volta para cima
+        self.indice_dado2 = (self.indice_dado2 + 1)%len(self.dados_plot)
+        self.PassarDadoEnergia2(self.indice_dado2)
+
+    def Plot1(self, indice):
+
+        self.label1.config(text = self.dados_plot[indice])
+        self.label2.config(text = self.lista_str_result[0][indice])
         
         rely_frame_cdado1 = self.alt_frame_input + self.marg_frames_y + self.marg_ctrle_frams
         self.rely_frame_cplot = rely_frame_cdado1 + self.alt_frame_setas + self.marg_ctrle_frams
         rely_frame_exprs = self.rely_frame_cplot + self.alt_frame_setas + self.marg_dados_frams
         rely_frame_plots = rely_frame_exprs + indice*(self.alt_frame_exprs + self.marg_dados_frams)
 
-        self.frame_cdado1.place(relx = self.marg_frames_x, rely = rely_frame_cdado1, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas)
-        self.frame_cplot.place(relx = self.marg_frames_x, rely = self.rely_frame_cplot, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas)
+        self.frame_select_1.place(relx = self.marg_frames_x, rely = rely_frame_cdado1, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas)
+        self.frame_select_2.place(relx = self.marg_frames_x, rely = self.rely_frame_cplot, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas)
         self.frame_exprs.place(relx = self.marg_frames_x, rely = rely_frame_exprs, relwidth = 1 - 2*self.marg_frames_x, relheight = indice*self.alt_frame_exprs)
         self.frame_plots.place(relx = self.marg_frames_x, rely = rely_frame_plots, relwidth = 1 - 2*self.marg_frames_x, relheight = 1 - rely_frame_plots)
 
-        lrel_lbl_diag = self.lbl_tit_diag.winfo_reqwidth()/self.larg_canva_bs
-        self.lbl_tit_diag.place(relx = (1 - lrel_lbl_diag)/2, rely = self.rely_tit_diag)
+        lrel_lbl_diag = self.label1.winfo_reqwidth()/self.larg_canva_bs
+        self.label1.place(relx = (1 - lrel_lbl_diag)/2, rely = self.rely_tit_diag)
         
-        if indice == 0: self.PassarDadoEnergia1(self.indice_diag)
+        if indice == 0: self.Plot2(self.indice_diag)
         else: self.PassarGrafico(0)
 
-    def PassarDadoEnergia1(self, indice):
+    def Plot2(self, indice):
 
         rely_frame_cdado2 = self.rely_frame_cplot + self.alt_frame_setas + self.marg_ctrle_frams
 
         if len(self.sistema.Hamiltoniano())>2 and indice==1:
             
             rely_frame_plots = rely_frame_cdado2 + self.alt_frame_setas + self.marg_dados_frams
-            self.frame_cdado2.place(relx = self.marg_frames_x, rely = rely_frame_cdado2, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas)
+            self.frame_select_3.place(relx = self.marg_frames_x, rely = rely_frame_cdado2, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas)
             self.frame_plots.place(relx = self.marg_frames_x, rely = rely_frame_plots, relwidth = 1 - 2*self.marg_frames_x, relheight = 1 - rely_frame_plots)
             self.resultado.PlotDiagrama(0)
-            self.lbl_tit_plot2.config(text = self.lista_str_result[2][0])
-            self.lrel_lbl_plot2 = self.lbl_tit_plot2.winfo_reqwidth()/self.larg_canva_bs
-            self.lbl_tit_plot2.place(relx = (1 - self.lrel_lbl_plot2)/2, rely = self.rely_tit_graf)
+            self.label3.config(text = self.lista_str_result[2][0])
+            self.lrel_lbl_3 = self.label3.winfo_reqwidth()/self.larg_canva_bs
+            self.label3.place(relx = (1 - self.lrel_lbl_3)/2, rely = self.rely_tit_graf)
 
         else:
 
             self.frame_plots.place(relx = self.marg_frames_x, rely = rely_frame_cdado2, relwidth = 1 - 2*self.marg_frames_x, relheight = 1 - rely_frame_cdado2)
             self.resultado.PlotDiagrama(self.lista_str_result[0][indice])
-            self.lbl_tit_plot1.config(text = self.lista_str_result[0][indice])
-            self.lrel_lbl_plot1 = self.lbl_tit_plot1.winfo_reqwidth()/self.larg_canva_bs
-            self.lbl_tit_plot1.place(relx = (1 - self.lrel_lbl_plot1)/2, rely = self.rely_tit_graf)
+            self.label2.config(text = self.lista_str_result[0][indice])
+            self.lrel_lbl_2 = self.label2.winfo_reqwidth()/self.larg_canva_bs
+            self.label2.place(relx = (1 - self.lrel_lbl_2)/2, rely = self.rely_tit_graf)
 
         canvas_dado_en = FigureCanvasTkAgg(fig_dado_en, master=self.frame_plots)
         canvas_dado_en.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
@@ -1371,9 +1366,9 @@ class Interface:
     def PassarDadoEnergia2(self, indice):
 
         self.resultado.PlotDiagrama(indice)
-        self.lbl_tit_plot2.config(text = self.lista_str_result[2][indice])
-        self.lrel_lbl_plot2 = self.lbl_tit_plot2.winfo_reqwidth()/self.larg_canva_bs
-        self.lbl_tit_plot2.place(relx = (1 - self.lrel_lbl_plot2)/2, rely = self.rely_tit_graf)
+        self.label3.config(text = self.lista_str_result[2][indice])
+        self.lrel_lbl_3 = self.label3.winfo_reqwidth()/self.larg_canva_bs
+        self.label3.place(relx = (1 - self.lrel_lbl_3)/2, rely = self.rely_tit_graf)
         canvas_dado_en = FigureCanvasTkAgg(fig_dado_en, master=self.frame_plots)
         canvas_dado_en.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
         canvas_dado_en.draw()
@@ -1381,11 +1376,11 @@ class Interface:
     def PassarGrafico(self, indice):
 
         self.ind_graf = indice
-        self.lbl_tit_plot1.config(text = list(self.dict_props.keys())[indice])
+        self.label2.config(text = list(self.dict_props.keys())[indice])
         self.resultado.PlotEquação(list(self.dict_props.values())[indice])
         self.resultado.PlotGrafico(list(self.dict_props.values())[indice])
-        self.lrel_lbl_plot1 = self.lbl_tit_plot1.winfo_reqwidth()/self.larg_canva_bs
-        self.lbl_tit_plot1.place(relx = (1 - self.lrel_lbl_plot1)/2, rely = self.rely_tit_graf)
+        self.lrel_lbl_2 = self.label2.winfo_reqwidth()/self.larg_canva_bs
+        self.label2.place(relx = (1 - self.lrel_lbl_2)/2, rely = self.rely_tit_graf)
         canvas_expr = FigureCanvasTkAgg(fig_eq, master=self.frame_exprs)
         canvas_expr.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
         #canvas_expr.draw()
@@ -1397,7 +1392,7 @@ class Interface:
 
         #Dados de entrada (input)
 
-        self.indice_dado1 = 0
+        self.ind_select_1 = 0
         self.indice_dado2 = 0
         self.indice_graf = 0
 
@@ -1424,7 +1419,7 @@ class Interface:
                 self.dict_props = self.sistema.Propriedades()
                 self.resultado = Resultados(self.sistema)
                 self.lista_str_result = self.resultado.lista_resultados
-                self.PassarPlot(self.indice_dado1)
+                self.Plot1(self.ind_select_1)
         
         except ValueError as ve: messagebox.showerror("Erro", f"Valor(es) incorreto(s).\nDetalhes do erro: {ve}")
 
