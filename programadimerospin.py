@@ -596,7 +596,7 @@ class Resultados:
         self.cor_lin_trac = '#858585' #cor da linha tracejada
         self.tam_traço = 8.0*self.lar_lin_trac #Comprimento dos traços das linhas tracejadas 
         self.esp_traço = 6.0*self.lar_lin_trac #Espaçamento dos traços das linhas tracejadas
-        self.lar_seta_vert = 0.07*self.lar_colunas #largura das linhas verticais
+        self.lar_setas_vert = 0.07*self.lar_colunas #largura das linhas verticais
         self.cor_seta_vert = '#858585' #cor da linha vertical
         self.mar_seta_vert = 0.01 #Margem da setas de diferença de energia em relação às linhas de nível
         self.lar_ponta_seta = 0.015 #Largura da ponta das setas
@@ -759,9 +759,9 @@ class Resultados:
                 str_tex_dif = self.ExpressãoTeX([self.lista_resultados[0][1], ('', dif_niv_energ)]) 
                     
                 self.eixos_dado_en.arrow(linha_x_final, med_niv_energ, 0, abs(self.format_expr.ExtrairMult(dif_niv_energ/2)) - self.mar_seta_vert*self.mar_seta_vert, length_includes_head=True, 
-                                head_width=self.alt_ponta_seta, head_length=self.lar_ponta_seta, linewidth=self.lar_seta_vert, color=self.cor_seta_vert)
+                                head_width=self.alt_ponta_seta, head_length=self.lar_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta_vert)
                 self.eixos_dado_en.arrow(linha_x_final, med_niv_energ, 0, -abs(self.format_expr.ExtrairMult(dif_niv_energ/2)) + self.mar_seta_vert*self.mar_seta_vert, length_includes_head=True, 
-                                head_width=self.alt_ponta_seta, head_length=self.lar_ponta_seta, linewidth=self.lar_seta_vert, color=self.cor_seta_vert)
+                                head_width=self.alt_ponta_seta, head_length=self.lar_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta_vert)
                 self.eixos_dado_en.text(linha_x_inicial + self.mar_txt_lin_vert, med_niv_energ, str_tex_dif, fontsize=self.tam_txt_dif_ener, fontweight='bold', 
                                 color = self.cor_texto_est, ha='left', va='center', bbox=dict(facecolor=self.cor_fd_dif_nvl, edgecolor=self.cor_bd_fd_est, 
                                 boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_dif_nvl))
@@ -1022,11 +1022,10 @@ class Interface:
         self.marg_cb_lbl = 0.0073 #margem do checkbox em relação à label seguinte
         self.marg_lbl_cb = 0 #Margem das labels em relação aos respectivos checkboxes
 
-        self.alt_bsetas = 0.011
-        self.marg_bsetas = 0.175
+        self.alt_setas = 0.011
+        self.marg_setas = 0.175
         self.rely_tit_graf = -0.1
         self.rely_tit_diag = -0.1
-        self.rely_canva_bs = 0.05
 
         self.cor_lin_ext_setas = '#6c788c' #Cor da linha externa das setas
         self.lar_lin_ext_setas = 0.000732
@@ -1052,7 +1051,7 @@ class Interface:
         frame_input.place(relx = self.marg_frames_x, rely = rely_frame_input, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_input)
         self.frame_plots.place(relx = self.marg_frames_x, rely = rely_frame_grafs, relwidth = 1 - 2*self.marg_frames_x, relheight = 1 - rely_frame_grafs - self.marg_frames_y)
         
-        #Labels entradas
+        #Títulos entradas
 
         lbl_spin1 = Label(frame_input, text="Spin 1: ", bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold'))
         lbl_spin2 = Label(frame_input, text="Spin 2: ", bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold'))
@@ -1067,8 +1066,6 @@ class Interface:
         relx_lbl_spin2 = self.relx_lbl_spin1 + lrel_lbl_spin1 + self.marg_lbl_entr + self.lar_entradas + self.marg_entr_lbl
         relx_lbl_int_zmn = relx_lbl_spin2 + lrel_lbl_spin2 + self.marg_lbl_entr + self.lar_entradas + self.marg_entr_lbl
         relx_lbl_int_dip = relx_lbl_int_zmn + lrel_lbl_int_zmn + self.marg_lbl_entr + self.lar_entradas + self.marg_entr_lbl
-
-        #Posicionando as labels 
         
         lbl_spin1.place(relx = self.relx_lbl_spin1, rely = self.marg_lbl_finput_y)
         lbl_spin2.place(relx = relx_lbl_spin2, rely = self.marg_lbl_finput_y)
@@ -1087,144 +1084,136 @@ class Interface:
         self.entr_int_zmn = Entry(frame_input)
         self.entr_int_dip = Entry(frame_input)
 
-        #Posicionando as entradas
-
         self.entr_spin1.place(relx = relx_entr_spin1, rely = self.marg_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
         self.entr_spin2.place(relx = relx_entr_spin2, rely = self.marg_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
         self.entr_int_zmn.place(relx = relx_entr_int_zmn, rely = self.marg_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
         self.entr_int_dip.place(relx = relx_entr_int_dip, rely = self.marg_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
 
-        #Checkboxes e labels
+        #Checkboxes
 
-        self.canva_checkbox = Canvas(self.janela, width = 50, height = 50, bg=self.cor_ctrle_frames, highlightthickness = 0)
+        self.canva_checkbox = Canvas(self.janela, width = 50, height = 50, bg=self.cor_ctrle_frames, highlightthickness = 0) #Criando canva
 
-        lbl_J_pos = Label(self.canva_checkbox, text="J > 0: ", bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold'))
-        lbl_J_neg = Label(self.canva_checkbox, text="J < 0: ", bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold'))
+        lbl_J_pos = Label(self.canva_checkbox, text="J > 0: ", bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold')) #Criando título para J>0
+        lbl_J_neg = Label(self.canva_checkbox, text="J < 0: ", bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold')) #Criando título para J<0
 
-        larg_J_pos = lbl_J_pos.winfo_reqwidth()
-        larg_J_neg = lbl_J_neg.winfo_reqwidth()
+        larg_J_pos = lbl_J_pos.winfo_reqwidth() #Largura do titulo checkbox 1 em pixels
+        larg_J_neg = lbl_J_neg.winfo_reqwidth() #Largura do título checkbox 2 em pixels
 
-        larg_canva_cb = 2*(self.marg_lbl_canva_x + self.diam_checkbox + self.marg_lbl_cb + self.marg_cb_lbl/2)*self.lar_tela_pxls + larg_J_pos + larg_J_neg #Largura do canva em pixels
-        alt_canva_cb = (2*self.marg_cb_canva_y + self.diam_checkbox)*self.lar_tela_pxls #Altura do canva
-        relx_canva_cb = relx_entr_int_dip + self.lar_entradas + self.marg_cvcb_entr #posição relativa x do canva
+        lar_canva_cb = round(2*(self.marg_lbl_canva_x + self.diam_checkbox + self.marg_lbl_cb + self.marg_cb_lbl/2)*self.lar_tela_pxls) + larg_J_pos + larg_J_neg #Largura do canva do checkbox em pixels
+        alt_canva_cb = round((2*self.marg_cb_canva_y + self.diam_checkbox)*self.lar_tela_pxls) #Altura do canva do checkbox em pixels 
+        relx_canva_cb = relx_entr_int_dip + self.lar_entradas + self.marg_cvcb_entr #posição relativa x do canva do checkbox em pixels
         
-        lbl_J_pos.place(relx = self.marg_lbl_canva_x*self.lar_tela_pxls/larg_canva_cb, rely = 0.20)
-        lbl_J_neg.place(relx = 1 - ((self.marg_lbl_canva_x + self.diam_checkbox  + self.marg_lbl_cb)*self.lar_tela_pxls + larg_J_neg)/larg_canva_cb, rely = 0.20)
+        lbl_J_pos.place(relx = self.marg_lbl_canva_x*self.lar_tela_pxls/lar_canva_cb, rely = 0.20) #Posicionando título do checkbox 1 
+        lbl_J_neg.place(relx = 1 - ((self.marg_lbl_canva_x + self.diam_checkbox  + self.marg_lbl_cb)*self.lar_tela_pxls + larg_J_neg)/lar_canva_cb, rely = 0.20) #Posicionando título do checkbox 2
         
-        self.canva_checkbox.config(width = larg_canva_cb, height = alt_canva_cb) #Alterando as dimensões do canva checkbox após ser criado
+        self.canva_checkbox.config(width = lar_canva_cb, height = alt_canva_cb) #Alterando as dimensões do canva checkbox após ser criado
         self.canva_checkbox.place(relx = relx_canva_cb, rely = self.rely_cvcb) #Posicionando o canva checkbox na janela
 
-        x_esq_1, y_esq_1  = (self.marg_lbl_canva_x + self.marg_lbl_cb)*self.lar_tela_pxls + larg_J_pos, self.marg_cb_canva_y*self.lar_tela_pxls #coordenadas do ponto esquerdo do checkbox 1
-        x_dir_1, y_dir_1 = x_esq_1 + self.diam_checkbox*self.lar_tela_pxls, y_esq_1 + self.diam_checkbox*self.lar_tela_pxls #coordenadas do ponto direito do checkbox 1 
+        x_esq_1, y_esq_1  = round((self.marg_lbl_canva_x + self.marg_lbl_cb)*self.lar_tela_pxls) + larg_J_pos, round(self.marg_cb_canva_y*self.lar_tela_pxls) #Coordenadas do ponto esquerdo do checkbox 1 em pixels
+        x_dir_1, y_dir_1 = x_esq_1 + round(self.diam_checkbox*self.lar_tela_pxls), y_esq_1 + round(self.diam_checkbox*self.lar_tela_pxls) #Coordenadas do ponto direito do checkbox 1 em pixels
 
-        x_esq_2, y_esq_2 = x_dir_1 + (self.marg_cb_lbl + self.marg_lbl_cb)*self.lar_tela_pxls + larg_J_neg, y_esq_1 #coordenadas do ponto esquerdo checkbox 2
-        x_dir_2, y_dir_2 = x_esq_2 + self.diam_checkbox*self.lar_tela_pxls, y_dir_1 #coordenadas do ponto direito do checkbox 2
+        x_esq_2, y_esq_2 = x_dir_1 + round((self.marg_cb_lbl + self.marg_lbl_cb)*self.lar_tela_pxls) + larg_J_neg, y_esq_1 #Coordenadas do ponto esquerdo checkbox 2 em pixels
+        x_dir_2, y_dir_2 = x_esq_2 + round(self.diam_checkbox*self.lar_tela_pxls), y_dir_1 #Coordenadas do ponto direito do checkbox 2 em pixels
 
-        self.coords_checkboxes = [(x_esq_1, y_esq_1, x_dir_1, y_dir_1), (x_esq_2, y_esq_2, x_dir_2, y_dir_2)] 
-
+        coords_checkboxes = [(x_esq_1, y_esq_1, x_dir_1, y_dir_1), (x_esq_2, y_esq_2, x_dir_2, y_dir_2)]
         self.val_logico_cb = [False, False]
+        self.canva_checkbox.bind("<Button-1>", lambda event: self.SelecionarCB(event, coords_checkboxes, self.val_logico_cb))
+        self.MarcarCB(coords_checkboxes, self.val_logico_cb)
 
-        self.canva_checkbox.bind("<Button-1>", self.SelecionarCB)
+        #Botão do input
 
-        self.MarcarCB()
+        bt_gerar = Button(frame_input, text="Calcular", bd=3, bg='white', fg='black', font=('verdana',8,'bold'), command=self.Input) #Criando botão
+        bt_gerar.place(relx = relx_canva_cb + lar_canva_cb/self.lar_jan_pxls + self.marg_botao_cb, rely = self.marg_lbl_finput_y, relwidth=self.larg_bot_input, relheight=self.alt_bot_input) #Posicionando botão
 
-        #Botão input
+        #Canvas das setas
 
-        relx_bot = relx_canva_cb + larg_canva_cb/self.lar_jan_pxls + self.marg_botao_cb
+        lar_setas = ((3**1/2)/2)*self.alt_setas*self.lar_tela_pxls #Largura das setas em pixels
+        alt_canva_setas = (self.alt_setas + 2*self.lar_lin_ext_setas)*self.lar_tela_pxls #Altura do canva das setas em pixels
+        self.lar_canva_setas = 2*lar_setas + self.marg_setas*self.lar_tela_pxls #Largura do canva das setas em pixels
+        relx_canva_bs = (1 - self.lar_canva_setas/self.lar_jan_pxls)/2 #Posição x relativa do canva na janela
 
-        bt_gerar = Button(frame_input, text="Calcular", bd=3, bg='white', fg='black', font=('verdana',8,'bold'), 
-                          command=self.Input)
-        
-        bt_gerar.place(relx = relx_bot, rely = self.marg_lbl_finput_y, relwidth=self.larg_bot_input, relheight=self.alt_bot_input)
+        self.canva_setas_1 = Canvas(self.frame_select_1, width = self.lar_canva_setas, height = alt_canva_setas, bg=self.cor_ctrle_frames, highlightthickness = 0) #Criando primeiro canva
+        self.canva_setas_2 = Canvas(self.frame_select_2, width = self.lar_canva_setas, height = alt_canva_setas, bg=self.cor_ctrle_frames, highlightthickness = 0) #Criando segundo canva
+        self.canva_setas_3 = Canvas(self.frame_select_3, width = self.lar_canva_setas, height = alt_canva_setas, bg=self.cor_ctrle_frames, highlightthickness = 0) #Criando terceiro canva
 
-        #Botões setas
+        self.canva_setas_1.place(relx = relx_canva_bs, rely = 0) #Posicionando primeiro canva
+        self.canva_setas_2.place(relx = relx_canva_bs, rely = 0) #Posicionando segundo canva
+        self.canva_setas_3.place(relx = relx_canva_bs, rely = 0) #Posicionando terceiro canva
 
-        self.canva_setas_1 = Canvas(self.frame_select_1, width = 200, height = (self.alt_bsetas + 2*self.lar_lin_ext_setas)*self.lar_tela_pxls, bg=self.cor_ctrle_frames, highlightthickness = 0)
-        self.canva_setas_2 = Canvas(self.frame_select_2, width = 200, height = (self.alt_bsetas + 2*self.lar_lin_ext_setas)*self.lar_tela_pxls, bg=self.cor_ctrle_frames, highlightthickness = 0)
-        self.canva_setas_3 = Canvas(self.frame_select_3, width = 200, height = (self.alt_bsetas + 2*self.lar_lin_ext_setas)*self.lar_tela_pxls, bg=self.cor_ctrle_frames, highlightthickness = 0)
+        #Títulos dos canvas
 
-        self.lbl_select_1 = Label(self.canva_setas_1, text = '', bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold'))
-        self.lbl_select_2 = Label(self.canva_setas_2, text = '', bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold'))
-        self.lbl_select_3 = Label(self.canva_setas_3, text = '', bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold'))
-        
-        larg_bseta = ((3**1/2)/2)*self.alt_bsetas*self.lar_tela_pxls
-        self.larg_canva_bs = 2*larg_bseta + self.marg_bsetas*self.lar_tela_pxls
-        lrel_canva_bs = self.larg_canva_bs/self.lar_tela_pxls
-        relx_canva_bs = (1 - lrel_canva_bs)/2
+        self.lbl_select_1 = Label(self.canva_setas_1, text = '', bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold')) #Criando primeiro título
+        self.lbl_select_2 = Label(self.canva_setas_2, text = '', bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold')) #Criando segundo título
+        self.lbl_select_3 = Label(self.canva_setas_3, text = '', bg=self.cor_ctrle_frames, fg=self.cor_labels, font=(self.font_labels,self.tam_labels,'bold')) #Criando terceiro título
 
-        self.lrel_lbl_1 = self.lbl_select_1.winfo_reqwidth()/self.larg_canva_bs
-        self.lrel_lbl_2 = self.lbl_select_2.winfo_reqwidth()/self.larg_canva_bs
-        self.lrel_lbl_3 = self.lbl_select_3.winfo_reqwidth()/self.larg_canva_bs
+        self.lrel_lbl_1 = self.lbl_select_1.winfo_reqwidth()/self.lar_canva_setas #Largura relativa do primeiro título em relação ao canva
+        self.lrel_lbl_2 = self.lbl_select_2.winfo_reqwidth()/self.lar_canva_setas #Largura relativa do segundo título em relação ao canva
+        self.lrel_lbl_3 = self.lbl_select_3.winfo_reqwidth()/self.lar_canva_setas #Largura relativa do terceiro título em relação ao canva
 
-        self.canva_setas_1.config(width = self.larg_canva_bs)
-        self.canva_setas_2.config(width = self.larg_canva_bs)
-        self.canva_setas_3.config(width = self.larg_canva_bs)
+        self.lbl_select_1.place(relx = (1 - self.lrel_lbl_1)/2, rely = self.rely_tit_diag) #Posicionando primeiro título
+        self.lbl_select_2.place(relx = (1 - self.lrel_lbl_1)/2, rely = self.rely_tit_graf) #Posicionando segundo título
+        self.lbl_select_3.place(relx = (1 - self.lrel_lbl_1)/2, rely = self.rely_tit_graf) #Posicionando terceiro título
 
-        self.canva_setas_1.place(relx = relx_canva_bs, rely = self.rely_canva_bs)
-        self.canva_setas_2.place(relx = relx_canva_bs, rely = self.rely_canva_bs)
-        self.canva_setas_3.place(relx = relx_canva_bs, rely = self.rely_canva_bs)
+        #Setas
 
-        self.lbl_select_1.place(relx = (1 - self.lrel_lbl_1)/2, rely = self.rely_tit_diag)
-        self.lbl_select_2.place(relx = (1 - self.lrel_lbl_1)/2, rely = self.rely_tit_graf)
-        self.lbl_select_3.place(relx = (1 - self.lrel_lbl_1)/2, rely = self.rely_tit_graf)
+        x_esq_1, y_esq_1 = 0, self.alt_setas*self.lar_tela_pxls/2 #Coordenadas do ponto esquerdo da seta esquerda em pixels
+        x_inf_1, y_inf_1 = x_esq_1 + lar_setas, alt_canva_setas #Coordenadas do ponto inferior da seta esquerda em pixels
+        x_sup_1, y_sup_1 = x_esq_1 + lar_setas, 0 #Coordenadas do ponto superior da seta esquerda em pixels
 
-        x_esq_1, y_esq_1 = 0, (self.alt_bsetas/2 + self.lar_lin_ext_setas)*self.lar_tela_pxls
-        x_inf_1, y_inf_1 = x_esq_1 + larg_bseta, y_esq_1 - (self.alt_bsetas/2 - self.lar_lin_ext_setas)*self.lar_tela_pxls
-        x_sup_1, y_sup_1 = x_esq_1 + larg_bseta, y_esq_1 + (self.alt_bsetas/2 + self.lar_lin_ext_setas)*self.lar_tela_pxls
+        x_dir_2, y_dir_2 = self.lar_canva_setas, self.alt_setas*self.lar_tela_pxls/2 #Coordenadas do ponto direito da seta direita em pixels
+        x_inf_2, y_inf_2 = x_dir_2 - lar_setas, alt_canva_setas #Coordenadas do ponto inferior da seta direita em pixels
+        x_sup_2, y_sup_2 = x_dir_2 - lar_setas, 0 #Coordenadas do ponto superior da seta direita em pixels
 
-        x_dir_2, y_dir_2 = self.larg_canva_bs, (self.alt_bsetas/2 + self.lar_lin_ext_setas)*self.lar_tela_pxls
-        x_inf_2, y_inf_2 = x_dir_2 - larg_bseta, y_dir_2 - (self.alt_bsetas/2 - self.lar_lin_ext_setas)*self.lar_tela_pxls
-        x_sup_2, y_sup_2 = x_dir_2 - larg_bseta, y_dir_2 + (self.alt_bsetas/2 + self.lar_lin_ext_setas)*self.lar_tela_pxls
+        coords_seta_esq = (x_esq_1, y_esq_1, x_inf_1, y_inf_1, x_sup_1, y_sup_1) #Reunindo coordenadas da seta esquerda
+        coords_seta_dir = (x_dir_2, y_dir_2, x_inf_2, y_inf_2, x_sup_2, y_sup_2) #Reunindo coordenadas da seta direita
 
-        pts_seta_esq = (x_esq_1, y_esq_1, x_inf_1, y_inf_1, x_sup_1, y_sup_1)
-        pts_seta_dir = (x_dir_2, y_dir_2, x_inf_2, y_inf_2, x_sup_2, y_sup_2)
-        
-        self.seta_esq_1 = self.canva_setas_1.create_polygon(pts_seta_esq, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas, tags=self.tag_setas[0][0])
-        self.seta_dir_1 = self.canva_setas_1.create_polygon(pts_seta_dir, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas, tags=self.tag_setas[0][1])
+        self.seta_esq_1 = self.canva_setas_1.create_polygon(coords_seta_esq, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas, tags=self.tag_setas[0][0]) #Seta esquerda do primeiro canva
+        self.seta_dir_1 = self.canva_setas_1.create_polygon(coords_seta_dir, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas, tags=self.tag_setas[0][1]) #Seta direita do primeiro canva
 
-        self.seta_esq_2 = self.canva_setas_2.create_polygon(pts_seta_esq, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas, tags=self.tag_setas[1][0])
-        self.seta_dir_2 = self.canva_setas_2.create_polygon(pts_seta_dir, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas, tags=self.tag_setas[1][1])
+        self.seta_esq_2 = self.canva_setas_2.create_polygon(coords_seta_esq, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas, tags=self.tag_setas[1][0]) #Seta esquerda do segundo canva
+        self.seta_dir_2 = self.canva_setas_2.create_polygon(coords_seta_dir, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas, tags=self.tag_setas[1][1]) #Seta direita do segundo canva
 
-        self.seta_esq_3 = self.canva_setas_3.create_polygon(pts_seta_esq, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas, tags=self.tag_setas[2][0])
-        self.seta_dir_3 = self.canva_setas_3.create_polygon(pts_seta_dir, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas, tags=self.tag_setas[2][1])
+        self.seta_esq_3 = self.canva_setas_3.create_polygon(coords_seta_esq, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas, tags=self.tag_setas[2][0]) #Seta esquerda do terceiro canva
+        self.seta_dir_3 = self.canva_setas_3.create_polygon(coords_seta_dir, fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas, tags=self.tag_setas[2][1]) #Seta direita do terceiro canva
 
-        self.canva_setas_1.tag_bind(self.seta_esq_1, '<ButtonPress-1>', self.PressionarSeta)
-        self.canva_setas_1.tag_bind(self.seta_esq_1, '<ButtonRelease-1>', self.SoltarSeta)
-        self.canva_setas_1.tag_bind(self.seta_dir_1, '<ButtonPress-1>', self.PressionarSeta)
-        self.canva_setas_1.tag_bind(self.seta_dir_1, '<ButtonRelease-1>', self.SoltarSeta)
+        #Função das setas 
 
-        self.canva_setas_2.tag_bind(self.seta_esq_2, '<ButtonPress-1>', self.PressionarSeta)
-        self.canva_setas_2.tag_bind(self.seta_esq_2, '<ButtonRelease-1>', self.SoltarSeta)
-        self.canva_setas_2.tag_bind(self.seta_dir_2, '<ButtonPress-1>', self.PressionarSeta)
-        self.canva_setas_2.tag_bind(self.seta_dir_2, '<ButtonRelease-1>', self.SoltarSeta)
+        self.canva_setas_1.tag_bind(self.seta_esq_1, '<ButtonPress-1>', self.PressionarSeta) #Pressionar mouse sobre a seta esquerda do primeiro canva
+        self.canva_setas_1.tag_bind(self.seta_esq_1, '<ButtonRelease-1>', self.SoltarSeta) #Soltar mouse sobre a seta esquerda do primeiro canva
+        self.canva_setas_1.tag_bind(self.seta_dir_1, '<ButtonPress-1>', self.PressionarSeta) #Pressionar mouse sobre a seta direita do primeiro canva
+        self.canva_setas_1.tag_bind(self.seta_dir_1, '<ButtonRelease-1>', self.SoltarSeta) #Soltar mouse sobre a seta direita do primeiro canva
 
-        self.canva_setas_3.tag_bind(self.seta_esq_3, '<ButtonPress-1>', self.PressionarSeta)
-        self.canva_setas_3.tag_bind(self.seta_esq_3, '<ButtonRelease-1>', self.SoltarSeta)
-        self.canva_setas_3.tag_bind(self.seta_dir_3, '<ButtonPress-1>', self.PressionarSeta)
-        self.canva_setas_3.tag_bind(self.seta_dir_3, '<ButtonRelease-1>', self.SoltarSeta)
+        self.canva_setas_2.tag_bind(self.seta_esq_2, '<ButtonPress-1>', self.PressionarSeta) #Pressionar mouse sobre a seta esquerda do segundo canva
+        self.canva_setas_2.tag_bind(self.seta_esq_2, '<ButtonRelease-1>', self.SoltarSeta) #Soltar mouse sobre a seta esquerda do segundo canva
+        self.canva_setas_2.tag_bind(self.seta_dir_2, '<ButtonPress-1>', self.PressionarSeta) #Pressionar mouse sobre a seta direita do segundo canva
+        self.canva_setas_2.tag_bind(self.seta_dir_2, '<ButtonRelease-1>', self.SoltarSeta) #Soltar mouse sobre a seta direita do segundo canva
+
+        self.canva_setas_3.tag_bind(self.seta_esq_3, '<ButtonPress-1>', self.PressionarSeta) #Pressionar mouse sobre a seta esquerda do terceiro canva
+        self.canva_setas_3.tag_bind(self.seta_esq_3, '<ButtonRelease-1>', self.SoltarSeta) #Soltar mouse sobre a seta esquerda do terceiro canva
+        self.canva_setas_3.tag_bind(self.seta_dir_3, '<ButtonPress-1>', self.PressionarSeta) #Pressionar mouse sobre a seta direita do terceiro canva
+        self.canva_setas_3.tag_bind(self.seta_dir_3, '<ButtonRelease-1>', self.SoltarSeta) #Soltar mouse sobre a seta direita do terceiro canva
 
         self.janela.mainloop() 
 
-    def SelecionarCB(self, evento): #Essa função permite que a seleção do checkbox seja feita com o mouse
+    def SelecionarCB(self, evento, coords_checkboxes, val_logico_cb): #Essa função permite que a seleção do checkbox seja feita com o mouse
 
-            x, y = evento.x, evento.y #capturando as coordenadas do botão esquerdo do mouse ao ser pressionado
+        self.val_logico_cb = val_logico_cb
+        x, y = evento.x, evento.y #capturando as coordenadas do botão esquerdo do mouse ao ser pressionado
 
-            for i, (x0, y0, x1, y1) in enumerate(self.coords_checkboxes): 
+        for i, (x0, y0, x1, y1) in enumerate(coords_checkboxes): 
 
-                if x0 <= x <= x1 and y0 <= y <= y1 and self.val_logico_cb[i] == False: #se as coordenadas do botão do mouse estiver sobre o checkbox e se o valor lógico dele for falso
+            if x0 <= x <= x1 and y0 <= y <= y1 and not self.val_logico_cb[i]: #se as coordenadas do botão do mouse estiver sobre o checkbox e se o valor lógico dele for falso
 
-                    self.val_logico_cb[i] = True #ele muda para verdadeiro
-                    self.val_logico_cb[i-1] = False #o outro checkbox muda para falso
+                self.val_logico_cb[i] = x0 <= x <= x1 and y0 <= y <= y1 and not self.val_logico_cb[i] #ele muda para verdadeiro
+                self.val_logico_cb[i-1] = False #o outro checkbox muda para falso
 
-                    self.MarcarCB() #e a marcação no interior do checkbox aparece
+                self.MarcarCB(coords_checkboxes, self.val_logico_cb) #e a marcação no interior do checkbox aparece
 
-    def MarcarCB(self): #Essa função cria a marcação no interior do checkbox quando ele é selecionado
+    def MarcarCB(self, coords_checkboxes, val_logico_cb): #Essa função cria a marcação no interior do checkbox quando ele é selecionado
 
-        self.canva_checkbox.delete("all") #limpando o canva dos checkboxes
+        for i, (valor_logico, (x0, y0, x1, y1)) in enumerate(zip(val_logico_cb, coords_checkboxes)):
 
-        for i, (valor_logico, (x0, y0, x1, y1)) in enumerate(zip(self.val_logico_cb, self.coords_checkboxes)):
-
-            self.canva_checkbox.create_oval(x0, y0, x1, y1, outline="black", width=2, fill="white" if valor_logico else "white") #Criando o círculo dos checkboxes
+            self.canva_checkbox.create_oval(x0, y0, x1, y1, outline="black", width=2, fill="white") #Criando o círculo dos checkboxes
 
             if valor_logico: #se o valor lógico de um checkbox for TRUE,
 
@@ -1232,9 +1221,11 @@ class Interface:
 
                 centro_cb_x = (x0 + x1) / 2 
                 centro_cb_y = (y0 + y1) / 2
-                espaçamento = 6.4
+                espaçamento = round(0.0047*self.lar_tela_pxls)
 
-                self.canva_checkbox.create_oval(centro_cb_x - espaçamento, centro_cb_y - espaçamento, centro_cb_x + espaçamento, centro_cb_y + espaçamento, outline="black", width=0, fill="black") #e o círculo interno é criado com uma margem especificada
+                self.canva_checkbox.create_oval(centro_cb_x - espaçamento, centro_cb_y - espaçamento, centro_cb_x + espaçamento, centro_cb_y + espaçamento, outline="black", width=0, fill="black", tags="circulo interno") #e o círculo interno é criado com uma margem especificada
+
+            else: self.canva_checkbox.delete("circulo interno") #limpando o canva dos checkboxes
 
     def PressionarSeta(self, evento):
         
@@ -1299,10 +1290,10 @@ class Interface:
     def Plot_Dados(self, ind_select_1, ind_select_2, ind_select_3):
 
         self.lbl_select_1.config(text = self.dados_plot[ind_select_1])
-        self.lbl_select_1.place(relx = (1 - self.lbl_select_1.winfo_reqwidth()/self.larg_canva_bs)/2, rely = self.rely_tit_diag)
+        self.lbl_select_1.place(relx = (1 - self.lbl_select_1.winfo_reqwidth()/self.lar_canva_setas)/2, rely = self.rely_tit_diag)
         
         self.lbl_select_2.config(text = self.lista_str_result[0][ind_select_1])
-        self.lbl_select_2.place(relx = (1 - self.lbl_select_2.winfo_reqwidth()/self.larg_canva_bs)/2, rely = self.rely_tit_diag)
+        self.lbl_select_2.place(relx = (1 - self.lbl_select_2.winfo_reqwidth()/self.lar_canva_setas)/2, rely = self.rely_tit_diag)
         
         rely_frame_select_1 = self.alt_frame_input + self.marg_frames_y + self.marg_ctrle_frams
         rely_frame_select_2 = rely_frame_select_1 + self.alt_frame_setas + self.marg_ctrle_frams
@@ -1319,7 +1310,7 @@ class Interface:
             self.frame_plots.place(relx = self.marg_frames_x, rely = rely_frame_plots, relwidth = 1 - 2*self.marg_frames_x, relheight = 1 - rely_frame_plots - self.marg_frames_y)
 
             self.lbl_select_2.config(text = list(self.dict_props.keys())[ind_select_2])
-            self.lrel_lbl_2 = self.lbl_select_2.winfo_reqwidth()/self.larg_canva_bs
+            self.lrel_lbl_2 = self.lbl_select_2.winfo_reqwidth()/self.lar_canva_setas
             self.lbl_select_2.place(relx = (1 - self.lrel_lbl_2)/2, rely = self.rely_tit_graf)
 
             self.resultado.PlotFuncao(list(self.dict_props.values())[ind_select_2])
@@ -1333,7 +1324,7 @@ class Interface:
         else: 
             
             self.lbl_select_2.config(text = self.lista_str_result[0][ind_select_2])
-            self.lrel_lbl_2 = self.lbl_select_2.winfo_reqwidth()/self.larg_canva_bs
+            self.lrel_lbl_2 = self.lbl_select_2.winfo_reqwidth()/self.lar_canva_setas
             self.lbl_select_2.place(relx = (1 - self.lrel_lbl_2)/2, rely = self.rely_tit_graf)
             self.frame_exprs.place(relx = self.marg_frames_x, rely = rely_frame_select_2, relwidth = 1 - 2*self.marg_frames_x, relheight = 0)
 
@@ -1345,7 +1336,7 @@ class Interface:
                 self.frame_plots.place(relx = self.marg_frames_x, rely = rely_frame_plots, relwidth = 1 - 2*self.marg_frames_x, relheight = 1 - rely_frame_plots - self.marg_frames_y)
                 self.resultado.PlotEnergia(ind_select_3)
                 self.lbl_select_3.config(text = ' | '.join([comb_inters[0] for comb_inters in self.resultado.CombInters(ind_select_3).nvlkey]))
-                self.lrel_lbl_3 = self.lbl_select_3.winfo_reqwidth()/self.larg_canva_bs
+                self.lrel_lbl_3 = self.lbl_select_3.winfo_reqwidth()/self.lar_canva_setas
                 self.lbl_select_3.place(relx = (1 - self.lrel_lbl_3)/2, rely = self.rely_tit_graf)
 
             else:
@@ -1378,7 +1369,7 @@ class Interface:
             spin2 = Rational('1/2')
             int_zmn_abs = Rational('0')
             int_dip_abs = Rational('0')
-            bool_sinal_J = True
+            bool_sinal_J = self.val_logico_cb[0]
             
             if not(4*float(spin1)%2==0 and 4*float(spin2)%2==0 and 0<float(spin1)<=1 and 0<float(spin2)<=1 and int_zmn_abs>=0 and int_dip_abs>=0): 
                 raise ValueError("Os spins devem ser inteiros ou semi-inteiros positivos e menores ou iguais a 1 e as constantes de interação devem ser não negativas!")
