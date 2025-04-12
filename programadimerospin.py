@@ -1173,17 +1173,18 @@ class Interface:
         self.ind_selects = [self.ind_selects[i] if i<=id_canva_setas else 0 for i in range(3)]
         canva_setas.itemconfig(id_seta, fill='white')  #Restaura a cor original
         canva_setas.move(id_seta, 0, -2)  #Move o triângulo de volta para cima
-        self.Plot_Dados(self.ind_selects, id_canva_setas)
+        self.Plot_Dados(self.ind_selects)
 
-    def Plot_Dados(self, ind_selects, id_canva_setas):
+    def Plot_Dados(self, ind_selects):
 
         rely_frame_select_1 = self.alt_frame_input + self.marg_frames_y + self.marg_ctrle_frams
         rely_frame_select_2 = rely_frame_select_1 + self.alt_frame_setas + self.marg_ctrle_frams
+        rely_frame_select_3 = rely_frame_select_2 + self.alt_frame_setas + self.marg_ctrle_frams
         
-        for i in range(2):
+        for i in range(3):
 
-            self.frames_select[i].place(relx = self.marg_frames_x, rely = [rely_frame_select_1, rely_frame_select_2][i], relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas)
-            self.lbl_selects[i].config(text = self.dados_plot[i][self.ind_selects[0] if i else 0][ind_selects[i]])
+            self.frames_select[i].place(relx = self.marg_frames_x, rely = [rely_frame_select_1, rely_frame_select_2, rely_frame_select_3][i], relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas if i<2 or (i==2 and not self.ind_selects[0] and self.ind_selects[1]) else 0)
+            self.lbl_selects[i].config(text = self.dados_plot[i][self.ind_selects[0] if i==1 else 0][ind_selects[i]])
             self.lbl_selects[i].place(relx = (1 - self.lbl_selects[i].winfo_reqwidth()/self.lar_canva_setas)/2, rely = self.rely_tit_diag)
         
         if ind_selects[0]: 
@@ -1191,7 +1192,6 @@ class Interface:
             rely_frame_exprs = rely_frame_select_2 + self.alt_frame_setas + self.marg_dados_frams
             rely_frame_plots = rely_frame_exprs + self.alt_frame_exprs + self.marg_ctrle_frams
 
-            self.frames_select[2].place(relx = self.marg_frames_x, rely = rely_frame_exprs, relwidth = 1 - 2*self.marg_frames_x, relheight = 0)
             self.frame_exprs.place(relx = self.marg_frames_x, rely = rely_frame_exprs, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_exprs)
             self.frame_plots.place(relx = self.marg_frames_x, rely = rely_frame_plots, relwidth = 1 - 2*self.marg_frames_x, relheight = 1 - rely_frame_plots - self.marg_frames_y)
 
@@ -1209,9 +1209,7 @@ class Interface:
 
             if ind_selects[1] and len(self.sistema.Hamiltoniano())>2:
                 
-                rely_frame_select_3 = rely_frame_select_2 + self.alt_frame_setas + self.marg_ctrle_frams
                 rely_frame_plots = rely_frame_select_3 + self.alt_frame_setas + self.marg_dados_frams
-                self.frames_select[2].place(relx = self.marg_frames_x, rely = rely_frame_select_3, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas)
                 self.frame_plots.place(relx = self.marg_frames_x, rely = rely_frame_plots, relwidth = 1 - 2*self.marg_frames_x, relheight = 1 - rely_frame_plots - self.marg_frames_y)
                 self.resultado.PlotEnergia(ind_selects[2])
                 self.lbl_selects[2].config(text = self.dados_plot[2][0][ind_selects[2]])
@@ -1220,7 +1218,6 @@ class Interface:
             else:
 
                 rely_frame_plots = rely_frame_select_2 + self.alt_frame_setas + self.marg_dados_frams
-                self.frames_select[2].place(relx = self.marg_frames_x, rely = rely_frame_select_2, relwidth = 1 - 2*self.marg_frames_x, relheight = 0)
                 self.frame_plots.place(relx = self.marg_frames_x, rely = rely_frame_plots, relwidth = 1 - 2*self.marg_frames_x, relheight = 1 - rely_frame_plots - self.marg_frames_y)
                 self.resultado.PlotEnergia(self.lista_str_result[0][ind_selects[1]])
 
@@ -1261,7 +1258,7 @@ class Interface:
                                     [['Hamiltoniano', 'Diagrama de energias'], [funcao[0] for funcao in list(self.dict_props.items())]],
                                     [[' | '.join([comb_inters[0] for comb_inters in self.resultado.CombInters(0).nvlkey]), ' | '.join([comb_inters[0] for comb_inters in self.resultado.CombInters(1).nvlkey])]]
                                 ]
-                self.Plot_Dados([0,0,0],0)
+                self.Plot_Dados([0,0,0])
          
         except ValueError as ve: messagebox.showerror("Erro", f"Valor(es) incorreto(s).\nDetalhes do erro: {ve}")
 
