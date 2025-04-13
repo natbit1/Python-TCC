@@ -29,16 +29,20 @@ class Expressões:
 
     def __init__(self):
 
-        self.simbols = {'Momento do magnético do spin': [r'S_{A}', r'\mu_{0}'], 
-                        'Número de dímeros': [r'S_{B}', 'N'], 
-                        'Constante giromagnética': [r'S_{C}', 'g'], 
-                        'Momento do campo magnético': [r'S_{D}', r'\mu_{B}'], 
-                        'Constante de troca': [r'S_{E}', 'J'], 
-                        'Constante de Boltzmann': [r'S_{F}', r'k_{B}'],
-                        'Fator de Boltzmann': [r'S_{G}', r'\beta'],
-                        'Temperatura': [r'S_{H}', 'T'],
-                        'Spin total': [r'S_{I}', r'S_{i}'],
-                        'Componente do spin total': [r'S_{J}', r'm_{i}']}
+        self.simbols = {
+            
+            r'S_{A}': r'\mu_{0}', #Momento do magnético do spin
+            r'S_{B}': 'N', #Número de dímeros
+            r'S_{C}': 'g', #Constante giromagnética 
+            r'S_{D}': r'\mu_{B}', #Momento do campo magnético
+            r'S_{E}': 'J', #Constante de troca
+            r'S_{F}': r'k_{B}', #Constante de Boltzmann
+            r'S_{G}': r'\beta', #Fator de Boltzmann
+            r'S_{H}': 'T', #Temperatura
+            r'S_{I}': r'S_{i}', #Spin total
+            r'S_{J}': r'm_{i}' #Componente do spin total
+                        
+        }
 
     def CriarSimb(self, props_simb):
 
@@ -50,10 +54,8 @@ class Expressões:
             'commutative': props_simb[1][3]
         }
 
-        simb = Symbol(self.simbols[props_simb[0]][0], **assumptions)
-
-        return simb
-    
+        return Symbol(list(self.simbols.keys())[props_simb[0]], **assumptions)
+ 
     def FormatArg(self, arg, lista_simbs_args_somas):
 
         for dict_simbs in lista_simbs_args_somas:
@@ -344,7 +346,7 @@ class Sistema:
 
         #Criando símbolo para a constante de troca
 
-        J = self.expr.CriarSimb(['Constante de troca', (True, True, self.bool_sinal_J, True)]) #Constante de troca com real = True, constant = True, sinal = True, comutative = True
+        J = self.expr.CriarSimb([4, (True, True, self.bool_sinal_J, True)]) #Constante de troca com real = True, constant = True, sinal = True, comutative = True
 
         #Construindo a representação dos operadores de spin na base local {|s1,m1,s2,m2>}
 
@@ -381,7 +383,12 @@ class Sistema:
 
         #Lista dos hamiltonianos das interações:
 
-        return [H_hei] + ([H_zmn] if self.int_inter_abs[0] else []) + ([H_dip] if self.int_inter_abs[1] else [])
+        return {
+
+            'H': H_hei,
+            **({'Z': H_zmn} if self.int_inter_abs[0] else {}),
+            **({'D': H_dip} if self.int_inter_abs[1] else {})
+        }
 
     def Propriedades(self): #ESSE MÉTODO CALCULA AS PROPRIEDADES MAGNÉTICAS E TERMODINÂMICAS DO SISTEMA A PARTIR DA FUNÇÃO DE PARTIÇÃO
 
@@ -390,14 +397,14 @@ class Sistema:
         const_bool = (True, True, True, True) #real = True, constant = True, sinal = True, comutative = True
         var_bool = (True, False, True, True) #real = True, constant = False, sinal = True, comutative = True
 
-        g = self.expr.CriarSimb(['Constante giromagnética', const_bool]) #Constante giromagnética
-        kB = self.expr.CriarSimb(['Constante de Boltzmann', const_bool]) #Constante de Boltzmann
-        μB = self.expr.CriarSimb(['Momento do campo magnético', const_bool]) #Magneton de Bohr
-        β = self.expr.CriarSimb(['Fator de Boltzmann', var_bool])  #Fator beta (β = 1/(kT))
+        g = self.expr.CriarSimb([2, const_bool]) #Constante giromagnética
+        kB = self.expr.CriarSimb([5, const_bool]) #Constante de Boltzmann
+        μB = self.expr.CriarSimb([3, const_bool]) #Magneton de Bohr
+        β = self.expr.CriarSimb([6, var_bool])  #Fator beta (β = 1/(kT))
 
         #Função de partição canônica
 
-        H_inters = self.Hamiltoniano() #Hamiltonianos das interações
+        H_inters = list(self.Hamiltoniano().values()) #Hamiltonianos das interações
         H = sum(H_inters, zeros(*H_inters[0].shape)) #Hamiltoniano total
         exp_H = exp(-β*H) #Matriz exponencial do Hamiltoniano
         Z = exp_H.trace() #A função de partição canônica é o traço da exponencial do hamiltoniano
@@ -412,19 +419,14 @@ class Sistema:
 
         #Propriedades termodinâmicas e magnéticas
 
-        u = -diff(ln(Z), β)
-        s = -kB*β**2*diff(ln(Z)/β, β)
-        f = -ln(Z)/β
-        c = kB*β**2*diff(ln(Z), β, 2)
-        m = m_µ
-        χ = β*V/Z
+        u = -diff(ln(Z), β) #Energia interna reduzida
+        s = -kB*β**2*diff(ln(Z)/β, β) #Entropia interna reduzida
+        f = -ln(Z)/β #Energia livre de Helmholtz reduzida
+        c = kB*β**2*diff(ln(Z), β, 2) #Calor específico
+        m = m_µ #Magnetização reduzida
+        χ = β*V/Z #Susceptibilidade magnética reduzida
 
-        return {'Energia interna': ('u', u), 
-                'Entropia': ('s', s), 
-                'Energia livre de Helmholtz': ('f', f), 
-                'Calor especifico': ('c', c), 
-                'Magnetização': ('m', m), 
-                'Susceptibilidade magnética': (r'\chi', χ)}
+        return {'u': u, 's': s, 'f': f, 'c': c, 'm': m, r'\chi': χ}
         
     # def limite_propriedade(func_entrada, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
 
@@ -562,9 +564,14 @@ class Resultados:
 
         self.sistema = sistema
         self.H_inters = self.sistema.Hamiltoniano()
-        self.lista_resultados = [['Hamiltoniano', 'Diagrama de energias'],['Equações', 'Gráficos']]
         self.format_expr = Expressões()
         self.base_acoplada = Descrição(self.sistema.spins).BaseAcoplada()
+        self.dados_plot = [
+
+            [['Distribuição de energia', 'Propriedades termodinâmicas']], 
+            [['Hamiltoniano', 'Diagrama de energias'], ['Energia interna', 'Entropia', 'Energia livre de Helmholtz', 'Calor especifico', 'Magnetização', 'Susceptibilidade magnética']],
+            [[' | '.join(self.CombInters(i).nvlkey.keys()) for i in range(2)]] if len(self.H_inters)==3 else [] 
+        ]
 
         #Parâmetros de ajuste do diagrama
 
@@ -609,13 +616,6 @@ class Resultados:
                             '#ffbfbf', #Heisenberg + Zeeman
                             '#ffbfbf', #Heisenberg + Dipolar
                             '#bfffc2'] #Heisenberg + Dipolar + Zeeman
-        
-        #Legenda das colunas
-
-        self.legenda = [["H"], #Heisenberg
-                        ["H + Z", #Heisenberg + Zeeman
-                        "H + D"], #Heisenberg + Dipolar
-                        ["H + D + Z"]] #Heisenberg + Dipolar + Zeeman
         
         #Cor da fonte das labels de energia
 
@@ -667,15 +667,17 @@ class Resultados:
 
     def CombInters(self, ind): #ESSA FUNÇÃO RETORNA UMA LISTA CONTENDO OS NÍVEIS DE ENERGIA CORRESPONDENTES A CADA CONJUNTO DE INTERAÇÕES. CADA NÍVEL DE ENERGIA É A CHAVE (KEY) DE UM DICIONÁRIO ASSOCIADA AOS RESPECTIVOS ESTADOS (VALUE)
         
-        comb_inters_nvl_key, comb_inters_est_key = [], []
+        comb_inters_nvl_key, comb_inters_est_key = {}, {}
+        inters = list(self.H_inters.items())
+        combs_inters_ZD = [tuple([dict(comb) for comb in combinations(inters[1:], r)]) for r in range(0, len(inters[1:]) + 1)]
 
-        for i, comb in enumerate([list(combinations(self.H_inters[1:], r)) for r in range(len(self.H_inters[1:])+1)]):
+        for i, comb_ZD in enumerate(combs_inters_ZD):
             
-            j = ind if len(self.H_inters[1:])==2 and i==1 else 0
+            j = ind if i==1 else 0
 
-            comb_inters = sorted(sum([self.H_inters[0]] + list(comb[j]), zeros(self.base_acoplada.dim)).diagonal())
+            comb_inters = sorted(sum([inters[0][1]] + list(comb_ZD[j].values()), zeros(self.base_acoplada.dim)).diagonal())
             autval_autest = {}
-
+            
             for ind_en, en in enumerate(comb_inters):
 
                 if en in autval_autest: autval_autest[en].append(self.base_acoplada.estados[ind_en])
@@ -683,28 +685,28 @@ class Resultados:
 
             autest_autval = {self.base_acoplada.estados[i]: comb_inters[i] for i in range(len(self.base_acoplada.estados))}
 
-            comb_inters_nvl_key.append([self.legenda[i][j], autval_autest])
-            comb_inters_est_key.append([self.legenda[i][j], autest_autval])
+            comb_inters_nvl_key.update({' + '.join([inters[0][0]] + list(comb_ZD[j].keys())): autval_autest})
+            comb_inters_est_key.update({' + '.join([inters[0][0]] + list(comb_ZD[j].keys())): autest_autval})
 
             comb_inters = namedtuple("comb_inters", ["nvlkey", "estkey"])
 
         return comb_inters(nvlkey = comb_inters_nvl_key, estkey = comb_inters_est_key)
 
-    def LinhasNiveis(self, dado):
+    def LinhasNiveis(self, ind):
 
-        for ind_col in range(len(self.CombInters(dado).nvlkey)):
+        for ind_col, leg_col in enumerate(self.CombInters(ind).nvlkey.keys()):
 
-            x_inicial = (self.min_x + self.max_x + (2*ind_col - len(self.CombInters(dado).nvlkey))*(self.lar_colunas + self.esp_colunas) + self.esp_colunas)/2
+            x_inicial = (self.min_x + self.max_x + (2*ind_col - len(self.CombInters(ind).nvlkey))*(self.lar_colunas + self.esp_colunas) + self.esp_colunas)/2
             x_final = x_inicial + self.lar_colunas
             x_med = (x_inicial + x_final)/2
             
-            for ind_nvl, nvl in enumerate(self.CombInters(dado).nvlkey[ind_col][1].keys()):
+            for ind_nvl, nvl in enumerate(self.CombInters(ind).nvlkey[leg_col].keys()):
 
                 nivel_coords_x = [x_inicial, x_final]
                 nivel_coords_y = [self.format_expr.ExtrairMult(nvl), self.format_expr.ExtrairMult(nvl)]
                 str_tex_not_nvl = "E_" + str(ind_nvl + 1)
-                str_tex_nvl = self.ExpressãoTeX([self.lista_resultados[0][1], (str_tex_not_nvl + ' = ', nvl)])
-                str_latex_est = self.ExpressãoTeX([self.lista_resultados[0][1], ('', self.CombInters(dado).nvlkey[ind_col][1][nvl])]).replace(r'\left[','').replace(r'\right]','')
+                str_tex_nvl = self.ExpressãoTeX([str_tex_not_nvl, nvl])
+                str_latex_est = self.ExpressãoTeX(['', self.CombInters(ind).nvlkey[leg_col][nvl]])
 
                 self.eixos_dado_en.plot(nivel_coords_x, nivel_coords_y, marker = None, color = self.cor_lin_nvl[ind_col], linewidth = self.lar_lin_nivel)
                 self.eixos_dado_en.text(x_med - self.mar_txt_nvl, self.format_expr.ExtrairMult(nvl), str_tex_nvl, fontsize=self.tam_txt_nvl, fontweight='bold', 
@@ -714,23 +716,23 @@ class Resultados:
                                         color = self.cor_texto_est, ha='center', va='bottom', bbox=dict(facecolor=self.cor_fd_txt, edgecolor=self.cor_bd_fd_est, 
                                         boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_est))
 
-            self.eixos_dado_en.text(x_med/self.dif_x, self.rely_leg_cols, self.CombInters(dado).nvlkey[ind_col][0], 
-                                    fontsize = self.tam_leg_cols, fontweight='bold', color = self.cor_leg_col, ha='center', va='center', bbox=dict(facecolor=self.cor_fd_leg_col, 
-                                    edgecolor=self.cor_bd_fd_est, boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_leg_col), transform=fig_dado_en.transFigure)
+            self.eixos_dado_en.text(x_med/self.dif_x, self.rely_leg_cols, leg_col, fontsize = self.tam_leg_cols, fontweight='bold', color = self.cor_leg_col, ha='center', va='center', 
+                                    bbox=dict(facecolor=self.cor_fd_leg_col, edgecolor=self.cor_bd_fd_est, boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_leg_col), 
+                                    transform=fig_dado_en.transFigure)
 
-    def LinhasTracejadas(self, dado):
+    def LinhasTracejadas(self, ind):
 
-        for ind_col in range(len(self.CombInters(dado).estkey) - 1):
+        for ind_col, col in enumerate(list(self.CombInters(ind).estkey.values())[:-1]):
 
-            linha1_x_inicial = (self.min_x + self.max_x + (2*ind_col - len(self.CombInters(dado).nvlkey) + 2)*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
+            linha1_x_inicial = (self.min_x + self.max_x + (2*ind_col - len(self.CombInters(ind).nvlkey) + 2)*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
             linha1_x_final = linha1_x_inicial + self.esp_colunas/2
             linha2_x_inicial = linha1_x_final
             linha2_x_final = linha2_x_inicial + self.esp_colunas/2
 
-            for est in self.base_acoplada.estados:
+            for est in col.keys():
 
                 linha1_coord_x = [linha1_x_inicial, linha1_x_final]
-                linha1_coord_y = [self.format_expr.ExtrairMult(self.CombInters(dado).estkey[ind_col][1][est]), self.format_expr.ExtrairMult(self.CombInters(dado).estkey[ind_col+1][1][est])]
+                linha1_coord_y = [self.format_expr.ExtrairMult(list(self.CombInters(ind).estkey.values())[ind_col][est]), self.format_expr.ExtrairMult(list(self.CombInters(ind).estkey.values())[ind_col+1][est])]
                 linha2_coord_x = [linha2_x_inicial, linha2_x_final]
                 linha2_coord_y = 2*[linha1_coord_y[1]]
 
@@ -739,18 +741,18 @@ class Resultados:
                 linha1.set_dashes([self.tam_traço, self.esp_traço, 0, 0])
                 linha2.set_dashes([self.tam_traço, self.esp_traço, 0, 0])
                 
-    def LinhasVerticais(self, dado):
+    def LinhasVerticais(self, ind):
 
-        for ind_col, col in enumerate(self.CombInters(dado).nvlkey):
+        for ind_col, col in enumerate(self.CombInters(ind).nvlkey.values()):
 
-            linha_x_inicial = (self.min_x + self.max_x + (2*ind_col - len(self.CombInters(dado).nvlkey) + 2)*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
+            linha_x_inicial = (self.min_x + self.max_x + (2*ind_col - len(self.CombInters(ind).nvlkey) + 2)*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
             linha_x_final = linha_x_inicial
 
-            for ind_nvl in range(len(col[1])-1):
+            for ind_nvl in range(len(col.keys())-1):
 
-                med_niv_energ = self.format_expr.ExtrairMult(sum(list(col[1].keys())[ind_nvl:ind_nvl+2])/2)
-                dif_niv_energ = list(col[1].keys())[ind_nvl+1] - list(col[1].keys())[ind_nvl]
-                str_tex_dif = self.ExpressãoTeX([self.lista_resultados[0][1], ('', dif_niv_energ)]) 
+                med_niv_energ = self.format_expr.ExtrairMult(sum(list(col.keys())[ind_nvl:ind_nvl+2])/2)
+                dif_niv_energ = list(col.keys())[ind_nvl+1] - list(col.keys())[ind_nvl]
+                str_tex_dif = self.ExpressãoTeX(['', dif_niv_energ]) 
                     
                 self.eixos_dado_en.arrow(linha_x_final, med_niv_energ, 0, abs(self.format_expr.ExtrairMult(dif_niv_energ/2)) - self.mar_seta_vert*self.mar_seta_vert, length_includes_head=True, 
                                 head_width=self.alt_ponta_seta, head_length=self.lar_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta_vert)
@@ -764,51 +766,73 @@ class Resultados:
 
         rcParams['text.usetex'] = True
 
-        if expr[0]==self.lista_resultados[0][1] or expr[0]==self.lista_resultados[1][0]: #Se a expressão for uma equação
+        simb_func, func = expr
 
-            str_latex_expr = r"\begin{eqnarray*}" + expr[1][0] + sp.latex(expr[1][1]) + r"\end{eqnarray*}"
-            str_latex_expr = str_latex_expr.replace(r'\cdot','').replace('log','ln')
+        match func:
 
-            for nome_simb in list(self.format_expr.simbols.values()): str_latex_expr = str_latex_expr.replace(nome_simb[0], nome_simb[1])
+            case Matrix():
 
-            parenteses = [[ind, car] for ind, car in enumerate(str_latex_expr) if car==')' or car=='('][2:]
-            lista_seps = [('(', '[', '{'), (')', ']', '}')]
-            i,sep = 0,0
-            separadores = parenteses.copy()
+                addictions = [f'${simb_func}=', '$']
+                replacements = {
 
-            while parenteses!=[]:
+                    r'\begin{matrix}': f'\\begin{{matrix}}{{{self.base_acoplada.dim*"c"}}}',
+                    'matrix': 'array',
+                    **{simb.name: self.format_expr.simbols[simb.name] for elem in func for simb in elem.free_symbols}
+                }
 
-                if parenteses[i][1]=='(' and parenteses[i+1][1]==')' and i<len(parenteses)-1: 
-                    
-                    abre, fecha = parenteses.pop(i), parenteses.pop(i)
-                    separadores[separadores.index(abre)] = [abre[0], lista_seps[0][sep]]
-                    separadores[separadores.index(fecha)] = [fecha[0], lista_seps[1][sep]]
+            case list():
 
-                    if i>len(parenteses)-1: i=len(parenteses)-1
+                addictions = [f"\\begin{{eqnarray*}}", r"\end{eqnarray*}"]
+                replacements = {
 
-                else: 
-                    
-                    if i<len(parenteses)-2: i+=1
-                    else:
+                    r'\left[': '',
+                    r'\right]': ''
+                }
 
-                        if sep<2: sep+=1
-                        else: sep=2
+            case _:
 
-                        i = 0
+                addictions = [f"\\begin{{eqnarray*}}{simb_func + ' = ' if simb_func else ''}", r"\end{eqnarray*}"]
+                replacements = {
 
-            for sep in separadores: str_latex_expr = str_latex_expr[:sep[0]] + sep[1] + str_latex_expr[sep[0]+1:]
-            
-        else: #Se a expressão for o hamiltoniano
+                    r'\cdot': '',
+                    'log': 'ln',
+                    **{simb.name: self.format_expr.simbols[simb.name] for simb in func.free_symbols}
+                }
 
-            str_latex_expr = '$' + expr[1][0] + '=' + sp.latex(expr[1][1]) + '$'
-            str_latex_expr = str_latex_expr.replace(r'\begin{matrix}',r'\begin{matrix}' + '{'+ self.base_acoplada.dim*'c'+ '}')
-            str_latex_expr = str_latex_expr.replace('matrix','array')
-            
-            for nome_simb in list(self.format_expr.simbols.values()): str_latex_expr = str_latex_expr.replace(nome_simb[0], nome_simb[1])
-        
+        str_latex_expr = addictions[0] + sp.latex(func) + addictions[1]
+
+        for string in replacements.keys(): str_latex_expr = str_latex_expr.replace(string, replacements[string])
+             
         return str_latex_expr
 
-    def PlotEnergia(self, dado):
+            # parenteses = [[ind, car] for ind, car in enumerate(str_latex_expr) if car==')' or car=='('][2:]
+            # lista_seps = [('(', '[', '{'), (')', ']', '}')]
+            # i,sep = 0,0
+            # separadores = parenteses.copy()
+
+            # while parenteses!=[]:
+
+            #     if parenteses[i][1]=='(' and parenteses[i+1][1]==')' and i<len(parenteses)-1: 
+                    
+            #         abre, fecha = parenteses.pop(i), parenteses.pop(i)
+            #         separadores[separadores.index(abre)] = [abre[0], lista_seps[0][sep]]
+            #         separadores[separadores.index(fecha)] = [fecha[0], lista_seps[1][sep]]
+
+            #         if i>len(parenteses)-1: i=len(parenteses)-1
+
+            #     else: 
+                    
+            #         if i<len(parenteses)-2: i+=1
+            #         else:
+
+            #             if sep<2: sep+=1
+            #             else: sep=2
+
+            #             i = 0
+
+            # for sep in separadores: str_latex_expr = str_latex_expr[:sep[0]] + sep[1] + str_latex_expr[sep[0]+1:]
+
+    def PlotEnergia(self, inds):
 
         global fig_dado_en
 
@@ -817,9 +841,9 @@ class Resultados:
 
         if fig_dado_en is not None: plt.close(fig_dado_en)
 
-        if dado==self.lista_resultados[0][0]:
+        if inds==[0,0]:
 
-            expr_tex_H = self.ExpressãoTeX([self.lista_resultados[0][0],('H', sum(self.H_inters, zeros(self.base_acoplada.dim)))])
+            expr_tex_H = self.ExpressãoTeX(['H', sum(self.H_inters.values(), zeros(self.base_acoplada.dim))])
 
             fig_dado_en = plt.figure(figsize=(6,6), dpi=100)
             fig_dado_en.set_facecolor('#010a1c')
@@ -832,29 +856,35 @@ class Resultados:
 
         else:
 
-            list_CombInters = list(chain(*[inters[1].keys() for inters in self.CombInters(dado).nvlkey]))
-
+            list_CombInters = list(chain(*[inters.keys() for inters in list(self.CombInters(inds[1]).nvlkey.values())]))
+            
             fig_dado_en = plt.figure(figsize=(8, 2), dpi=100)
             fig_dado_en.set_facecolor('#010a1c')
             fig_dado_en.subplots_adjust(left=self.marg_hori_diag, right=1-self.marg_hori_diag, top=1-self.marg_topo_diag, bottom=self.marg_base_diag)
+            
             self.eixos_dado_en = fig_dado_en.add_subplot(111)
             self.eixos_dado_en.axis('off') #Desativando eixos
+            
             min_energia = self.format_expr.ExtrairMult(min(list_CombInters)) #Mínimo de energia
             max_energia = self.format_expr.ExtrairMult(max(list_CombInters)) #Máximo de energia
+            
             larg_lin_nvl = float((self.lar_lin_nivel*(max_energia - min_energia))/(72*self.eixos_dado_en.get_window_extent().transformed(fig_dado_en.dpi_scale_trans.inverted()).height)) #Largura das linhas de nível em unidades de energia
+            
             self.eixos_dado_en.set_xlim(self.min_x, self.max_x) #Configurando limites para o eixo x
             self.eixos_dado_en.set_ylim(min_energia - larg_lin_nvl, max_energia + larg_lin_nvl) #Configurando limites para o eixo y
             self.eixos_dado_en.set_position([0, 0, 1, 1])
-            self.LinhasNiveis(dado)
-            self.LinhasTracejadas(dado)
-            self.LinhasVerticais(dado)
+            
+            self.LinhasNiveis(inds[1])
+            self.LinhasTracejadas(inds[1])
+            self.LinhasVerticais(inds[1])
+            
             fig_dado_en.tight_layout()
 
-    def PlotFuncao(self, func):
+    def PlotFuncao(self, ind):
 
         global fig_eq
 
-        expr_tex = self.ExpressãoTeX([self.lista_resultados[1][0], (func[0] + '(T)' + '=', func[1])])
+        expr_tex = self.ExpressãoTeX(list(self.sistema.Propriedades().items())[ind])
 
         try: fig_eq
         except NameError: fig_eq = None
@@ -867,9 +897,9 @@ class Resultados:
         eixos_eq = fig_eq.add_subplot(111)
         eixos_eq.axis('off') #Desativando eixos
         eixos_eq.text(0.5, 0.5, expr_tex, fontsize=self.tam_texto_expr, fontweight='bold', color = self.cor_texto_expr, ha='center', va='center', bbox=dict(facecolor=self.cor_fd_expr, 
-                      edgecolor=self.cor_bd_fd_expr, boxstyle='round,pad=0.5', alpha=self.transp_fd_expr), transform=fig_eq.transFigure)
+                       edgecolor=self.cor_bd_fd_expr, boxstyle='round,pad=0.5', alpha=self.transp_fd_expr), transform=fig_eq.transFigure)
 
-    def PlotGrafico(self, func): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
+    def PlotGrafico(self, ind): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
 
         global fig_graf
 
@@ -1169,7 +1199,7 @@ class Interface:
         canva_setas = evento.widget
         id_seta = canva_setas.find_closest(evento.x, evento.y)[0]
         id_canva_setas = int(canva_setas.gettags(id_seta)[0])
-        self.ind_selects[id_canva_setas] = (self.ind_selects[id_canva_setas] - 1 if id_seta==1 else self.ind_selects[id_canva_setas] + 1)%len(self.dados_plot[id_canva_setas][self.ind_selects[0] if id_canva_setas==1 else 0])
+        self.ind_selects[id_canva_setas] = (self.ind_selects[id_canva_setas] - 1 if id_seta==1 else self.ind_selects[id_canva_setas] + 1)%len(self.resultado.dados_plot[id_canva_setas][self.ind_selects[0] if id_canva_setas==1 else 0])
         self.ind_selects = [self.ind_selects[i] if i<=id_canva_setas else 0 for i in range(3)]
         canva_setas.itemconfig(id_seta, fill='white')  #Restaura a cor original
         canva_setas.move(id_seta, 0, -2)  #Move o triângulo de volta para cima
@@ -1180,23 +1210,26 @@ class Interface:
         rely_frame_select_1 = self.alt_frame_input + self.marg_frames_y + self.marg_ctrle_frams
         rely_frame_select_2 = rely_frame_select_1 + self.alt_frame_setas + self.marg_ctrle_frams
         rely_frame_select_3 = rely_frame_select_2 + self.alt_frame_setas + self.marg_ctrle_frams
-        
-        for i in range(3):
+        rely_frame_exprs = rely_frame_select_2 + self.alt_frame_setas + self.marg_dados_frams
 
-            self.frames_select[i].place(relx = self.marg_frames_x, rely = [rely_frame_select_1, rely_frame_select_2, rely_frame_select_3][i], relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas if i<2 or (i==2 and not self.ind_selects[0] and self.ind_selects[1]) else 0)
-            self.lbl_selects[i].config(text = self.dados_plot[i][self.ind_selects[0] if i==1 else 0][ind_selects[i]])
-            self.lbl_selects[i].place(relx = (1 - self.lbl_selects[i].winfo_reqwidth()/self.lar_canva_setas)/2, rely = self.rely_tit_diag)
+        self.frames_select[0].place(relx = self.marg_frames_x, rely = rely_frame_select_1, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas)
+        self.frames_select[1].place(relx = self.marg_frames_x, rely = rely_frame_select_2, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_setas)
         
+        self.lbl_selects[0].config(text = self.resultado.dados_plot[0][0][ind_selects[0]])
+        self.lbl_selects[1].config(text = self.resultado.dados_plot[1][ind_selects[0]][ind_selects[1]])
+
+        self.lbl_selects[0].place(relx = (1 - self.lbl_selects[0].winfo_reqwidth()/self.lar_canva_setas)/2, rely = self.rely_tit_diag)
+        self.lbl_selects[1].place(relx = (1 - self.lbl_selects[1].winfo_reqwidth()/self.lar_canva_setas)/2, rely = self.rely_tit_diag)
+
+        self.frame_exprs.place(relx = self.marg_frames_x, rely = rely_frame_exprs, relwidth = 1 - 2*self.marg_frames_x, relheight = ind_selects[0]*self.alt_frame_exprs)
+
         if ind_selects[0]: 
 
-            rely_frame_exprs = rely_frame_select_2 + self.alt_frame_setas + self.marg_dados_frams
-            rely_frame_plots = rely_frame_exprs + self.alt_frame_exprs + self.marg_ctrle_frams
+            rely_frame_plots = rely_frame_exprs + self.alt_frame_exprs + self.marg_dados_frams
+            alt_frame_select_3 = 0
 
-            self.frame_exprs.place(relx = self.marg_frames_x, rely = rely_frame_exprs, relwidth = 1 - 2*self.marg_frames_x, relheight = self.alt_frame_exprs)
-            self.frame_plots.place(relx = self.marg_frames_x, rely = rely_frame_plots, relwidth = 1 - 2*self.marg_frames_x, relheight = 1 - rely_frame_plots - self.marg_frames_y)
-
-            self.resultado.PlotFuncao(list(self.dict_props.values())[ind_selects[1]])
-            self.resultado.PlotGrafico(list(self.dict_props.values())[ind_selects[1]])
+            self.resultado.PlotFuncao(ind_selects[1])
+            self.resultado.PlotGrafico(ind_selects[1])
             
             canvas_expr = FigureCanvasTkAgg(fig_eq, master=self.frame_exprs)
             canvas_graf = FigureCanvasTkAgg(fig_graf, master=self.frame_plots)
@@ -1204,25 +1237,29 @@ class Interface:
             canvas_graf.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
 
         else: 
-            
-            self.frame_exprs.place(relx = self.marg_frames_x, rely = rely_frame_select_2, relwidth = 1 - 2*self.marg_frames_x, relheight = 0)
 
             if ind_selects[1] and len(self.sistema.Hamiltoniano())>2:
                 
                 rely_frame_plots = rely_frame_select_3 + self.alt_frame_setas + self.marg_dados_frams
-                self.frame_plots.place(relx = self.marg_frames_x, rely = rely_frame_plots, relwidth = 1 - 2*self.marg_frames_x, relheight = 1 - rely_frame_plots - self.marg_frames_y)
-                self.resultado.PlotEnergia(ind_selects[2])
-                self.lbl_selects[2].config(text = self.dados_plot[2][0][ind_selects[2]])
+                alt_frame_select_3 = self.alt_frame_setas
+
+                self.lbl_selects[2].config(text = self.resultado.dados_plot[2][0][ind_selects[2]])
                 self.lbl_selects[2].place(relx = (1 - self.lbl_selects[2].winfo_reqwidth()/self.lar_canva_setas)/2, rely = self.rely_tit_graf)
+
+                self.resultado.PlotEnergia([ind_selects[1], ind_selects[2]])
 
             else:
 
                 rely_frame_plots = rely_frame_select_2 + self.alt_frame_setas + self.marg_dados_frams
-                self.frame_plots.place(relx = self.marg_frames_x, rely = rely_frame_plots, relwidth = 1 - 2*self.marg_frames_x, relheight = 1 - rely_frame_plots - self.marg_frames_y)
-                self.resultado.PlotEnergia(self.lista_str_result[0][ind_selects[1]])
+                alt_frame_select_3 = 0
+
+                self.resultado.PlotEnergia([ind_selects[1], 0])
 
             canvas_dado_en = FigureCanvasTkAgg(fig_dado_en, master=self.frame_plots)
             canvas_dado_en.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
+
+        self.frame_plots.place(relx = self.marg_frames_x, rely = rely_frame_plots, relwidth = 1 - 2*self.marg_frames_x, relheight = 1 - rely_frame_plots - self.marg_frames_y)
+        self.frames_select[2].place(relx = self.marg_frames_x, rely = rely_frame_select_3, relwidth = 1 - 2*self.marg_frames_x, relheight = alt_frame_select_3)
 
     def Input(self):
 
@@ -1241,7 +1278,7 @@ class Interface:
             spin1 = Rational('1/2')
             spin2 = Rational('1/2')
             int_zmn_abs = Rational('1')
-            int_dip_abs = Rational('1')
+            int_dip_abs = Rational('0')
             bool_sinal_J = self.val_logico_cb[0]
             
             if not(4*float(spin1)%2==0 and 4*float(spin2)%2==0 and 0<float(spin1)<=1 and 0<float(spin2)<=1 and int_zmn_abs>=0 and int_dip_abs>=0): 
@@ -1250,14 +1287,7 @@ class Interface:
             else: 
                 
                 self.sistema = Sistema([spin1, spin2], bool_sinal_J, [int_zmn_abs, int_dip_abs])
-                self.dict_props = self.sistema.Propriedades()
                 self.resultado = Resultados(self.sistema)
-                self.lista_str_result = self.resultado.lista_resultados
-                self.dados_plot = [
-                                    [['Distribuição de energia', 'Propriedades termodinâmicas']], 
-                                    [['Hamiltoniano', 'Diagrama de energias'], [funcao[0] for funcao in list(self.dict_props.items())]],
-                                    [[' | '.join([comb_inters[0] for comb_inters in self.resultado.CombInters(0).nvlkey]), ' | '.join([comb_inters[0] for comb_inters in self.resultado.CombInters(1).nvlkey])]]
-                                ]
                 self.Plot_Dados([0,0,0])
          
         except ValueError as ve: messagebox.showerror("Erro", f"Valor(es) incorreto(s).\nDetalhes do erro: {ve}")
