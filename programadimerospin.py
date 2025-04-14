@@ -801,7 +801,7 @@ class Resultados:
 
         str_latex_expr = addictions[0] + sp.latex(func) + addictions[1]
 
-        for string in replacements.keys(): str_latex_expr = str_latex_expr.replace(string, replacements[string])
+        for string1, string2 in replacements.items(): str_latex_expr = str_latex_expr.replace(string1, string2)
              
         return str_latex_expr
 
@@ -1273,11 +1273,11 @@ class Interface:
             # spin2 = Rational(self.entr_spin2.get())
             # int_zmn_abs = Rational(self.entr_int_zmn.get())
             # int_dip_abs = Rational(self.entr_int_dip.get())
-            # bool_sinal_J = True
+            # bool_sinal_J = self.val_logico_cb[0]
 
             spin1 = Rational('1/2')
             spin2 = Rational('1/2')
-            int_zmn_abs = Rational('1')
+            int_zmn_abs = Rational('0')
             int_dip_abs = Rational('0')
             bool_sinal_J = self.val_logico_cb[0]
             
