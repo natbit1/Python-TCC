@@ -39,22 +39,22 @@ class Expressões:
             r'S_{F}': r'k_{B}', #Constante de Boltzmann
             r'S_{G}': r'\beta', #Fator de Boltzmann
             r'S_{H}': 'T', #Temperatura
-            r'S_{I}': r'S_{i}', #Spin total
-            r'S_{J}': r'm_{i}' #Componente do spin total
                         
         }
 
-    def CriarSimb(self, props_simb):
+    def CriarSimb(self, simb):
+
+        ind_simb, props_simb = simb
 
         assumptions = {
 
-            'real': props_simb[1][0],
-            'constant': props_simb[1][1],
-            **({'positive': True} if props_simb[1][2] else {'negative': True}),
-            'commutative': props_simb[1][3]
+            'real': props_simb[0],
+            'constant': props_simb[1],
+            **({'positive': True} if props_simb[2] else {'negative': True}),
+            'commutative': props_simb[3]
         }
 
-        return Symbol(list(self.simbols.keys())[props_simb[0]], **assumptions)
+        return Symbol(list(self.simbols.keys())[ind_simb], **assumptions)
  
     def FormatArg(self, arg, lista_simbs_args_somas):
 
