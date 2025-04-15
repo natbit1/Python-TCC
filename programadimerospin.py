@@ -1082,6 +1082,7 @@ class Interface:
         frame_input.place(relx = self.mar_frames_x, rely = self.mar_frames_y, relwidth = 1 - 2*self.mar_frames_x, relheight = self.alt_frame_input)
         self.frame_plots.place(relx = self.mar_frames_x, rely = rely_frame_grafs, relwidth = 1 - 2*self.mar_frames_x, relheight = 1 - rely_frame_grafs - self.mar_frames_y)
 
+        lista_inputs = []
         coords_checkboxes = []
         soma_relw_lbl = 0
         
@@ -1093,8 +1094,8 @@ class Interface:
             soma_relw_lbl = soma_relw_lbl + relw_lbl_input     
             lbl_input.place(relx = relx_lbl_input, rely = self.mar_lbl_finput_y)
             relx_input = relx_lbl_input + relw_lbl_input + self.relm_lbl_entr
-            self.input = Entry(frame_input)
-            self.input.place(relx = relx_input, rely = self.mar_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
+            lista_inputs.append(Entry(frame_input))
+            lista_inputs[i].place(relx = relx_input, rely = self.mar_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
         
         lar_canva_cb = (1 - relx_input - self.lar_entradas)*(1 - 2*self.mar_frames_x)*self.lar_jan_pxls #Largura do canva do checkbox em pixels
         alt_canva_cb = (self.alt_frame_input - 2*(self.borda_frame + self.larg_borda_frames))*self.alt_jan_pxls #Altura do canva do checkbox em pixels
@@ -1115,14 +1116,15 @@ class Interface:
 
             coords_checkboxes.append((x_esq, y_esq, x_dir, y_dir))
         
+        self.val_logico_cb = [False, False]
         self.canva_checkbox.place(relx = relx_input + self.lar_entradas, rely = 0) #Posicionando o canva checkbox na janela
-        self.canva_checkbox.bind("<Button-1>", lambda event: self.SelecionarCB(event, coords_checkboxes, [False, False]))
+        self.canva_checkbox.bind("<Button-1>", lambda event: self.SelecionarCB(event, coords_checkboxes, self.val_logico_cb))
         
-        self.MarcarCB(coords_checkboxes, [False, False])
+        self.MarcarCB(coords_checkboxes, self.val_logico_cb)
 
         #Botão do input
 
-        bt_gerar = Button(self.canva_checkbox, text="Calcular", bd=3, bg='white', fg='black', font=('verdana',8,'bold'), command=self.Input) #Criando botão
+        bt_gerar = Button(self.canva_checkbox, text="Calcular", bd=3, bg='white', fg='black', font=('verdana',8,'bold'), command = lambda: self.Input(lista_inputs)) #Criando botão
         bt_gerar.place(relx = coords_checkboxes[-1][-2]/lar_canva_cb + self.mar_botao_cb, rely = self.mar_lbl_finput_y, relwidth=self.larg_bot_input, relheight=self.alt_bot_input) #Posicionando botão
 
         #Canvas das setas
@@ -1259,7 +1261,7 @@ class Interface:
         self.frame_plots.place(relx = self.mar_frames_x, rely = rely_frame_plots, relwidth = 1 - 2*self.mar_frames_x, relheight = 1 - rely_frame_plots - self.mar_frames_y)
         self.frames_select[2].place(relx = self.mar_frames_x, rely = rely_frame_select_3, relwidth = 1 - 2*self.mar_frames_x, relheight = alt_frame_select_3)
 
-    def Input(self):
+    def Input(self, inputs):
 
         self.ind_selects = [0, 0, 0]
 
@@ -1267,24 +1269,26 @@ class Interface:
 
         try:
 
-            spin1 = Rational(self.entr_spin1.get())
-            spin2 = Rational(self.entr_spin2.get())
-            int_zmn_abs = Rational(self.entr_int_zmn.get())
-            int_dip_abs = Rational(self.entr_int_dip.get())
-            bool_sinal_J = self.val_logico_cb[0]
+            #dados_inputs = [Rational(input.get()) for input in inputs]
 
-            # spin1 = Rational('1/2')
-            # spin2 = Rational('1/2')
-            # int_zmn_abs = Rational('0')
-            # int_dip_abs = Rational('0')
-            # bool_sinal_J = self.val_logico_cb[0]
+            dados_inputs = [Rational('1/2'), Rational('1/2'), Rational('0'), Rational('0')]
+            valor_logico = self.val_logico_cb[0]
+
+            condicoes = [
+
+                4*float(dados_inputs[0])%2==0,
+                4*float(dados_inputs[1])%2==0,
+                0<float(dados_inputs[0])<=1,
+                0<float(dados_inputs[1])<=1,
+                dados_inputs[2]>=0,
+                dados_inputs[3]>=0
+
+            ]
             
-            if not(4*float(spin1)%2==0 and 4*float(spin2)%2==0 and 0<float(spin1)<=1 and 0<float(spin2)<=1 and int_zmn_abs>=0 and int_dip_abs>=0): 
-                raise ValueError("Os spins devem ser inteiros ou semi-inteiros positivos e menores ou iguais a 1 e as constantes de interação devem ser não negativas!")
-            
+            if not all(condicoes): raise ValueError("Os spins devem ser inteiros ou semi-inteiros positivos e menores ou iguais a 1 e as constantes de interação devem ser não negativas!")
             else: 
                 
-                self.sistema = Sistema([spin1, spin2], bool_sinal_J, [int_zmn_abs, int_dip_abs])
+                self.sistema = Sistema(conj_spins = [dados_inputs[0], dados_inputs[1]], bool_sinal_J = valor_logico, int_inter_abs = [dados_inputs[2], dados_inputs[3]])
                 self.resultado = Resultados(self.sistema)
                 self.Plot_Dados([0,0,0])
          
