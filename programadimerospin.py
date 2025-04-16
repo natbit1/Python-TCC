@@ -55,283 +55,285 @@ class Expressões:
         }
 
         return Symbol(list(self.simbols.keys())[ind_simb], **symbol_args)
+    
+      
  
-    def FormatArg(self, arg, lista_simbs_args_somas):
+    # def FormatArg(self, arg, lista_simbs_args_somas):
 
-        for dict_simbs in lista_simbs_args_somas:
+    #     for dict_simbs in lista_simbs_args_somas:
 
-            lista_simb_args = list(dict_simbs.items())
+    #         lista_simb_args = list(dict_simbs.items())
 
-            for simb_args in lista_simb_args: arg = arg.subs(simb_args[1], simb_args[0])
+    #         for simb_args in lista_simb_args: arg = arg.subs(simb_args[1], simb_args[0])
 
-        return arg
+    #     return arg
     
-    def ExtrairMult(self, expr):
+    # def ExtrairMult(self, expr):
 
-        if expr.args: return float(expr.args[0])
-        else: return 1
+    #     if expr.args: return float(expr.args[0])
+    #     else: return 1
 
-    def Fatorar(self, arg):
+    # def Fatorar(self, arg):
 
-        if isinstance(arg, Add):
+    #     if isinstance(arg, Add):
     
-            terms = Add.make_args(arg)
-            fator_comum = terms[0]
+    #         terms = Add.make_args(arg)
+    #         fator_comum = terms[0]
 
-            for term in terms: fator_comum = gcd(fator_comum, term)
+    #         for term in terms: fator_comum = gcd(fator_comum, term)
 
-            if fator_comum.args: lista_args_fc = [arg_int for arg_int in fator_comum.args if (isinstance(arg_int, Pow) and not arg_int.base.args) or not arg_int.args]
-            else: lista_args_fc = [fator_comum]
+    #         if fator_comum.args: lista_args_fc = [arg_int for arg_int in fator_comum.args if (isinstance(arg_int, Pow) and not arg_int.base.args) or not arg_int.args]
+    #         else: lista_args_fc = [fator_comum]
 
-            fator_comum_simb = Mul(*lista_args_fc)
+    #         fator_comum_simb = Mul(*lista_args_fc)
 
-            if fator_comum!=1 and not any(isinstance(arg_int, Sum) for arg_int in fator_comum.args): 
+    #         if fator_comum!=1 and not any(isinstance(arg_int, Sum) for arg_int in fator_comum.args): 
                 
-                lista_arg_int_mod = [self.SimpPot(arg_int/fator_comum_simb) for arg_int in arg.args]
-                arg_mod = Mul(Add(*lista_arg_int_mod, evaluate=False), fator_comum_simb, evaluate=False)
+    #             lista_arg_int_mod = [self.SimpPot(arg_int/fator_comum_simb) for arg_int in arg.args]
+    #             arg_mod = Mul(Add(*lista_arg_int_mod, evaluate=False), fator_comum_simb, evaluate=False)
 
-            else: arg_mod = arg
+    #         else: arg_mod = arg
 
-        else: arg_mod = self.SinalSum(arg)
+    #     else: arg_mod = self.SinalSum(arg)
 
-        return arg_mod
+    #     return arg_mod
     
-    def SimpPot(self, arg):
+    # def SimpPot(self, arg):
 
-        if isinstance(arg, Mul):
+    #     if isinstance(arg, Mul):
 
-            arg = Mul(*arg.args, evaluate=True)
+    #         arg = Mul(*arg.args, evaluate=True)
         
-            if any(isinstance(arg_int, Pow) for arg_int in arg.args):
+    #         if any(isinstance(arg_int, Pow) for arg_int in arg.args):
                 
-                lista_arg_pots = []
-                pots = []
+    #             lista_arg_pots = []
+    #             pots = []
 
-                for base, expo in arg.as_powers_dict().items():
+    #             for base, expo in arg.as_powers_dict().items():
 
-                    if expo>0: lista_arg_pots = lista_arg_pots + [(base, expo)]
-                    else: lista_arg_pots = lista_arg_pots + [(1/base, -expo)]
+    #                 if expo>0: lista_arg_pots = lista_arg_pots + [(base, expo)]
+    #                 else: lista_arg_pots = lista_arg_pots + [(1/base, -expo)]
 
-                dic_agrupado = defaultdict(list)
+    #             dic_agrupado = defaultdict(list)
                 
-                for base, expo in lista_arg_pots: dic_agrupado[expo].append(base)
-                lista_arg_pots = [(base, exp) for exp, base in dic_agrupado.items()] #Convertendo os itens do dicionário na lista de tuplas desejada
+    #             for base, expo in lista_arg_pots: dic_agrupado[expo].append(base)
+    #             lista_arg_pots = [(base, exp) for exp, base in dic_agrupado.items()] #Convertendo os itens do dicionário na lista de tuplas desejada
 
-                for j in range(len(lista_arg_pots)):
+    #             for j in range(len(lista_arg_pots)):
 
-                    prod_bases = Mul(*lista_arg_pots[j][0])
-                    pots = pots + [Pow(prod_bases, lista_arg_pots[j][1], evaluate=lista_arg_pots[j][1]==1 or isinstance(prod_bases, Pow))]
+    #                 prod_bases = Mul(*lista_arg_pots[j][0])
+    #                 pots = pots + [Pow(prod_bases, lista_arg_pots[j][1], evaluate=lista_arg_pots[j][1]==1 or isinstance(prod_bases, Pow))]
 
-                arg_mod = Mul(*pots, evaluate=False)
+    #             arg_mod = Mul(*pots, evaluate=False)
 
-            else: arg_mod = arg
+    #         else: arg_mod = arg
 
-        else: arg_mod = arg
+    #     else: arg_mod = arg
 
-        return arg_mod
+    #     return arg_mod
     
-    def SepararArg(self, arg, lista_simbs_args_somas):
+    # def SepararArg(self, arg, lista_simbs_args_somas):
 
-        arvore_args = self.ArvoreArgs(arg)
-        lista_args = self.ListaArgs(self.ArvoreArgs(self.FormatArg(arg, lista_simbs_args_somas)))
+    #     arvore_args = self.ArvoreArgs(arg)
+    #     lista_args = self.ListaArgs(self.ArvoreArgs(self.FormatArg(arg, lista_simbs_args_somas)))
 
-        if isinstance(arg, Mul) and any(isinstance(arg_int_int, Pow) and arg_int_int.base.args and arg_int_int.exp.is_negative for arg_int_int in lista_args):
+    #     if isinstance(arg, Mul) and any(isinstance(arg_int_int, Pow) and arg_int_int.base.args and arg_int_int.exp.is_negative for arg_int_int in lista_args):
 
-            lista_args_ints = [arg_int[0] for arg_int in arvore_args[1]]
-            lista_args_simb = [arg_int for arg_int in lista_args_ints if not 'exp' in str(self.FormatArg(arg_int, lista_simbs_args_somas))]
-            lista_args_sums = [arg_int for arg_int in lista_args_ints if 'exp' in str(self.FormatArg(arg_int, lista_simbs_args_somas))]
+    #         lista_args_ints = [arg_int[0] for arg_int in arvore_args[1]]
+    #         lista_args_simb = [arg_int for arg_int in lista_args_ints if not 'exp' in str(self.FormatArg(arg_int, lista_simbs_args_somas))]
+    #         lista_args_sums = [arg_int for arg_int in lista_args_ints if 'exp' in str(self.FormatArg(arg_int, lista_simbs_args_somas))]
 
-            if -1 in lista_args_simb and len(lista_args_simb)>1 or -1 not in lista_args_simb and len(lista_args_simb)>=1:
+    #         if -1 in lista_args_simb and len(lista_args_simb)>1 or -1 not in lista_args_simb and len(lista_args_simb)>=1:
 
-                arg_simb_pot = self.SimpPot(Mul(*lista_args_simb))
+    #             arg_simb_pot = self.SimpPot(Mul(*lista_args_simb))
 
-                if arg_simb_pot.args and not isinstance(arg_simb_pot, Pow):
+    #             if arg_simb_pot.args and not isinstance(arg_simb_pot, Pow):
                     
-                    if not any(not(isinstance(arg_int, Pow) and arg_int.exp.is_negative) for arg_int in arg_simb_pot.args):
+    #                 if not any(not(isinstance(arg_int, Pow) and arg_int.exp.is_negative) for arg_int in arg_simb_pot.args):
 
-                        arg_simb_pot_ord = [arg_int for arg_int in arg_simb_pot.args]
-                        args_simb = UnevaluatedExpr(Mul(*arg_simb_pot_ord))
+    #                     arg_simb_pot_ord = [arg_int for arg_int in arg_simb_pot.args]
+    #                     args_simb = UnevaluatedExpr(Mul(*arg_simb_pot_ord))
                         
-                    else: 
+    #                 else: 
 
-                        arg_simb_pot_ord = [UnevaluatedExpr(arg_int) if not arg_int.is_negative else arg_int for arg_int in arg_simb_pot.args]
-                        args_simb = Mul(*arg_simb_pot_ord)
+    #                     arg_simb_pot_ord = [UnevaluatedExpr(arg_int) if not arg_int.is_negative else arg_int for arg_int in arg_simb_pot.args]
+    #                     args_simb = Mul(*arg_simb_pot_ord)
 
-                else: 
+    #             else: 
                     
-                    arg_simb_pot_ord = [UnevaluatedExpr(arg_simb_pot)]
-                    args_simb = Mul(*arg_simb_pot_ord)
+    #                 arg_simb_pot_ord = [UnevaluatedExpr(arg_simb_pot)]
+    #                 args_simb = Mul(*arg_simb_pot_ord)
 
-                args_sums = UnevaluatedExpr(Mul(*lista_args_sums))
-                arg_mod = Mul(args_simb, args_sums)
+    #             args_sums = UnevaluatedExpr(Mul(*lista_args_sums))
+    #             arg_mod = Mul(args_simb, args_sums)
                 
-            else: arg_mod = arg
+    #         else: arg_mod = arg
 
-        else: arg_mod = arg
+    #     else: arg_mod = arg
 
-        return arg_mod
+    #     return arg_mod
     
-    def OrdenarSoma(self, arg, ind):                                                                                                                                                           
+    # def OrdenarSoma(self, arg, ind):                                                                                                                                                           
 
-        lista_args_cond = [arg_int for arg_int in arg.args if 'log' in str(arg_int) or str(arg_int)[0]=='-']
-        lista_args_ncond = [arg_int for arg_int in arg.args if not ('log' in str(arg_int) or str(arg_int)[0]=='-')]
-        lista_args_ints = lista_args_ncond + lista_args_cond
-        dict_args_ints = {arg_int: self.CriarSimb(['A_{' + str(lista_args_ints.index(arg_int) + ind + 1) + '}', (True, True, True, True)]) for arg_int in lista_args_ints}
+    #     lista_args_cond = [arg_int for arg_int in arg.args if 'log' in str(arg_int) or str(arg_int)[0]=='-']
+    #     lista_args_ncond = [arg_int for arg_int in arg.args if not ('log' in str(arg_int) or str(arg_int)[0]=='-')]
+    #     lista_args_ints = lista_args_ncond + lista_args_cond
+    #     dict_args_ints = {arg_int: self.CriarSimb(['A_{' + str(lista_args_ints.index(arg_int) + ind + 1) + '}', (True, True, True, True)]) for arg_int in lista_args_ints}
 
-        for arg_int in arg.args: arg = arg.subs(arg_int, dict_args_ints[arg_int])
+    #     for arg_int in arg.args: arg = arg.subs(arg_int, dict_args_ints[arg_int])
 
-        arg_mod = [arg, dict_args_ints]
+    #     arg_mod = [arg, dict_args_ints]
 
-        return arg_mod
+    #     return arg_mod
     
-    def SinalSum(self, arg):
+    # def SinalSum(self, arg):
 
-        if isinstance(arg, Sum):
+    #     if isinstance(arg, Sum):
             
-            if isinstance(arg.args[0], Mul): lista_arg_int_soma = [arg_int for arg_int in arg.args[0].args]
-            else: lista_arg_int_soma = [arg.args[0]]
+    #         if isinstance(arg.args[0], Mul): lista_arg_int_soma = [arg_int for arg_int in arg.args[0].args]
+    #         else: lista_arg_int_soma = [arg.args[0]]
             
-            arg_mod = (1 - 2*(-1 in lista_arg_int_soma))*Sum(Mul(*lista_arg_int_soma[-1 in lista_arg_int_soma:]), arg.args[1])
+    #         arg_mod = (1 - 2*(-1 in lista_arg_int_soma))*Sum(Mul(*lista_arg_int_soma[-1 in lista_arg_int_soma:]), arg.args[1])
             
-        else: arg_mod = arg
+    #     else: arg_mod = arg
         
-        return arg_mod
+    #     return arg_mod
     
-    def Simplif(self, arg):
+    # def Simplif(self, arg):
 
-        if isinstance(arg, Mul):
+    #     if isinstance(arg, Mul):
 
-            lista_args_soma = [arg_int for arg_int in arg.args if isinstance(arg_int, Add)]
-            lista_simbs_mul = [arg_int for arg_int in arg.args if not isinstance(arg_int, Add)]
+    #         lista_args_soma = [arg_int for arg_int in arg.args if isinstance(arg_int, Add)]
+    #         lista_simbs_mul = [arg_int for arg_int in arg.args if not isinstance(arg_int, Add)]
 
-            if len(lista_args_soma)==1:
+    #         if len(lista_args_soma)==1:
 
-                lista_args_int_mod = [Mul(*lista_simbs_mul, arg_int_soma, evaluate=arg_int_soma==1) for arg_int_soma in lista_args_soma[0].args]
-                arg_mod = Add(*lista_args_int_mod)
+    #             lista_args_int_mod = [Mul(*lista_simbs_mul, arg_int_soma, evaluate=arg_int_soma==1) for arg_int_soma in lista_args_soma[0].args]
+    #             arg_mod = Add(*lista_args_int_mod)
 
-            else: arg_mod = arg
+    #         else: arg_mod = arg
             
-        else: arg_mod = arg
+    #     else: arg_mod = arg
 
-        return arg_mod
+    #     return arg_mod
     
-    def PotLog(self, arg):
+    # def PotLog(self, arg):
 
-        if isinstance(arg, log) and isinstance(arg.args[0], Pow): arg_mod = expand_log(arg, force=True)
-        else: arg_mod = arg
+    #     if isinstance(arg, log) and isinstance(arg.args[0], Pow): arg_mod = expand_log(arg, force=True)
+    #     else: arg_mod = arg
 
-        return arg_mod
+    #     return arg_mod
 
-    def ArvoreArgs(self, expr):
+    # def ArvoreArgs(self, expr):
 
-        if not isinstance(expr, Expr) or len(expr.args) == 0: return [expr]
-        else:
+    #     if not isinstance(expr, Expr) or len(expr.args) == 0: return [expr]
+    #     else:
 
-            if isinstance(expr, Mul) and any(isinstance(arg, Mul) for arg in expr.args) and expr.args[-1]!=1:
+    #         if isinstance(expr, Mul) and any(isinstance(arg, Mul) for arg in expr.args) and expr.args[-1]!=1:
 
-                arg = expr
-                lista_args = []
+    #             arg = expr
+    #             lista_args = []
                 
-                while any(isinstance(arg_int, Mul) for arg_int in arg.args):
+    #             while any(isinstance(arg_int, Mul) for arg_int in arg.args):
 
-                    for arg_int in arg.args:
+    #                 for arg_int in arg.args:
 
-                        if isinstance(arg_int, Mul): arg = arg_int
-                        else: lista_args = lista_args + [arg_int]
+    #                     if isinstance(arg_int, Mul): arg = arg_int
+    #                     else: lista_args = lista_args + [arg_int]
 
-                lista_args = lista_args + list(arg.args)
+    #             lista_args = lista_args + list(arg.args)
 
-            else: lista_args = list(expr.args)
+    #         else: lista_args = list(expr.args)
                 
-            return [expr, [self.ArvoreArgs(arg) for arg in lista_args if type(arg)!=Tuple]]
+    #         return [expr, [self.ArvoreArgs(arg) for arg in lista_args if type(arg)!=Tuple]]
         
-    def ListaArgs(self, arvore_args):
+    # def ListaArgs(self, arvore_args):
 
-        lista_args = []
+    #     lista_args = []
 
-        for el in arvore_args:
+    #     for el in arvore_args:
 
-            if isinstance(el, list): lista_args.extend(self.ListaArgs(el))
-            else: lista_args.append(el)
+    #         if isinstance(el, list): lista_args.extend(self.ListaArgs(el))
+    #         else: lista_args.append(el)
 
-        return lista_args
+    #     return lista_args
 
-    def AltArg(self, arg, arg_ant, arg_novo):
+    # def AltArg(self, arg, arg_ant, arg_novo):
 
-        if isinstance(arg, Add) and any(isinstance(arg_int, Pow) and not arg_int.exp.is_negative for arg_int in arg_ant.args):
+    #     if isinstance(arg, Add) and any(isinstance(arg_int, Pow) and not arg_int.exp.is_negative for arg_int in arg_ant.args):
 
-            lista_args_soma = [arg_novo if arg==arg_ant else arg for arg in arg.args]
-            arg_mod = Add(*lista_args_soma, evaluate=False)
+    #         lista_args_soma = [arg_novo if arg==arg_ant else arg for arg in arg.args]
+    #         arg_mod = Add(*lista_args_soma, evaluate=False)
             
-        else: arg_mod = arg.subs(arg_ant, arg_novo)
+    #     else: arg_mod = arg.subs(arg_ant, arg_novo)
 
-        return arg_mod
+    #     return arg_mod
 
-    def ReescrevExpr3(self, lista_arg, lista_args_exts, args_ints_ants, list_num_args_soma, lista_simbs_args_somas, ciclo):
+    # def ReescrevExpr3(self, lista_arg, lista_args_exts, args_ints_ants, list_num_args_soma, lista_simbs_args_somas, ciclo):
 
-        lista_args_ints = lista_arg[1] #Lista de todos os argumentos da expressão lista_arg[0]
-        lista_arg_int = lista_args_ints[0] #Lista do primeiro argumento da expressão lista_arg[0]
+    #     lista_args_ints = lista_arg[1] #Lista de todos os argumentos da expressão lista_arg[0]
+    #     lista_arg_int = lista_args_ints[0] #Lista do primeiro argumento da expressão lista_arg[0]
 
-        if len(lista_arg_int)>1: #Se o primeiro argumento da expressão lista_arg[0] possuir argumentos internos
+    #     if len(lista_arg_int)>1: #Se o primeiro argumento da expressão lista_arg[0] possuir argumentos internos
 
-            args_ints_ants = args_ints_ants + [lista_arg_int[0]]
-            lista_args_exts = lista_args_exts + [lista_arg] #A lista do argumento externo é armazenada para ser acessada depois
-            return self.ReescrevExpr3(lista_arg_int, lista_args_exts, args_ints_ants, list_num_args_soma, lista_simbs_args_somas, ciclo) #E a função é chamada passando a lista do argumento como entrada
+    #         args_ints_ants = args_ints_ants + [lista_arg_int[0]]
+    #         lista_args_exts = lista_args_exts + [lista_arg] #A lista do argumento externo é armazenada para ser acessada depois
+    #         return self.ReescrevExpr3(lista_arg_int, lista_args_exts, args_ints_ants, list_num_args_soma, lista_simbs_args_somas, ciclo) #E a função é chamada passando a lista do argumento como entrada
         
-        else: #Se o primeiro argumento da expressão não possuir argumentos internos
+    #     else: #Se o primeiro argumento da expressão não possuir argumentos internos
 
-            if not lista_arg_int[0].args: args_ints_ants = args_ints_ants + [lista_arg_int[0]]
+    #         if not lista_arg_int[0].args: args_ints_ants = args_ints_ants + [lista_arg_int[0]]
 
-            if ciclo==1:
+    #         if ciclo==1:
 
-                arg_log = self.PotLog(lista_args_ints.pop(0)[0])
-                arg_sim = self.Simplif(arg_log)
-                arg_fat = self.Fatorar(arg_sim)
-                arg_pot = self.SimpPot(arg_fat)
-                arg_mod = arg_pot
+    #             arg_log = self.PotLog(lista_args_ints.pop(0)[0])
+    #             arg_sim = self.Simplif(arg_log)
+    #             arg_fat = self.Fatorar(arg_sim)
+    #             arg_pot = self.SimpPot(arg_fat)
+    #             arg_mod = arg_pot
             
-            else:
+    #         else:
 
-                argh = lista_args_ints.pop(0)[0]
-                arg_sep = self.SepararArg(argh, lista_simbs_args_somas)
+    #             argh = lista_args_ints.pop(0)[0]
+    #             arg_sep = self.SepararArg(argh, lista_simbs_args_somas)
 
-                if isinstance(arg_sep, Add) and ('log' in str(arg_sep) or str(arg_sep)[0]=='-'):
+    #             if isinstance(arg_sep, Add) and ('log' in str(arg_sep) or str(arg_sep)[0]=='-'):
 
-                    num_args_soma = list_num_args_soma.pop(0)
-                    list_num_args_soma = list_num_args_soma + [len(arg_sep.args)]
-                    arg_ord = self.OrdenarSoma(arg_sep, num_args_soma)
-                    lista_simbs_args_somas = lista_simbs_args_somas + [arg_ord[1]]
-                    arg_mod = arg_ord[0]
+    #                 num_args_soma = list_num_args_soma.pop(0)
+    #                 list_num_args_soma = list_num_args_soma + [len(arg_sep.args)]
+    #                 arg_ord = self.OrdenarSoma(arg_sep, num_args_soma)
+    #                 lista_simbs_args_somas = lista_simbs_args_somas + [arg_ord[1]]
+    #                 arg_mod = arg_ord[0]
 
-                else: arg_mod = arg_sep
+    #             else: arg_mod = arg_sep
 
-            lista_arg[0] = self.AltArg(lista_arg[0], args_ints_ants.pop(-1), arg_mod)
+    #         lista_arg[0] = self.AltArg(lista_arg[0], args_ints_ants.pop(-1), arg_mod)
         
-            if not lista_args_ints:
+    #         if not lista_args_ints:
 
-                del(lista_arg[-1])
+    #             del(lista_arg[-1])
                 
-                if lista_args_exts: return self.ReescrevExpr3(lista_args_exts.pop(-1), lista_args_exts, args_ints_ants, list_num_args_soma, 
-                                    lista_simbs_args_somas, ciclo)
-                else: return [lista_arg[0], lista_simbs_args_somas]
+    #             if lista_args_exts: return self.ReescrevExpr3(lista_args_exts.pop(-1), lista_args_exts, args_ints_ants, list_num_args_soma, 
+    #                                 lista_simbs_args_somas, ciclo)
+    #             else: return [lista_arg[0], lista_simbs_args_somas]
 
-            else: return self.ReescrevExpr3(lista_arg, lista_args_exts, args_ints_ants, list_num_args_soma, lista_simbs_args_somas, ciclo)
+    #         else: return self.ReescrevExpr3(lista_arg, lista_args_exts, args_ints_ants, list_num_args_soma, lista_simbs_args_somas, ciclo)
 
-    def ReescrevExpr2(self, expr, ciclo):
+    # def ReescrevExpr2(self, expr, ciclo):
 
-        expr_eval = Mul(expr, 1, evaluate=False)
-        lista_expr = self.ArvoreArgs(expr_eval)
-        del(lista_expr[1][-1])
-        lista_expr[0] = expr
-        expr_mod = self.ReescrevExpr3(lista_expr, [], [lista_expr[0]], [0], [], ciclo)
+    #     expr_eval = Mul(expr, 1, evaluate=False)
+    #     lista_expr = self.ArvoreArgs(expr_eval)
+    #     del(lista_expr[1][-1])
+    #     lista_expr[0] = expr
+    #     expr_mod = self.ReescrevExpr3(lista_expr, [], [lista_expr[0]], [0], [], ciclo)
 
-        if ciclo==1: return self.ReescrevExpr2(expr_mod[0], 2)
-        else: return expr_mod
+    #     if ciclo==1: return self.ReescrevExpr2(expr_mod[0], 2)
+    #     else: return expr_mod
 
-    def ReescrevExpr(self, expr):
+    # def ReescrevExpr(self, expr):
 
-        expr_mod = self.ReescrevExpr2(expr, 1)
-        return expr_mod
+    #     expr_mod = self.ReescrevExpr2(expr, 1)
+    #     return expr_mod
 
 class Sistema:
 
@@ -724,41 +726,37 @@ class Resultados:
 
         for ind_col, col in enumerate(list(self.CombInters(ind).estkey.values())[:-1]):
 
-            linha1_x_inicial = (self.min_x + self.max_x + (2*ind_col - len(self.CombInters(ind).nvlkey) + 2)*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
-            linha1_x_final = linha1_x_inicial + self.esp_colunas/2
-            linha2_x_inicial = linha1_x_final
-            linha2_x_final = linha2_x_inicial + self.esp_colunas/2
-
             for est in col.keys():
 
-                linha1_coord_x = [linha1_x_inicial, linha1_x_final]
-                linha1_coord_y = [self.format_expr.ExtrairMult(list(self.CombInters(ind).estkey.values())[ind_col][est]), self.format_expr.ExtrairMult(list(self.CombInters(ind).estkey.values())[ind_col+1][est])]
-                linha2_coord_x = [linha2_x_inicial, linha2_x_final]
-                linha2_coord_y = 2*[linha1_coord_y[1]]
+                x_final_lin = (self.min_x + self.max_x + (2*(ind_col + 1) - len(self.CombInters(ind).nvlkey))*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
 
-                linha1, = self.eixos_dado_en.plot(linha1_coord_x, linha1_coord_y, color = self.cor_lin_trac, linestyle='--', linewidth = self.lar_lin_trac)
-                linha2, = self.eixos_dado_en.plot(linha2_coord_x, linha2_coord_y, color = self.cor_lin_trac, linestyle='--', linewidth = self.lar_lin_trac)
-                linha1.set_dashes([self.tam_traço, self.esp_traço, 0, 0])
-                linha2.set_dashes([self.tam_traço, self.esp_traço, 0, 0])
+                for i in range(2):
+
+                    x_inicial_lin, x_final_lin = x_final_lin, x_final_lin + self.esp_colunas/2
+
+                    coords_x_linha = [x_inicial_lin, x_final_lin]
+                    coords_y_linha = [self.format_expr.ExtrairMult(list(self.CombInters(ind).estkey.values())[ind_col+i][est]), self.format_expr.ExtrairMult(list(self.CombInters(ind).estkey.values())[ind_col+1][est])]
+
+                    linha, = self.eixos_dado_en.plot(coords_x_linha, coords_y_linha, color = self.cor_lin_trac, linestyle='--', linewidth = self.lar_lin_trac)
+                    linha.set_dashes([self.tam_traço, self.esp_traço, 0, 0])
                 
     def LinhasVerticais(self, ind):
 
         for ind_col, col in enumerate(self.CombInters(ind).nvlkey.values()):
 
-            linha_x_inicial = (self.min_x + self.max_x + (2*ind_col - len(self.CombInters(ind).nvlkey) + 2)*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
+            linha_x_inicial = (self.min_x + self.max_x + (2*(ind_col + 1) - len(self.CombInters(ind).nvlkey))*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
             linha_x_final = linha_x_inicial
 
             for ind_nvl in range(len(col.keys())-1):
 
                 med_niv_energ = self.format_expr.ExtrairMult(sum(list(col.keys())[ind_nvl:ind_nvl+2])/2)
                 dif_niv_energ = list(col.keys())[ind_nvl+1] - list(col.keys())[ind_nvl]
-                str_tex_dif = self.ExpressãoTeX(['', dif_niv_energ]) 
                     
                 self.eixos_dado_en.arrow(linha_x_final, med_niv_energ, 0, abs(self.format_expr.ExtrairMult(dif_niv_energ/2)) - self.mar_seta_vert*self.mar_seta_vert, length_includes_head=True, 
                                 head_width=self.alt_ponta_seta, head_length=self.lar_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta_vert)
                 self.eixos_dado_en.arrow(linha_x_final, med_niv_energ, 0, -abs(self.format_expr.ExtrairMult(dif_niv_energ/2)) + self.mar_seta_vert*self.mar_seta_vert, length_includes_head=True, 
                                 head_width=self.alt_ponta_seta, head_length=self.lar_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta_vert)
-                self.eixos_dado_en.text(linha_x_inicial + self.mar_txt_lin_vert, med_niv_energ, str_tex_dif, fontsize=self.tam_txt_dif_ener, fontweight='bold', 
+                self.eixos_dado_en.text(linha_x_inicial + self.mar_txt_lin_vert, med_niv_energ, self.ExpressãoTeX(['', dif_niv_energ]), fontsize=self.tam_txt_dif_ener, fontweight='bold', 
                                 color = self.cor_texto_est, ha='left', va='center', bbox=dict(facecolor=self.cor_fd_dif_nvl, edgecolor=self.cor_bd_fd_est, 
                                 boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_dif_nvl))
     
@@ -985,16 +983,13 @@ class Interface:
 
         self.janela.geometry("+{}+{}".format(ajust_hor_tela, 0))
         
-        self.mar_frames_x = 0.01 #marem horizontal do frames
-        self.mar_frames_y = 0.01 #marem dos frames superior e inferior em relação à borda
-        self.mar_dados_frams = 0.006 #marem entre os frames de dados
-        self.mar_ctrle_frams = 0.000 #marem entre os frames de controle
-        self.alt_frame_input = 0.060 #Altura do frame dos inputs
-        self.alt_frame_setas = 0.040 #Altura do frame do controle dos gráficos
-        self.alt_frame_exprs = 0.160 #Altura do frame das expressões
-        self.alt_frame_plots = [0.914,
-                                0.834, #Altura do frame dos gráficos
-                                0.668]
+        self.relx_frames = 0.01 #margem horizontal do frames
+        self.rely_frames = 0.01 #margem dos frames de input e de plot em relação à borda superior e inferior da janela
+        self.rely_frame_plot_input = 0.005 #margem entre os frames de dados
+        self.rely_frame_selects = 0.001 #margem entre os frames de seleção
+        self.relh_frame_input = 0.060 #Altura do frame dos inputs
+        self.relh_frame_setas = 0.040 #Altura do frame do controle dos gráficos
+        self.relh_frame_exprs = 0.160 #Altura do frame das expressões
 
         self.larg_borda_frames = 0.0014
         self.borda_frame = 0.0058
@@ -1047,6 +1042,9 @@ class Interface:
 
         self.cor_setas = 'white'
 
+        self.ind_selects = [0, 0, 0]
+        self.val_logico_cb = [False, False]
+
     def Widgets(self):
 
         #Frames
@@ -1064,7 +1062,7 @@ class Interface:
 
             'bg': self.cor_ctrle_frames,
             'fg': self.cor_labels, 
-            'font': (self.font_labels,self.tam_labels,'bold')
+            'font': (self.font_labels, self.tam_labels, 'bold')
         }
 
         self.canvas_args = {
@@ -1077,10 +1075,10 @@ class Interface:
         self.frame_exprs = Frame(**self.frame_args)
         self.frame_plots = Frame(**self.frame_args)
 
-        rely_frame_grafs = self.mar_frames_y + self.alt_frame_input + self.mar_dados_frams
+        rely_frame_grafs = self.rely_frames + self.relh_frame_input + self.rely_frame_plot_input
 
-        frame_input.place(relx = self.mar_frames_x, rely = self.mar_frames_y, relwidth = 1 - 2*self.mar_frames_x, relheight = self.alt_frame_input)
-        self.frame_plots.place(relx = self.mar_frames_x, rely = rely_frame_grafs, relwidth = 1 - 2*self.mar_frames_x, relheight = 1 - rely_frame_grafs - self.mar_frames_y)
+        frame_input.place(relx = self.relx_frames, rely = self.rely_frames, relwidth = 1 - 2*self.relx_frames, relheight = self.relh_frame_input)
+        self.frame_plots.place(relx = self.relx_frames, rely = rely_frame_grafs, relwidth = 1 - 2*self.relx_frames, relheight = 1 - rely_frame_grafs - self.rely_frames)
 
         lista_inputs = []
         coords_checkboxes = []
@@ -1097,8 +1095,8 @@ class Interface:
             lista_inputs.append(Entry(frame_input))
             lista_inputs[i].place(relx = relx_input, rely = self.mar_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
         
-        lar_canva_cb = (1 - relx_input - self.lar_entradas)*(1 - 2*self.mar_frames_x)*self.lar_jan_pxls #Largura do canva do checkbox em pixels
-        alt_canva_cb = (self.alt_frame_input - 2*(self.borda_frame + self.larg_borda_frames))*self.alt_jan_pxls #Altura do canva do checkbox em pixels
+        lar_canva_cb = (1 - relx_input - self.lar_entradas)*(1 - 2*self.relx_frames)*self.lar_jan_pxls #Largura do canva do checkbox em pixels
+        alt_canva_cb = (self.relh_frame_input - 2*(self.borda_frame + self.larg_borda_frames))*self.alt_jan_pxls #Altura do canva do checkbox em pixels
         
         self.canva_checkbox = Canvas(frame_input, width = lar_canva_cb, height = alt_canva_cb, **self.canvas_args) #Criando canva
 
@@ -1116,7 +1114,6 @@ class Interface:
 
             coords_checkboxes.append((x_esq, y_esq, x_dir, y_dir))
         
-        self.val_logico_cb = [False, False]
         self.canva_checkbox.place(relx = relx_input + self.lar_entradas, rely = 0) #Posicionando o canva checkbox na janela
         self.canva_checkbox.bind("<Button-1>", lambda event: self.SelecionarCB(event, coords_checkboxes, self.val_logico_cb))
         
@@ -1131,22 +1128,22 @@ class Interface:
 
         lar_setas = ((3**1/2)/2)*self.alt_setas*self.lar_jan_pxls #Largura das setas em pixels
         alt_canva_setas = (self.alt_setas + 2*self.lar_lin_ext_setas)*self.lar_jan_pxls #Altura do canva das setas em pixels
-        self.lar_canva_setas = 2*lar_setas + self.mar_setas*self.lar_jan_pxls #Largura do canva das setas em pixels
-        relx_canva_bs = (1 - self.lar_canva_setas/self.lar_jan_pxls)/2 #Posição x relativa do canva na janela
+        lar_canva_setas = 2*lar_setas + self.mar_setas*self.lar_jan_pxls #Largura do canva das setas em pixels
+        relx_canva_bs = (1 - lar_canva_setas/self.lar_jan_pxls)/2 #Posição x relativa do canva na janela
 
         self.frames_select = []
         self.lbl_selects = []
 
         for i in range(3): 
             
-            self.frames_select.append(Frame(self.janela, bd=4, bg=self.cor_ctrle_frames, highlightbackground=self.cor_borda_frames, highlightthickness=self.larg_borda_frames))
-            canva_setas = Canvas(self.frames_select[i], width = self.lar_canva_setas, height = alt_canva_setas, **self.canvas_args)
+            self.frames_select.append(Frame(**self.frame_args))
+            canva_setas = Canvas(self.frames_select[i], width = lar_canva_setas, height = alt_canva_setas, **self.canvas_args)
             canva_setas.place(relx = relx_canva_bs, rely = 0)  #Posicionando primeiro canva
-            self.lbl_selects.append(Label(canva_setas, text = '', bg = self.cor_ctrle_frames, fg = self.cor_labels, font = (self.font_labels,self.tam_labels,'bold'))) #Criando primeiro título
+            self.lbl_selects.append(Label(canva_setas, text = '', **self.label_args)) #Criando primeiro título
 
             for j in range(2):
 
-                x1, y1 = j*self.lar_canva_setas, self.alt_setas*self.lar_jan_pxls/2 #Coordenadas do ponto direito da seta direita em pixels
+                x1, y1 = j*lar_canva_setas, self.alt_setas*self.lar_jan_pxls/2 #Coordenadas do ponto direito da seta direita em pixels
                 x2, y2 = x1 - (2*j-1)*lar_setas, 0 #Coordenadas do ponto superior da seta direita em pixels
                 x3, y3 = x1 - (2*j-1)*lar_setas, alt_canva_setas #Coordenadas do ponto inferior da seta direita em pixels
                 seta = canva_setas.create_polygon([x1,y1,x2,y2,x3,y3], fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas, tags=str(i))
@@ -1199,33 +1196,34 @@ class Interface:
         canva_setas = evento.widget
         id_seta = canva_setas.find_closest(evento.x, evento.y)[0]
         id_canva_setas = int(canva_setas.gettags(id_seta)[0])
-        self.ind_selects[id_canva_setas] = (self.ind_selects[id_canva_setas] - 1 if id_seta==1 else self.ind_selects[id_canva_setas] + 1)%len(self.resultado.dados_plot[id_canva_setas][self.ind_selects[0] if id_canva_setas==1 else 0])
+     
+        self.ind_selects[id_canva_setas] = (self.ind_selects[id_canva_setas] + 2*id_seta - 3)%len(self.resultado.dados_plot[id_canva_setas][self.ind_selects[0] if id_canva_setas==1 else 0])
         self.ind_selects = [self.ind_selects[i] if i<=id_canva_setas else 0 for i in range(3)]
         canva_setas.itemconfig(id_seta, fill='white')  #Restaura a cor original
         canva_setas.move(id_seta, 0, -2)  #Move o triângulo de volta para cima
         self.Plot_Dados(self.ind_selects)
 
     def Plot_Dados(self, ind_selects):
+        
+        rely_frame_select_1 = self.relh_frame_input + self.rely_frames + self.rely_frame_selects
+        rely_frame_select_2 = rely_frame_select_1 + self.relh_frame_setas + self.rely_frame_selects
+        rely_frame_select_3 = rely_frame_select_2 + self.relh_frame_setas + self.rely_frame_selects
+        rely_frame_exprs = rely_frame_select_2 + self.relh_frame_setas + self.rely_frame_plot_input
 
-        rely_frame_select_1 = self.alt_frame_input + self.mar_frames_y + self.mar_ctrle_frams
-        rely_frame_select_2 = rely_frame_select_1 + self.alt_frame_setas + self.mar_ctrle_frams
-        rely_frame_select_3 = rely_frame_select_2 + self.alt_frame_setas + self.mar_ctrle_frams
-        rely_frame_exprs = rely_frame_select_2 + self.alt_frame_setas + self.mar_dados_frams
-
-        self.frames_select[0].place(relx = self.mar_frames_x, rely = rely_frame_select_1, relwidth = 1 - 2*self.mar_frames_x, relheight = self.alt_frame_setas)
-        self.frames_select[1].place(relx = self.mar_frames_x, rely = rely_frame_select_2, relwidth = 1 - 2*self.mar_frames_x, relheight = self.alt_frame_setas)
+        self.frames_select[0].place(relx = self.relx_frames, rely = rely_frame_select_1, relwidth = 1 - 2*self.relx_frames, relheight = self.relh_frame_setas)
+        self.frames_select[1].place(relx = self.relx_frames, rely = rely_frame_select_2, relwidth = 1 - 2*self.relx_frames, relheight = self.relh_frame_setas)
         
         self.lbl_selects[0].config(text = self.resultado.dados_plot[0][0][ind_selects[0]])
         self.lbl_selects[1].config(text = self.resultado.dados_plot[1][ind_selects[0]][ind_selects[1]])
 
-        self.lbl_selects[0].place(relx = (1 - self.lbl_selects[0].winfo_reqwidth()/self.lar_canva_setas)/2, rely = self.rely_tit_diag)
-        self.lbl_selects[1].place(relx = (1 - self.lbl_selects[1].winfo_reqwidth()/self.lar_canva_setas)/2, rely = self.rely_tit_diag)
+        self.lbl_selects[0].place(relx = (1 - self.lbl_selects[0].winfo_reqwidth()/self.lbl_selects[0].master.winfo_width())/2, rely = self.rely_tit_diag)
+        self.lbl_selects[1].place(relx = (1 - self.lbl_selects[1].winfo_reqwidth()/self.lbl_selects[1].master.winfo_width())/2, rely = self.rely_tit_diag)
 
-        self.frame_exprs.place(relx = self.mar_frames_x, rely = rely_frame_exprs, relwidth = 1 - 2*self.mar_frames_x, relheight = ind_selects[0]*self.alt_frame_exprs)
+        self.frame_exprs.place(relx = self.relx_frames, rely = rely_frame_exprs, relwidth = 1 - 2*self.relx_frames, relheight = ind_selects[0]*self.relh_frame_exprs)
 
         if ind_selects[0]: 
 
-            rely_frame_plots = rely_frame_exprs + self.alt_frame_exprs + self.mar_dados_frams
+            rely_frame_plots = rely_frame_exprs + self.relh_frame_exprs + self.rely_frame_plot_input
             alt_frame_select_3 = 0
 
             self.resultado.PlotFuncao(ind_selects[1])
@@ -1240,30 +1238,28 @@ class Interface:
 
             if ind_selects[1] and len(self.sistema.Hamiltoniano())>2:
                 
-                rely_frame_plots = rely_frame_select_3 + self.alt_frame_setas + self.mar_dados_frams
-                alt_frame_select_3 = self.alt_frame_setas
+                rely_frame_plots = rely_frame_select_3 + self.relh_frame_setas + self.rely_frame_plot_input
+                alt_frame_select_3 = self.relh_frame_setas
 
                 self.lbl_selects[2].config(text = self.resultado.dados_plot[2][0][ind_selects[2]])
-                self.lbl_selects[2].place(relx = (1 - self.lbl_selects[2].winfo_reqwidth()/self.lar_canva_setas)/2, rely = self.rely_tit_graf)
+                self.lbl_selects[2].place(relx = (1 - self.lbl_selects[2].winfo_reqwidth()/self.lbl_selects[2].master.winfo_width())/2, rely = self.rely_tit_graf)
 
                 self.resultado.PlotEnergia([ind_selects[1], ind_selects[2]])
 
             else:
 
-                rely_frame_plots = rely_frame_select_2 + self.alt_frame_setas + self.mar_dados_frams
+                rely_frame_plots = rely_frame_select_2 + self.relh_frame_setas + self.rely_frame_plot_input
                 alt_frame_select_3 = 0
 
                 self.resultado.PlotEnergia([ind_selects[1], 0])
 
             canvas_dado_en = FigureCanvasTkAgg(fig_dado_en, master=self.frame_plots)
-            canvas_dado_en.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
+            canvas_dado_en.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)
 
-        self.frame_plots.place(relx = self.mar_frames_x, rely = rely_frame_plots, relwidth = 1 - 2*self.mar_frames_x, relheight = 1 - rely_frame_plots - self.mar_frames_y)
-        self.frames_select[2].place(relx = self.mar_frames_x, rely = rely_frame_select_3, relwidth = 1 - 2*self.mar_frames_x, relheight = alt_frame_select_3)
+        self.frame_plots.place(relx = self.relx_frames, rely = rely_frame_plots, relwidth = 1 - 2*self.relx_frames, relheight = 1 - rely_frame_plots - self.rely_frames)
+        self.frames_select[2].place(relx = self.relx_frames, rely = rely_frame_select_3, relwidth = 1 - 2*self.relx_frames, relheight = alt_frame_select_3)
 
     def Input(self, inputs):
-
-        self.ind_selects = [0, 0, 0]
 
         #Dados de entrada (input)
 
