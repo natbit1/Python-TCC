@@ -56,7 +56,10 @@ class Expressões:
 
         return Symbol(list(self.simbols.keys())[ind_simb], **symbol_args)
     
-      
+    def ExtrairMult(self, expr):
+
+        if expr.args: return float(expr.args[0])
+        else: return 1
  
     # def FormatArg(self, arg, lista_simbs_args_somas):
 
@@ -67,11 +70,6 @@ class Expressões:
     #         for simb_args in lista_simb_args: arg = arg.subs(simb_args[1], simb_args[0])
 
     #     return arg
-    
-    # def ExtrairMult(self, expr):
-
-    #     if expr.args: return float(expr.args[0])
-    #     else: return 1
 
     # def Fatorar(self, arg):
 
@@ -575,56 +573,60 @@ class Resultados:
             [[' | '.join(self.CombInters(i).nvlkey.keys()) for i in range(2)]] if len(self.H_inters)==3 else [] 
         ]
 
-        #Parâmetros de ajuste do diagrama
+        #PARÂMETROS DE AJUSTE DO DIAGRAMA
 
-        self.mar_hori_diag = 0.00 #marem horizontal do diagrama
-        self.mar_base_diag = 0.05 #marem da base do diagrama
-        self.mar_topo_diag = 0.05 #marem da altura do diagrama
+        self.mar_hori_diag = 0.00 #margem horizontal da janela do diagrama
+        self.mar_base_diag = 0.05 #margem da base da janela do diagrama
+        self.mar_topo_diag = 0.05 #margem da altura da janela do diagrama
+
+        #Eixo x
+
         self.min_x, self.max_x = 0, 10 #Limites de plotagem para o eixo x
-        self.dif_x = self.max_x - self.min_x #Diferença entre os limites do eixo x
+        self.dif_x = self.max_x - self.min_x #Diferença entre os limites do eixo 
+
+        #Linhas de nível
+
         self.lar_colunas = 0.15*self.dif_x #Largura das colunas
-        self.esp_colunas = 1.1*self.lar_colunas #Espaçamento entre as colunas
+        self.esp_colunas = 0.15*self.dif_x #Espaçamento entre as colunas
         self.lar_lin_nivel = 8.0*self.lar_colunas/self.base_acoplada.dim #largura das linhas de energia em pontos
-        self.tam_txt_nvl = 35*self.lar_colunas//self.base_acoplada.dim #Tamanho da fonte das labels de energia
-        self.transp_fd_nvl = 0.7 #transparência do fundo do nível de energia
-        self.cor_fd_nvl = '#010212' #cor do fundo de texto dos níveis
-        self.mar_txt_nvl = 0.57*self.lar_colunas #marem horizontal das labels de energia em relação às linhas de nível
-        self.tam_txt_dif_ener = 35*self.lar_colunas//self.base_acoplada.dim #Tamanho da fonte das diferenças de energia
-        self.transp_fd_dif_nvl = 0.00 #transparência do fundo da diferença de energia
-        self.cor_fd_dif_nvl = '#010a1c' #cor do fundo de texto da diferença dos níveis
-        self.mar_txt_lin_vert = 0.03*self.lar_colunas #marem do texto das diferenças de energia em relação à linha vertical
-        self.tam_txt_est = 35*self.lar_colunas//self.base_acoplada.dim  #Tamanho da fonte das labels dos estados
-        self.cor_bd_fd_est = 'none' #cor da borda de fundo do texto
-        self.transp_fd_est = 0.0 #transparência do fundo dos estados
-        self.mar_txt_est = 0.005*(self.tam_txt_est**(0.5)) #marem horizontal das labels de estados em relação às linhas de nível
-        self.cor_texto_est = 'white' #cor do texto dos diagramas
-        self.tam_fundo_txt = 0.5 #tamanho do fundo do texto
+        self.cor_lin_nvl = ['#bff4ff', #Cor das linhas de nível Heisenberg
+                            '#ffbfbf', #Cor das linhas de nível Heisenberg + Zeeman
+                            '#bfffc2'] #Cor das linhas de nível Heisenberg + Dipolar + Zeeman
+
+        #Linhas tracejadas
+
         self.lar_lin_trac = 0.5*self.esp_colunas #largura das linhas tracejadas
         self.cor_lin_trac = '#858585' #cor da linha tracejada
         self.tam_traço = 8.0*self.lar_lin_trac #Comprimento dos traços das linhas tracejadas 
         self.esp_traço = 6.0*self.lar_lin_trac #Espaçamento dos traços das linhas tracejadas
+
+        #Setas verticais
+
         self.lar_setas_vert = 0.07*self.lar_colunas #largura das linhas verticais
-        self.cor_seta_vert = '#858585' #cor da linha vertical
-        self.mar_seta_vert = 0.01 #marem da setas de diferença de energia em relação às linhas de nível
-        self.lar_ponta_seta = 0.015 #Largura da ponta das setas
-        self.alt_ponta_seta = 0.025*self.lar_colunas #Altura da ponta das setas
-        self.lar_lin_ind_en = 0.8*self.esp_colunas
-        self.tam_trac_ind_en = 3.0*self.lar_lin_trac #Comprimento dos traços das linhas indicadoras de energia
-        self.esp_trac_ind_en = 2.0*self.lar_lin_trac #Espaçamento dos traços das linhas indicadoras de energia
+        self.cor_seta = '#858585' #cor das setas verticais
+        self.mar_seta = 0.03 #margem relativa da setas verticais sobre a diferença entre os níveis de energia
+        self.alt_ponta_seta = 0.04 #Altura da ponta das setas
 
-        #Cor das linhas de nível
-
-        self.cor_lin_nvl = ['#bff4ff', #Heisenberg
-                            '#ffbfbf', #Heisenberg + Zeeman
-                            '#ffbfbf', #Heisenberg + Dipolar
-                            '#bfffc2'] #Heisenberg + Dipolar + Zeeman
+        #Textos
         
-        #Cor da fonte das labels de energia
-
-        self.cor_txt_nvl = ['#bff4ff', #Heisenberg
-                            '#ffbfbf', #Heisenberg + Zeeman
-                            '#ffbfbf', #Heisenberg + Dipolar
-                            '#bfffc2'] #Heisenberg + Dipolar + Zeeman
+        self.font_txt = 'verdana'
+        self.tam_txt_nvl = 30*self.lar_colunas//self.base_acoplada.dim #Tamanho da fonte das labels de energia
+        self.tra_fd_nvl = 0.7 #transparência do fundo de texto do nível de energia
+        self.cor_fd_nvl = '#010212' #cor do fundo de texto dos níveis
+        self.mar_txt_nvl = 0.06*self.lar_colunas #margem horizontal das labels de energia em relação às linhas de nível
+        self.mar_txt_dif = 0.03*self.lar_colunas #Margem das diferenças de energia em relação às setas
+        self.tra_fd_dif = 0.00 #transparência do fundo da diferença de energia
+        self.cor_fd_dif = '#010a1c' #cor do fundo de texto da diferença dos níveis
+        self.tam_txt_dif = 35*self.lar_colunas//self.base_acoplada.dim #magem do texto das diferenças de energia em relação à linha vertical
+        self.tam_txt_ket = 30*self.lar_colunas//self.base_acoplada.dim  #Tamanho da fonte das labels dos estados
+        self.cor_bd_fd_ket = 'none' #cor da borda de fundo do texto
+        self.tra_fd_ket = 0.0 #transparência do fundo dos estados
+        self.mar_txt_ket = 0.015 #margem horizontal dos kets em relação às linhas de nível
+        self.cor_txt_ket = 'white' #cor do texto dos diagramas
+        self.tam_fd_txt = 0.5 #tamanho do fundo do texto
+        self.cor_txt_nvl = ['#bff4ff', #Cor da fonte das energias Heisenberg
+                            '#ffbfbf', #Cor da fonte das energias Heisenberg + Zeeman ou #Heisenberg + Dipolar
+                            '#bfffc2'] #Cor da fonte das energias Heisenberg + Dipolar + Zeeman
 
         self.tam_leg_cols = 15 #Tamanho dos rótulos das colunas de nível
         
@@ -634,12 +636,11 @@ class Resultados:
 
         self.cor_fd_txt = '#707070' #cor do fundo do texto
         self.cor_fd_leg_col = 'white' #cor do fundo da legenda das colunas
-        self.cor_bd_fd_est = 'none' #cor da borda de fundo do texto
-        self.transp_fd_leg_col = 1.00 #transparência do fundo da legenda das colunas
+        self.tra_fd_leg_col = 1.00 #transparência do fundo da legenda das colunas
 
-        self.mar_hori_H = 0.3 #marem horizontal janela Hamiltoniano
-        self.mar_base_H = 0.2 #marem da base da janela Hamiltoniano
-        self.mar_topo_H = 0.05 #marem do topo da janela Hamiltoniano
+        self.mar_hori_H = 0.3 #margem horizontal janela Hamiltoniano
+        self.mar_base_H = 0.2 #margem da base da janela Hamiltoniano
+        self.mar_topo_H = 0.05 #margem do topo da janela Hamiltoniano
 
         self.tam_texto_H = 90//self.base_acoplada.dim #Tamanho da fonte do Hamiltoniano
         self.cor_texto_H = 'white' #Cor da fonte do Hamiltoniano
@@ -648,9 +649,9 @@ class Resultados:
         self.cor_bd_fd_H = 'none' #Cor da borda de fundo do Hamiltoniano
         self.transp_fd_H = 0.7 #Transparência do fundo do Hamiltoniano
 
-        self.mar_hori_expr = 0.3 #marem horizontal da janela das expressões matemáticas
-        self.mar_base_expr = 0.2 #marem da base da janela das expressões matemáticas
-        self.mar_topo_expr = 0.05 #marem do topo da janela das expressões matemáticas
+        self.mar_hori_expr = 0.3 #margem horizontal da janela das expressões matemáticas
+        self.mar_base_expr = 0.2 #margem da base da janela das expressões matemáticas
+        self.mar_topo_expr = 0.05 #margem do topo da janela das expressões matemáticas
         
         self.tam_texto_expr = 15 #Tamanho do texto das expressões
         
@@ -711,15 +712,15 @@ class Resultados:
                 str_latex_est = self.ExpressãoTeX(['', self.CombInters(ind).nvlkey[leg_col][nvl]])
 
                 self.eixos_dado_en.plot(nivel_coords_x, nivel_coords_y, marker = None, color = self.cor_lin_nvl[ind_col], linewidth = self.lar_lin_nivel)
-                self.eixos_dado_en.text(x_med - self.mar_txt_nvl, self.format_expr.ExtrairMult(nvl), str_tex_nvl, fontsize=self.tam_txt_nvl, fontweight='bold', 
+                self.eixos_dado_en.text(x_inicial - self.mar_txt_nvl, self.format_expr.ExtrairMult(nvl), str_tex_nvl, fontsize=self.tam_txt_nvl, fontweight='bold', 
                                         color = self.cor_txt_nvl[ind_col], ha='right', va='center', bbox=dict(facecolor=self.cor_fd_nvl, 
-                                        edgecolor=self.cor_bd_fd_est, boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_nvl))
-                self.eixos_dado_en.text(x_med, self.format_expr.ExtrairMult(nvl) + self.mar_txt_est*self.mar_txt_est, str_latex_est, fontsize=self.tam_txt_est, fontweight='bold', 
-                                        color = self.cor_texto_est, ha='center', va='bottom', bbox=dict(facecolor=self.cor_fd_txt, edgecolor=self.cor_bd_fd_est, 
-                                        boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_est))
+                                        edgecolor=self.cor_bd_fd_ket, boxstyle='round,pad='+str(self.tam_fd_txt), alpha=self.tra_fd_nvl))
+                self.eixos_dado_en.text(x_med, self.format_expr.ExtrairMult(nvl) + self.mar_txt_ket*(self.max_energia - self.min_energia), str_latex_est, fontsize=self.tam_txt_ket, fontweight='bold', 
+                                        color = self.cor_txt_ket, ha='center', va='bottom', bbox=dict(facecolor=self.cor_fd_txt, edgecolor=self.cor_bd_fd_ket, 
+                                        boxstyle='round,pad='+str(self.tam_fd_txt), alpha=self.tra_fd_ket))
 
-            self.eixos_dado_en.text(x_med/self.dif_x, self.rely_leg_cols, leg_col, fontsize = self.tam_leg_cols, fontweight='bold', color = self.cor_leg_col, ha='center', va='center', 
-                                    bbox=dict(facecolor=self.cor_fd_leg_col, edgecolor=self.cor_bd_fd_est, boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_leg_col), 
+            self.eixos_dado_en.text(x_med/self.dif_x, self.rely_leg_cols, leg_col, fontdict = dict(fontsize = self.tam_leg_cols, fontweight='bold', color = self.cor_leg_col, family=self.font_txt), 
+                                    ha='center', va='center', bbox=dict(facecolor=self.cor_fd_leg_col, edgecolor=self.cor_bd_fd_ket, boxstyle='round,pad='+str(self.tam_fd_txt), alpha=self.tra_fd_leg_col), 
                                     transform=fig_dado_en.transFigure)
 
     def LinhasTracejadas(self, ind):
@@ -728,7 +729,7 @@ class Resultados:
 
             for est in col.keys():
 
-                x_final_lin = (self.min_x + self.max_x + (2*(ind_col + 1) - len(self.CombInters(ind).nvlkey))*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
+                x_final_lin = (self.min_x + self.max_x + (2*(ind_col + 1) - len(self.CombInters(ind).nvlkey))*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2 #Coordenada x final das linhas inicializada
 
                 for i in range(2):
 
@@ -740,25 +741,24 @@ class Resultados:
                     linha, = self.eixos_dado_en.plot(coords_x_linha, coords_y_linha, color = self.cor_lin_trac, linestyle='--', linewidth = self.lar_lin_trac)
                     linha.set_dashes([self.tam_traço, self.esp_traço, 0, 0])
                 
-    def LinhasVerticais(self, ind):
+    def SetasVerticais(self, ind):
 
         for ind_col, col in enumerate(self.CombInters(ind).nvlkey.values()):
 
-            linha_x_inicial = (self.min_x + self.max_x + (2*(ind_col + 1) - len(self.CombInters(ind).nvlkey))*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
-            linha_x_final = linha_x_inicial
+            x_lin = (self.min_x + self.max_x + (2*(ind_col + 1) - len(self.CombInters(ind).nvlkey))*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
 
             for ind_nvl in range(len(col.keys())-1):
 
                 med_niv_energ = self.format_expr.ExtrairMult(sum(list(col.keys())[ind_nvl:ind_nvl+2])/2)
                 dif_niv_energ = list(col.keys())[ind_nvl+1] - list(col.keys())[ind_nvl]
                     
-                self.eixos_dado_en.arrow(linha_x_final, med_niv_energ, 0, abs(self.format_expr.ExtrairMult(dif_niv_energ/2)) - self.mar_seta_vert*self.mar_seta_vert, length_includes_head=True, 
-                                head_width=self.alt_ponta_seta, head_length=self.lar_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta_vert)
-                self.eixos_dado_en.arrow(linha_x_final, med_niv_energ, 0, -abs(self.format_expr.ExtrairMult(dif_niv_energ/2)) + self.mar_seta_vert*self.mar_seta_vert, length_includes_head=True, 
-                                head_width=self.alt_ponta_seta, head_length=self.lar_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta_vert)
-                self.eixos_dado_en.text(linha_x_inicial + self.mar_txt_lin_vert, med_niv_energ, self.ExpressãoTeX(['', dif_niv_energ]), fontsize=self.tam_txt_dif_ener, fontweight='bold', 
-                                color = self.cor_texto_est, ha='left', va='center', bbox=dict(facecolor=self.cor_fd_dif_nvl, edgecolor=self.cor_bd_fd_est, 
-                                boxstyle='round,pad='+str(self.tam_fundo_txt), alpha=self.transp_fd_dif_nvl))
+                self.eixos_dado_en.arrow(x_lin, med_niv_energ, 0, self.format_expr.ExtrairMult((1/2 - self.mar_seta)*dif_niv_energ), length_includes_head=True, 
+                                head_width=(2/(3**1/2))*self.alt_ponta_seta, head_length=self.alt_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta)
+                self.eixos_dado_en.arrow(x_lin, med_niv_energ, 0, -self.format_expr.ExtrairMult((1/2 - self.mar_seta)*dif_niv_energ), length_includes_head=True, 
+                                head_width=(2/(3**1/2))*self.alt_ponta_seta, head_length=self.alt_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta)
+                self.eixos_dado_en.text(x_lin + self.mar_txt_dif, med_niv_energ, self.ExpressãoTeX(['', dif_niv_energ]), fontdict = dict(fontsize = self.tam_txt_dif, 
+                                fontweight='bold', color = self.cor_txt_ket, family=self.font_txt), ha='left', va='center', bbox=dict(facecolor=self.cor_fd_dif, 
+                                edgecolor=self.cor_bd_fd_ket, boxstyle='round,pad='+str(self.tam_fd_txt), alpha=self.tra_fd_dif))
     
     def ExpressãoTeX(self, expr): #ESSE MÉTODO GERA A EXPRESSÃO LATEX CORRESPONDENTE DO ELEMENTO A SER PLOTADO NA INTERFACE
 
@@ -853,8 +853,6 @@ class Resultados:
                                     alpha=self.transp_fd_H), transform=fig_dado_en.transFigure)
 
         else:
-
-            list_CombInters = list(chain(*[inters.keys() for inters in list(self.CombInters(inds[1]).nvlkey.values())]))
             
             fig_dado_en = plt.figure(figsize=(8, 2), dpi=100)
             fig_dado_en.set_facecolor('#010a1c')
@@ -862,19 +860,21 @@ class Resultados:
             
             self.eixos_dado_en = fig_dado_en.add_subplot(111)
             self.eixos_dado_en.axis('off') #Desativando eixos
+
+            list_CombInters = list(chain(*[inters.keys() for inters in list(self.CombInters(inds[1]).nvlkey.values())]))
+
+            self.min_energia = self.format_expr.ExtrairMult(min(list_CombInters)) #Mínimo de energia
+            self.max_energia = self.format_expr.ExtrairMult(max(list_CombInters)) #Máximo de energia
             
-            min_energia = self.format_expr.ExtrairMult(min(list_CombInters)) #Mínimo de energia
-            max_energia = self.format_expr.ExtrairMult(max(list_CombInters)) #Máximo de energia
-            
-            larg_lin_nvl = float((self.lar_lin_nivel*(max_energia - min_energia))/(72*self.eixos_dado_en.get_window_extent().transformed(fig_dado_en.dpi_scale_trans.inverted()).height)) #Largura das linhas de nível em unidades de energia
+            larg_lin_nvl = float((self.lar_lin_nivel*(self.max_energia - self.min_energia))/(72*self.eixos_dado_en.get_window_extent().transformed(fig_dado_en.dpi_scale_trans.inverted()).height)) #Largura das linhas de nível em unidades de energia
             
             self.eixos_dado_en.set_xlim(self.min_x, self.max_x) #Configurando limites para o eixo x
-            self.eixos_dado_en.set_ylim(min_energia - larg_lin_nvl, max_energia + larg_lin_nvl) #Configurando limites para o eixo y
+            self.eixos_dado_en.set_ylim(self.min_energia - larg_lin_nvl, self.max_energia + larg_lin_nvl) #Configurando limites para o eixo y
             self.eixos_dado_en.set_position([0, 0, 1, 1])
             
             self.LinhasNiveis(inds[1])
             self.LinhasTracejadas(inds[1])
-            self.LinhasVerticais(inds[1])
+            self.SetasVerticais(inds[1])
             
             fig_dado_en.tight_layout()
 
