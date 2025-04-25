@@ -42,296 +42,130 @@ class Expressões:
                         
         }
 
-    def CriarSimb(self, simb):
+    def CriarSimb(self, simb): #ESSA FUNÇÃO CRIA UM NOVO SÍMBOLO A PARTIR DE UM NOME E PROPRIEDADES
 
-        ind_simb, props_simb = simb
+        ind_simb, props_simb = simb #Separando o nome do símbolo e suas propriedades
 
-        symbol_args = {
+        symbol_args = { #Criando dicionário com as propriedades do símbolo
 
-            'real': props_simb[0],
-            'constant': props_simb[1],
-            **({'positive': True} if props_simb[2] else {'negative': True}),
-            'commutative': props_simb[3]
+            'real': props_simb[0], #Propriedade real
+            'constant': props_simb[1], #Propriedade constante
+            **({'positive': True} if props_simb[2] else {'negative': True}), #Propriedade sinal
+            'commutative': props_simb[3] #Propriedade comutativa
         }
 
         return Symbol(list(self.simbols.keys())[ind_simb], **symbol_args)
     
-    def ExtrairMult(self, expr):
+    def ExtrairMult(self, expr): #ESSA FUNÇÃO EXTRAI O NÚMERO QUE MULTIPLICA A EXPRESSÃO
 
-        if expr.args: return float(expr.args[0])
-        else: return 1
- 
-    # def FormatArg(self, arg, lista_simbs_args_somas):
+        if expr.args: return float(expr.args[0]) #Se a expressão tiver argumentos, o primeiro argumento é o número que multiplica a expressão
+        else: return 1 #Se não houver argumentos, o número que multiplica a expressão é 1
 
-    #     for dict_simbs in lista_simbs_args_somas:
+    def SimpFrac(self, arg): #ESSA FUNÇÃO SIMPLIFICA UMA FRAÇÃO
 
-    #         lista_simb_args = list(dict_simbs.items())
+        num, den = arg.as_numer_denom() #Fazendo a separação entre numerador e denominador da fração
 
-    #         for simb_args in lista_simb_args: arg = arg.subs(simb_args[1], simb_args[0])
+        inter = set(num.args) & set(den.args) #Fazendo a interseção entre os argumentos do numerador e do denominador
 
-    #     return arg
+        if inter: #Se houver argumentos na interseção
 
-    # def Fatorar(self, arg):
+            novo_num = num/Mul(*inter) #É feita a divisão do numerador
+            novo_den = den/Mul(*inter) #e a divisão do denominador pelo produto dos argumentos da interseção
 
-    #     if isinstance(arg, Add):
-    
-    #         terms = Add.make_args(arg)
-    #         fator_comum = terms[0]
-
-    #         for term in terms: fator_comum = gcd(fator_comum, term)
-
-    #         if fator_comum.args: lista_args_fc = [arg_int for arg_int in fator_comum.args if (isinstance(arg_int, Pow) and not arg_int.base.args) or not arg_int.args]
-    #         else: lista_args_fc = [fator_comum]
-
-    #         fator_comum_simb = Mul(*lista_args_fc)
-
-    #         if fator_comum!=1 and not any(isinstance(arg_int, Sum) for arg_int in fator_comum.args): 
-                
-    #             lista_arg_int_mod = [self.SimpPot(arg_int/fator_comum_simb) for arg_int in arg.args]
-    #             arg_mod = Mul(Add(*lista_arg_int_mod, evaluate=False), fator_comum_simb, evaluate=False)
-
-    #         else: arg_mod = arg
-
-    #     else: arg_mod = self.SinalSum(arg)
-
-    #     return arg_mod
-    
-    # def SimpPot(self, arg):
-
-    #     if isinstance(arg, Mul):
-
-    #         arg = Mul(*arg.args, evaluate=True)
+            return factor_terms(novo_num)/factor_terms(novo_den) #A expressão é retornada na forma de fração, com o numerador e o denominador simplificados
         
-    #         if any(isinstance(arg_int, Pow) for arg_int in arg.args):
+        else: return arg #Se não houver argumentos na interseção, a expressão é retornada sem modificações
+
+    def FormatExpr(self, arg):
+
+        if not isinstance(arg, Basic) or not arg.args: return arg
+        else:
+            # Processa recursivamente os argumentos
+            novos_args = [self.FormatExpr(arg_int) for arg_int in arg.args]
+            nova_expr = arg.func(*novos_args)
+
+            # Aplica transformações definidas no método Alteracoes
+            nova_expr = self.Alteracoes(nova_expr)
+
+            # Se a transformação gerou mais argumentos do que o original, reiniciar o processo
+            while nova_expr!=arg:
+
+                arg = nova_expr
+                novos_args = [self.FormatExpr(arg_int) for arg_int in arg.args]
+                nova_expr = arg.func(*novos_args)
+                nova_expr = self.Alteracoes(nova_expr)
+
+            return nova_expr
+
+    def Alteracoes(self, arg):
+
+        if arg.is_Add:
+        
+            if all(
+            
+                arg_add.args[-1].func==exp if arg_add.is_Mul else arg_add.func==exp
+                for arg_add in arg.args
                 
-    #             lista_arg_pots = []
-    #             pots = []
+            ): 
+            
+                max_exp = max([list(arg_soma.find(exp))[0].exp for arg_soma in arg.args]) #Encontrando o maior expoente da soma
+                expr_fat = factor_terms(arg) #Fatorando a expressão
+                fator_comum = Mul(*expr_fat.args[:-1]) if expr_fat.is_Mul else 1 #Encontrando o fator comum da expressão
+                soma_exp = expr_fat.args[-1] if expr_fat.is_Mul else expr_fat #Separando o fator comum da soma das potências
 
-    #             for base, expo in arg.as_powers_dict().items():
+                return fator_comum*exp(max_exp)*Add(*[arg_soma/exp(max_exp) for arg_soma in soma_exp.args]) #Retornando a expressão na forma de soma de potências com o fator comum
+            
+            elif len(arg.args)>2 and arg.has(Mul and Add and exp) and arg.find(lambda arg_int: arg_int.is_Pow and arg_int.base.is_Add):
 
-    #                 if expo>0: lista_arg_pots = lista_arg_pots + [(base, expo)]
-    #                 else: lista_arg_pots = lista_arg_pots + [(1/base, -expo)]
+                soma_args_1 = 0
+                soma_args_fat_2 = 0
 
-    #             dic_agrupado = defaultdict(list)
-                
-    #             for base, expo in lista_arg_pots: dic_agrupado[expo].append(base)
-    #             lista_arg_pots = [(base, exp) for exp, base in dic_agrupado.items()] #Convertendo os itens do dicionário na lista de tuplas desejada
-
-    #             for j in range(len(lista_arg_pots)):
-
-    #                 prod_bases = Mul(*lista_arg_pots[j][0])
-    #                 pots = pots + [Pow(prod_bases, lista_arg_pots[j][1], evaluate=lista_arg_pots[j][1]==1 or isinstance(prod_bases, Pow))]
-
-    #             arg_mod = Mul(*pots, evaluate=False)
-
-    #         else: arg_mod = arg
-
-    #     else: arg_mod = arg
-
-    #     return arg_mod
-    
-    # def SepararArg(self, arg, lista_simbs_args_somas):
-
-    #     arvore_args = self.ArvoreArgs(arg)
-    #     lista_args = self.ListaArgs(self.ArvoreArgs(self.FormatArg(arg, lista_simbs_args_somas)))
-
-    #     if isinstance(arg, Mul) and any(isinstance(arg_int_int, Pow) and arg_int_int.base.args and arg_int_int.exp.is_negative for arg_int_int in lista_args):
-
-    #         lista_args_ints = [arg_int[0] for arg_int in arvore_args[1]]
-    #         lista_args_simb = [arg_int for arg_int in lista_args_ints if not 'exp' in str(self.FormatArg(arg_int, lista_simbs_args_somas))]
-    #         lista_args_sums = [arg_int for arg_int in lista_args_ints if 'exp' in str(self.FormatArg(arg_int, lista_simbs_args_somas))]
-
-    #         if -1 in lista_args_simb and len(lista_args_simb)>1 or -1 not in lista_args_simb and len(lista_args_simb)>=1:
-
-    #             arg_simb_pot = self.SimpPot(Mul(*lista_args_simb))
-
-    #             if arg_simb_pot.args and not isinstance(arg_simb_pot, Pow):
+                for arg_soma in arg.args:
                     
-    #                 if not any(not(isinstance(arg_int, Pow) and arg_int.exp.is_negative) for arg_int in arg_simb_pot.args):
+                    if arg_soma.has(log): soma_args_1 = soma_args_1 + arg_soma
+                    else: soma_args_fat_2 = factor_terms(soma_args_fat_2 + arg_soma)
 
-    #                     arg_simb_pot_ord = [arg_int for arg_int in arg_simb_pot.args]
-    #                     args_simb = UnevaluatedExpr(Mul(*arg_simb_pot_ord))
-                        
-    #                 else: 
-
-    #                     arg_simb_pot_ord = [UnevaluatedExpr(arg_int) if not arg_int.is_negative else arg_int for arg_int in arg_simb_pot.args]
-    #                     args_simb = Mul(*arg_simb_pot_ord)
-
-    #             else: 
-                    
-    #                 arg_simb_pot_ord = [UnevaluatedExpr(arg_simb_pot)]
-    #                 args_simb = Mul(*arg_simb_pot_ord)
-
-    #             args_sums = UnevaluatedExpr(Mul(*lista_args_sums))
-    #             arg_mod = Mul(args_simb, args_sums)
+                fator_comum = Mul(*soma_args_fat_2.args[:-1]) if soma_args_fat_2.is_Mul else 1
+                soma = soma_args_fat_2/fator_comum #Separando o fator comum da soma das potências
                 
-    #         else: arg_mod = arg
+                num_frac_1, den_frac_1 = self.PartesFracao(soma.args[0])
 
-    #     else: arg_mod = arg
+                for arg_add in soma.args[1:]:
 
-    #     return arg_mod
-    
-    # def OrdenarSoma(self, arg, ind):                                                                                                                                                           
+                    num_frac, den_frac = self.PartesFracao(arg_add)
+                    soma_frac = expand(num_frac_1*den_frac + num_frac*den_frac_1)/(den_frac_1*den_frac)
+                    num_frac_1, den_frac_1 = self.PartesFracao(soma_frac)
 
-    #     lista_args_cond = [arg_int for arg_int in arg.args if 'log' in str(arg_int) or str(arg_int)[0]=='-']
-    #     lista_args_ncond = [arg_int for arg_int in arg.args if not ('log' in str(arg_int) or str(arg_int)[0]=='-')]
-    #     lista_args_ints = lista_args_ncond + lista_args_cond
-    #     dict_args_ints = {arg_int: self.CriarSimb(['A_{' + str(lista_args_ints.index(arg_int) + ind + 1) + '}', (True, True, True, True)]) for arg_int in lista_args_ints}
-
-    #     for arg_int in arg.args: arg = arg.subs(arg_int, dict_args_ints[arg_int])
-
-    #     arg_mod = [arg, dict_args_ints]
-
-    #     return arg_mod
-    
-    # def SinalSum(self, arg):
-
-    #     if isinstance(arg, Sum):
-            
-    #         if isinstance(arg.args[0], Mul): lista_arg_int_soma = [arg_int for arg_int in arg.args[0].args]
-    #         else: lista_arg_int_soma = [arg.args[0]]
-            
-    #         arg_mod = (1 - 2*(-1 in lista_arg_int_soma))*Sum(Mul(*lista_arg_int_soma[-1 in lista_arg_int_soma:]), arg.args[1])
-            
-    #     else: arg_mod = arg
-        
-    #     return arg_mod
-    
-    # def Simplif(self, arg):
-
-    #     if isinstance(arg, Mul):
-
-    #         lista_args_soma = [arg_int for arg_int in arg.args if isinstance(arg_int, Add)]
-    #         lista_simbs_mul = [arg_int for arg_int in arg.args if not isinstance(arg_int, Add)]
-
-    #         if len(lista_args_soma)==1:
-
-    #             lista_args_int_mod = [Mul(*lista_simbs_mul, arg_int_soma, evaluate=arg_int_soma==1) for arg_int_soma in lista_args_soma[0].args]
-    #             arg_mod = Add(*lista_args_int_mod)
-
-    #         else: arg_mod = arg
-            
-    #     else: arg_mod = arg
-
-    #     return arg_mod
-    
-    # def PotLog(self, arg):
-
-    #     if isinstance(arg, log) and isinstance(arg.args[0], Pow): arg_mod = expand_log(arg, force=True)
-    #     else: arg_mod = arg
-
-    #     return arg_mod
-
-    # def ArvoreArgs(self, expr):
-
-    #     if not isinstance(expr, Expr) or len(expr.args) == 0: return [expr]
-    #     else:
-
-    #         if isinstance(expr, Mul) and any(isinstance(arg, Mul) for arg in expr.args) and expr.args[-1]!=1:
-
-    #             arg = expr
-    #             lista_args = []
+                soma_args_2 = fator_comum*soma_frac
                 
-    #             while any(isinstance(arg_int, Mul) for arg_int in arg.args):
-
-    #                 for arg_int in arg.args:
-
-    #                     if isinstance(arg_int, Mul): arg = arg_int
-    #                     else: lista_args = lista_args + [arg_int]
-
-    #             lista_args = lista_args + list(arg.args)
-
-    #         else: lista_args = list(expr.args)
-                
-    #         return [expr, [self.ArvoreArgs(arg) for arg in lista_args if type(arg)!=Tuple]]
-        
-    # def ListaArgs(self, arvore_args):
-
-    #     lista_args = []
-
-    #     for el in arvore_args:
-
-    #         if isinstance(el, list): lista_args.extend(self.ListaArgs(el))
-    #         else: lista_args.append(el)
-
-    #     return lista_args
-
-    # def AltArg(self, arg, arg_ant, arg_novo):
-
-    #     if isinstance(arg, Add) and any(isinstance(arg_int, Pow) and not arg_int.exp.is_negative for arg_int in arg_ant.args):
-
-    #         lista_args_soma = [arg_novo if arg==arg_ant else arg for arg in arg.args]
-    #         arg_mod = Add(*lista_args_soma, evaluate=False)
+                return soma_args_1 + soma_args_2
             
-    #     else: arg_mod = arg.subs(arg_ant, arg_novo)
-
-    #     return arg_mod
-
-    # def ReescrevExpr3(self, lista_arg, lista_args_exts, args_ints_ants, list_num_args_soma, lista_simbs_args_somas, ciclo):
-
-    #     lista_args_ints = lista_arg[1] #Lista de todos os argumentos da expressão lista_arg[0]
-    #     lista_arg_int = lista_args_ints[0] #Lista do primeiro argumento da expressão lista_arg[0]
-
-    #     if len(lista_arg_int)>1: #Se o primeiro argumento da expressão lista_arg[0] possuir argumentos internos
-
-    #         args_ints_ants = args_ints_ants + [lista_arg_int[0]]
-    #         lista_args_exts = lista_args_exts + [lista_arg] #A lista do argumento externo é armazenada para ser acessada depois
-    #         return self.ReescrevExpr3(lista_arg_int, lista_args_exts, args_ints_ants, list_num_args_soma, lista_simbs_args_somas, ciclo) #E a função é chamada passando a lista do argumento como entrada
+            else: return arg
         
-    #     else: #Se o primeiro argumento da expressão não possuir argumentos internos
+        elif arg.func==ln and arg.args[0].is_Mul: return expand_log(arg)
 
-    #         if not lista_arg_int[0].args: args_ints_ants = args_ints_ants + [lista_arg_int[0]]
+        elif arg.is_Mul and arg.args[-1].is_Add:
+    
+            if (arg.args[-2].is_Pow and arg.args[-2].base.is_Add): return arg.args[-2]*factor_terms(Add(*[Mul(*arg.args[:-2])*arg_add for arg_add in arg.args[-1].args])) 
+            else: 
 
-    #         if ciclo==1:
+                if any(arg_add.has(Add and Pow) for arg_add in arg.args[-1].args): return factor_terms(Add(*[Mul(*arg.args[:-1])*arg_add for arg_add in arg.args[-1].args])) #Fazendo a soma dos produtos entre os argumentos da soma e o produto dos outros argumentos da multiplicação
+                else: return expand(arg)
 
-    #             arg_log = self.PotLog(lista_args_ints.pop(0)[0])
-    #             arg_sim = self.Simplif(arg_log)
-    #             arg_fat = self.Fatorar(arg_sim)
-    #             arg_pot = self.SimpPot(arg_fat)
-    #             arg_mod = arg_pot
-            
-    #         else:
+        else: return arg
 
-    #             argh = lista_args_ints.pop(0)[0]
-    #             arg_sep = self.SepararArg(argh, lista_simbs_args_somas)
+    def PartesFracao(self, arg):
 
-    #             if isinstance(arg_sep, Add) and ('log' in str(arg_sep) or str(arg_sep)[0]=='-'):
+        if arg.is_Mul:
 
-    #                 num_args_soma = list_num_args_soma.pop(0)
-    #                 list_num_args_soma = list_num_args_soma + [len(arg_sep.args)]
-    #                 arg_ord = self.OrdenarSoma(arg_sep, num_args_soma)
-    #                 lista_simbs_args_somas = lista_simbs_args_somas + [arg_ord[1]]
-    #                 arg_mod = arg_ord[0]
+            num = Mul(*[arg_mul for arg_mul in arg.args if not (arg_mul.is_Pow and arg_mul.exp.is_negative)], evaluate=False) #Separando o numerador da multiplicação
+            arg_rest = arg/num #Separando o restante da multiplicação
+            if arg_rest==1: den=1
+            else: den = arg_rest.base**(-arg_rest.exp)
 
-    #             else: arg_mod = arg_sep
+            return [num, den]
 
-    #         lista_arg[0] = self.AltArg(lista_arg[0], args_ints_ants.pop(-1), arg_mod)
-        
-    #         if not lista_args_ints:
-
-    #             del(lista_arg[-1])
-                
-    #             if lista_args_exts: return self.ReescrevExpr3(lista_args_exts.pop(-1), lista_args_exts, args_ints_ants, list_num_args_soma, 
-    #                                 lista_simbs_args_somas, ciclo)
-    #             else: return [lista_arg[0], lista_simbs_args_somas]
-
-    #         else: return self.ReescrevExpr3(lista_arg, lista_args_exts, args_ints_ants, list_num_args_soma, lista_simbs_args_somas, ciclo)
-
-    # def ReescrevExpr2(self, expr, ciclo):
-
-    #     expr_eval = Mul(expr, 1, evaluate=False)
-    #     lista_expr = self.ArvoreArgs(expr_eval)
-    #     del(lista_expr[1][-1])
-    #     lista_expr[0] = expr
-    #     expr_mod = self.ReescrevExpr3(lista_expr, [], [lista_expr[0]], [0], [], ciclo)
-
-    #     if ciclo==1: return self.ReescrevExpr2(expr_mod[0], 2)
-    #     else: return expr_mod
-
-    # def ReescrevExpr(self, expr):
-
-    #     expr_mod = self.ReescrevExpr2(expr, 1)
-    #     return expr_mod
+        else: return [arg, 1]                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
 
 class Sistema:
 
@@ -420,13 +254,18 @@ class Sistema:
         #Propriedades termodinâmicas e magnéticas
 
         u = -diff(ln(Z), β) #Energia interna reduzida
-        s = -kB*β**2*diff(ln(Z)/β, β) #Entropia interna reduzida
+        s = -kB*β**2*diff(ln(Z)/β, β) #Entropia reduzida
         f = -ln(Z)/β #Energia livre de Helmholtz reduzida
         c = kB*β**2*diff(ln(Z), β, 2) #Calor específico
         m = m_µ #Magnetização reduzida
         χ = β*V/Z #Susceptibilidade magnética reduzida
 
-        return {'u': u, 's': s, 'f': f, 'c': c, 'm': m, r'\chi': χ}
+        return {'Energia interna': ('u', u), 
+                'Entropia': ('s', s), 
+                'Energia livre de Helmholtz': ('f', f), 
+                'Calor especifico': ('c', c), 
+                'Magnetização': ('m', m), 
+                'Susceptibilidade magnética': (r'\chi', χ)}
         
     # def limite_propriedade(func_entrada, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
 
@@ -564,17 +403,20 @@ class Resultados:
 
         self.sistema = sistema
         self.H_inters = self.sistema.Hamiltoniano()
-        self.format_expr = Expressões()
+        self.expr = Expressões()
         self.base_acoplada = Descrição(self.sistema.spins).BaseAcoplada()
         self.dados_plot = [
 
             [['Distribuição de energia', 'Propriedades termodinâmicas']], 
-            [['Hamiltoniano', 'Diagrama de energias'], ['Energia interna', 'Entropia', 'Energia livre de Helmholtz', 'Calor especifico', 'Magnetização', 'Susceptibilidade magnética']],
+            [['Hamiltoniano', 'Diagrama de energias'], list(self.sistema.Propriedades().keys())],
             [[' | '.join(self.CombInters(i).nvlkey.keys()) for i in range(2)]] if len(self.H_inters)==3 else [] 
         ]
 
         #PARÂMETROS DE AJUSTE DO DIAGRAMA
 
+        #Figura
+
+        self.cor_figuras = '#010a1c' #cor de fundo da figura
         self.mar_hori_diag = 0.00 #margem horizontal da janela do diagrama
         self.mar_base_diag = 0.05 #margem da base da janela do diagrama
         self.mar_topo_diag = 0.05 #margem da altura da janela do diagrama
@@ -609,7 +451,7 @@ class Resultados:
 
         #Textos
         
-        self.font_txt = 'verdana'
+        self.font_txt = 'verdana' #Fonte do texto
         self.tam_txt_nvl = 30*self.lar_colunas//self.base_acoplada.dim #Tamanho da fonte das labels de energia
         self.tra_fd_nvl = 0.7 #transparência do fundo de texto do nível de energia
         self.cor_fd_nvl = '#010212' #cor do fundo de texto dos níveis
@@ -628,9 +470,8 @@ class Resultados:
                             '#ffbfbf', #Cor da fonte das energias Heisenberg + Zeeman ou #Heisenberg + Dipolar
                             '#bfffc2'] #Cor da fonte das energias Heisenberg + Dipolar + Zeeman
 
-        self.tam_leg_cols = 15 #Tamanho dos rótulos das colunas de nível
-        
-        self.cor_leg_col = 'black'
+        self.tam_leg_cols = 15 #Tamanho das legendas das colunas 
+        self.cor_leg_col = 'black' #Cor da legenda das colunas
         
         self.rely_leg_cols = 0.05 #Posição relativa y das legendas
 
@@ -687,84 +528,85 @@ class Resultados:
                 else: autval_autest.update({en: [self.base_acoplada.estados[ind_en]]})
 
             autest_autval = {self.base_acoplada.estados[i]: comb_inters[i] for i in range(len(self.base_acoplada.estados))}
+            key = ' + '.join([inters[0][0]] + list(comb_ZD[j].keys()))
 
-            comb_inters_nvl_key.update({' + '.join([inters[0][0]] + list(comb_ZD[j].keys())): autval_autest})
-            comb_inters_est_key.update({' + '.join([inters[0][0]] + list(comb_ZD[j].keys())): autest_autval})
+            comb_inters_nvl_key.update({key: autval_autest})
+            comb_inters_est_key.update({key: autest_autval})
 
             comb_inters = namedtuple("comb_inters", ["nvlkey", "estkey"])
 
         return comb_inters(nvlkey = comb_inters_nvl_key, estkey = comb_inters_est_key)
 
-    def LinhasNiveis(self, ind):
+    def LinhasNiveis(self, niveis_inters, eixos_energia):
 
-        for ind_col, leg_col in enumerate(self.CombInters(ind).nvlkey.keys()):
+        for ind_col, leg_col in enumerate(niveis_inters.keys()):
 
-            x_inicial = (self.min_x + self.max_x + (2*ind_col - len(self.CombInters(ind).nvlkey))*(self.lar_colunas + self.esp_colunas) + self.esp_colunas)/2
+            x_inicial = (self.min_x + self.max_x + (2*ind_col - len(niveis_inters))*(self.lar_colunas + self.esp_colunas) + self.esp_colunas)/2
             x_final = x_inicial + self.lar_colunas
             x_med = (x_inicial + x_final)/2
             
-            for ind_nvl, nvl in enumerate(self.CombInters(ind).nvlkey[leg_col].keys()):
+            for ind_nvl, nvl in enumerate(niveis_inters[leg_col].keys()):
 
                 nivel_coords_x = [x_inicial, x_final]
-                nivel_coords_y = [self.format_expr.ExtrairMult(nvl), self.format_expr.ExtrairMult(nvl)]
-                str_tex_not_nvl = "E_" + str(ind_nvl + 1)
-                str_tex_nvl = self.ExpressãoTeX([str_tex_not_nvl, nvl])
-                str_latex_est = self.ExpressãoTeX(['', self.CombInters(ind).nvlkey[leg_col][nvl]])
+                nivel_coords_y = [self.expr.ExtrairMult(nvl), self.expr.ExtrairMult(nvl)]
+                str_tex_nvl = self.ExpressãoTeX([f"E_{ind_nvl + 1}", nvl])
+                str_tex_ket = self.ExpressãoTeX(['', niveis_inters[leg_col][nvl]])
 
-                self.eixos_dado_en.plot(nivel_coords_x, nivel_coords_y, marker = None, color = self.cor_lin_nvl[ind_col], linewidth = self.lar_lin_nivel)
-                self.eixos_dado_en.text(x_inicial - self.mar_txt_nvl, self.format_expr.ExtrairMult(nvl), str_tex_nvl, fontsize=self.tam_txt_nvl, fontweight='bold', 
+                eixos_energia.plot(nivel_coords_x, nivel_coords_y, marker = None, color = self.cor_lin_nvl[ind_col], linewidth = self.lar_lin_nivel)
+                eixos_energia.text(x_inicial - self.mar_txt_nvl, self.expr.ExtrairMult(nvl), str_tex_nvl, fontsize=self.tam_txt_nvl, fontweight='bold', 
                                         color = self.cor_txt_nvl[ind_col], ha='right', va='center', bbox=dict(facecolor=self.cor_fd_nvl, 
-                                        edgecolor=self.cor_bd_fd_ket, boxstyle='round,pad='+str(self.tam_fd_txt), alpha=self.tra_fd_nvl))
-                self.eixos_dado_en.text(x_med, self.format_expr.ExtrairMult(nvl) + self.mar_txt_ket*(self.max_energia - self.min_energia), str_latex_est, fontsize=self.tam_txt_ket, fontweight='bold', 
+                                        edgecolor=self.cor_bd_fd_ket, boxstyle=f'round,pad={self.tam_fd_txt}', alpha=self.tra_fd_nvl))
+                eixos_energia.text(x_med, self.expr.ExtrairMult(nvl) + self.mar_txt_ket*(self.max_energia - self.min_energia), str_tex_ket, fontsize=self.tam_txt_ket, fontweight='bold', 
                                         color = self.cor_txt_ket, ha='center', va='bottom', bbox=dict(facecolor=self.cor_fd_txt, edgecolor=self.cor_bd_fd_ket, 
-                                        boxstyle='round,pad='+str(self.tam_fd_txt), alpha=self.tra_fd_ket))
+                                        boxstyle=f'round,pad={self.tam_fd_txt}', alpha=self.tra_fd_ket))
 
-            self.eixos_dado_en.text(x_med/self.dif_x, self.rely_leg_cols, leg_col, fontdict = dict(fontsize = self.tam_leg_cols, fontweight='bold', color = self.cor_leg_col, family=self.font_txt), 
+            eixos_energia.text(x_med/self.dif_x, self.rely_leg_cols, leg_col, fontdict = dict(fontsize = self.tam_leg_cols, fontweight='bold', color = self.cor_leg_col, family=self.font_txt), 
                                     ha='center', va='center', bbox=dict(facecolor=self.cor_fd_leg_col, edgecolor=self.cor_bd_fd_ket, boxstyle='round,pad='+str(self.tam_fd_txt), alpha=self.tra_fd_leg_col), 
-                                    transform=fig_dado_en.transFigure)
+                                    transform=eixos_energia.figure.transFigure)
 
-    def LinhasTracejadas(self, ind):
+    def LinhasTracejadas(self, niveis_inters, eixos_energia):
 
-        for ind_col, col in enumerate(list(self.CombInters(ind).estkey.values())[:-1]):
+        for ind_col, col in enumerate(list(niveis_inters.values())[:-1]):
 
             for est in col.keys():
 
-                x_final_lin = (self.min_x + self.max_x + (2*(ind_col + 1) - len(self.CombInters(ind).nvlkey))*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2 #Coordenada x final das linhas inicializada
+                x_final_lin = (self.min_x + self.max_x + (2*(ind_col + 1) - len(niveis_inters))*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2 #Coordenada x final das linhas inicializada
 
                 for i in range(2):
 
                     x_inicial_lin, x_final_lin = x_final_lin, x_final_lin + self.esp_colunas/2
 
                     coords_x_linha = [x_inicial_lin, x_final_lin]
-                    coords_y_linha = [self.format_expr.ExtrairMult(list(self.CombInters(ind).estkey.values())[ind_col+i][est]), self.format_expr.ExtrairMult(list(self.CombInters(ind).estkey.values())[ind_col+1][est])]
+                    coords_y_linha = [self.expr.ExtrairMult(list(niveis_inters.values())[j][est]) for j in (ind_col + i, ind_col + 1)]
 
-                    linha, = self.eixos_dado_en.plot(coords_x_linha, coords_y_linha, color = self.cor_lin_trac, linestyle='--', linewidth = self.lar_lin_trac)
+                    linha, = eixos_energia.plot(coords_x_linha, coords_y_linha, color = self.cor_lin_trac, linestyle='--', linewidth = self.lar_lin_trac)
                     linha.set_dashes([self.tam_traço, self.esp_traço, 0, 0])
                 
-    def SetasVerticais(self, ind):
+    def SetasVerticais(self, niveis_inters, eixos_energia):
 
-        for ind_col, col in enumerate(self.CombInters(ind).nvlkey.values()):
+        for ind_col, col in enumerate(niveis_inters.values()):
 
-            x_lin = (self.min_x + self.max_x + (2*(ind_col + 1) - len(self.CombInters(ind).nvlkey))*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
+            x_lin = (self.min_x + self.max_x + (2*(ind_col + 1) - len(niveis_inters))*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
 
             for ind_nvl in range(len(col.keys())-1):
 
-                med_niv_energ = self.format_expr.ExtrairMult(sum(list(col.keys())[ind_nvl:ind_nvl+2])/2)
+                med_niv_energ = self.expr.ExtrairMult(sum(list(col.keys())[ind_nvl:ind_nvl+2])/2)
                 dif_niv_energ = list(col.keys())[ind_nvl+1] - list(col.keys())[ind_nvl]
                     
-                self.eixos_dado_en.arrow(x_lin, med_niv_energ, 0, self.format_expr.ExtrairMult((1/2 - self.mar_seta)*dif_niv_energ), length_includes_head=True, 
-                                head_width=(2/(3**1/2))*self.alt_ponta_seta, head_length=self.alt_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta)
-                self.eixos_dado_en.arrow(x_lin, med_niv_energ, 0, -self.format_expr.ExtrairMult((1/2 - self.mar_seta)*dif_niv_energ), length_includes_head=True, 
-                                head_width=(2/(3**1/2))*self.alt_ponta_seta, head_length=self.alt_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta)
-                self.eixos_dado_en.text(x_lin + self.mar_txt_dif, med_niv_energ, self.ExpressãoTeX(['', dif_niv_energ]), fontdict = dict(fontsize = self.tam_txt_dif, 
+                eixos_energia.text(x_lin + self.mar_txt_dif, med_niv_energ, self.ExpressãoTeX(['', dif_niv_energ]), fontdict = dict(fontsize = self.tam_txt_dif, 
                                 fontweight='bold', color = self.cor_txt_ket, family=self.font_txt), ha='left', va='center', bbox=dict(facecolor=self.cor_fd_dif, 
-                                edgecolor=self.cor_bd_fd_ket, boxstyle='round,pad='+str(self.tam_fd_txt), alpha=self.tra_fd_dif))
+                                edgecolor=self.cor_bd_fd_ket, boxstyle=f'round,pad={self.tam_fd_txt}', alpha=self.tra_fd_dif))
+                
+                for i in range(2):
+
+                    eixos_energia.arrow(x_lin, med_niv_energ, 0, (2*i-1)*self.expr.ExtrairMult((1/2 - self.mar_seta)*dif_niv_energ), length_includes_head=True, 
+                                        head_width=(2/(3**1/2))*self.alt_ponta_seta, head_length=self.alt_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta)
     
     def ExpressãoTeX(self, expr): #ESSE MÉTODO GERA A EXPRESSÃO LATEX CORRESPONDENTE DO ELEMENTO A SER PLOTADO NA INTERFACE
 
         rcParams['text.usetex'] = True
 
-        simb_func, func = expr
+        simb_func, func = expr[0], self.expr.FormatExpr(expr[1])
 
         match func:
 
@@ -775,7 +617,7 @@ class Resultados:
 
                     r'\begin{matrix}': f'\\begin{{matrix}}{{{self.base_acoplada.dim*"c"}}}',
                     'matrix': 'array',
-                    **{simb.name: self.format_expr.simbols[simb.name] for elem in func for simb in elem.free_symbols}
+                    **{simb.name: self.expr.simbols[simb.name] for elem in func for simb in elem.free_symbols}
                 }
 
             case list():
@@ -794,7 +636,7 @@ class Resultados:
 
                     r'\cdot': '',
                     'log': 'ln',
-                    **{simb.name: self.format_expr.simbols[simb.name] for simb in func.free_symbols}
+                    **{simb.name: self.expr.simbols[simb.name] for simb in func.free_symbols}
                 }
 
         str_latex_expr = addictions[0] + sp.latex(func) + addictions[1]
@@ -830,97 +672,62 @@ class Resultados:
 
             # for sep in separadores: str_latex_expr = str_latex_expr[:sep[0]] + sep[1] + str_latex_expr[sep[0]+1:]
 
-    def PlotEnergia(self, inds):
+    def PlotEnergia(self, inds, frame_master): #Essa função plota o diagrama de energias do sistema
 
-        global fig_dado_en
+        fig_dado_en = plt.figure(figsize=(8, 2), dpi=100)
+        fig_dado_en.set_facecolor(self.cor_figuras)
 
-        try: fig_dado_en
-        except NameError: fig_dado_en = None
+        eixos_energia = fig_dado_en.add_subplot(111)
+        eixos_energia.axis('off') #Desativando eixos
 
-        if fig_dado_en is not None: plt.close(fig_dado_en)
+        canvas_dado_en = FigureCanvasTkAgg(fig_dado_en, master=frame_master)
+        canvas_dado_en.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)
 
         if inds==[0,0]:
 
             expr_tex_H = self.ExpressãoTeX(['H', sum(self.H_inters.values(), zeros(self.base_acoplada.dim))])
-
-            fig_dado_en = plt.figure(figsize=(6,6), dpi=100)
-            fig_dado_en.set_facecolor('#010a1c')
-
-            self.eixos_dado_en = fig_dado_en.add_subplot(111)
-            self.eixos_dado_en.axis('off') #Desativando eixos
-            self.eixos_dado_en.text(0.5, 0.5, expr_tex_H, fontsize=self.tam_texto_H, fontweight='bold', color = self.cor_texto_H, ha='center', 
+            eixos_energia.text(0.5, 0.5, expr_tex_H, fontsize=self.tam_texto_H, fontweight='bold', color = self.cor_texto_H, ha='center', 
                                     va='center', bbox=dict(facecolor=self.cor_fd_H, edgecolor=self.cor_bd_fd_H, boxstyle='round,pad=0.5', 
                                     alpha=self.transp_fd_H), transform=fig_dado_en.transFigure)
 
         else:
             
-            fig_dado_en = plt.figure(figsize=(8, 2), dpi=100)
-            fig_dado_en.set_facecolor('#010a1c')
             fig_dado_en.subplots_adjust(left=self.mar_hori_diag, right=1-self.mar_hori_diag, top=1-self.mar_topo_diag, bottom=self.mar_base_diag)
-            
-            self.eixos_dado_en = fig_dado_en.add_subplot(111)
-            self.eixos_dado_en.axis('off') #Desativando eixos
 
             list_CombInters = list(chain(*[inters.keys() for inters in list(self.CombInters(inds[1]).nvlkey.values())]))
 
-            self.min_energia = self.format_expr.ExtrairMult(min(list_CombInters)) #Mínimo de energia
-            self.max_energia = self.format_expr.ExtrairMult(max(list_CombInters)) #Máximo de energia
+            self.min_energia = self.expr.ExtrairMult(min(list_CombInters)) #Mínimo de energia
+            self.max_energia = self.expr.ExtrairMult(max(list_CombInters)) #Máximo de energia
             
-            larg_lin_nvl = float((self.lar_lin_nivel*(self.max_energia - self.min_energia))/(72*self.eixos_dado_en.get_window_extent().transformed(fig_dado_en.dpi_scale_trans.inverted()).height)) #Largura das linhas de nível em unidades de energia
+            lar_lin_nvl = float((self.lar_lin_nivel*(self.max_energia - self.min_energia))/(72*eixos_energia.get_window_extent().transformed(fig_dado_en.dpi_scale_trans.inverted()).height)) #Largura das linhas de nível em unidades de energia
             
-            self.eixos_dado_en.set_xlim(self.min_x, self.max_x) #Configurando limites para o eixo x
-            self.eixos_dado_en.set_ylim(self.min_energia - larg_lin_nvl, self.max_energia + larg_lin_nvl) #Configurando limites para o eixo y
-            self.eixos_dado_en.set_position([0, 0, 1, 1])
+            eixos_energia.set_xlim(self.min_x, self.max_x) #Configurando limites para o eixo x
+            eixos_energia.set_ylim(self.min_energia - lar_lin_nvl, self.max_energia + lar_lin_nvl) #Configurando limites para o eixo y
+            eixos_energia.set_position([0, 0, 1, 1])
             
-            self.LinhasNiveis(inds[1])
-            self.LinhasTracejadas(inds[1])
-            self.SetasVerticais(inds[1])
+            self.LinhasNiveis(self.CombInters(inds[1]).nvlkey, eixos_energia)
+            self.LinhasTracejadas(self.CombInters(inds[1]).estkey, eixos_energia)
+            self.SetasVerticais(self.CombInters(inds[1]).nvlkey, eixos_energia)
             
             fig_dado_en.tight_layout()
 
-    def PlotFuncao(self, ind):
+    def PlotFuncao(self, ind, frame_master):
 
-        global fig_eq
-
-        expr_tex = self.ExpressãoTeX(list(self.sistema.Propriedades().items())[ind])
-
-        try: fig_eq
-        except NameError: fig_eq = None
-
-        if fig_eq is not None: plt.close(fig_eq)
+        expr_tex = self.ExpressãoTeX(list(self.sistema.Propriedades().values())[ind])
 
         fig_eq = Figure(figsize=(6,6), dpi=100)
-        fig_eq.set_facecolor('#010a1c')
+        fig_eq.set_facecolor(self.cor_figuras)
 
         eixos_eq = fig_eq.add_subplot(111)
         eixos_eq.axis('off') #Desativando eixos
         eixos_eq.text(0.5, 0.5, expr_tex, fontsize=self.tam_texto_expr, fontweight='bold', color = self.cor_texto_expr, ha='center', va='center', bbox=dict(facecolor=self.cor_fd_expr, 
                        edgecolor=self.cor_bd_fd_expr, boxstyle='round,pad=0.5', alpha=self.transp_fd_expr), transform=fig_eq.transFigure)
+        canvas_expr = FigureCanvasTkAgg(fig_eq, master=frame_master)
+        canvas_expr.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
 
-    def PlotGrafico(self, ind): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
+    #def PlotGrafico(self, ind, frame_master): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
 
-        global fig_graf
-
-        try: fig_graf
-        except NameError: fig_graf = None
-
-        if fig_graf is not None: plt.close(fig_graf)
-
-        self.simb_vals = (True, True, True, True) #real = True, constant = True, positive = True, comutative = True
-        self.var_vals = (True, False, True, True) #real = True, constant = False, positive = True, comutative = True
-
-        # expr = Expressões(self.sistema.sinal_J)
-
-        # g = expr.CriarSimb(['Constante giromagnética', self.simb_vals])
-        # k = expr.CriarSimb(['Constante de Boltzmann', self.simb_vals]) #Constante de Boltzmann
-        # n = expr.CriarSimb(['Número de dímeros', self.simb_vals]) #Número de dímeros
-        # μ0 = expr.CriarSimb(['Momento do magnético do spin', self.simb_vals]) #Permeabilidade magnética do vácuo
-        # μB = expr.CriarSimb(['Momento do campo magnético', self.simb_vals]) #Permeabilidade magnética do vácuo
-        # β = expr.CriarSimb(['Fator de Boltzmann', self.var_vals])  #Fator beta (β = 1/(kT))
-        # t = expr.CriarSimb(['Temperatura', self.var_vals])  #Variável de substituição
-        # x = expr.CriarSimb(['x', self.var_vals])
-
-        # expres = Expressões(self.sistema.sinal_J)
+        #expres = Expressões(self.sistema.sinal_J)
         
         #const_mul = [n*J, n*k, n*J, k/J, n*g*μB, n*(g*μB)**2/k*t]
 
@@ -931,7 +738,7 @@ class Resultados:
 
         # fig_graf = Figure(figsize=(6, 6), dpi=100)
         # fig_graf.subplots_adjust(left=self.mar_hori_graf, right=1-self.mar_hori_graf, top=1-self.mar_topo_graf, bottom=self.mar_base_graf)
-        # fig_graf.set_facecolor('#010a1c')
+        # fig_graf.set_facecolor(self.cor_figuras)
 
         # eixos_graf = fig_graf.add_subplot(111)
         # eixos_graf.spines['bottom'].set_color('white')
@@ -957,6 +764,9 @@ class Resultados:
         # else: eixos_graf.set_ylim(min(lista_F), max(lista_F))
 
         # eixos_graf.plot(lista_X, lista_F, color=self.cor_curva_graf)
+
+        # canvas_graf = FigureCanvasTkAgg(fig_graf, master=frame_master)
+        # canvas_graf.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
 
 class Interface:
 
@@ -1226,13 +1036,8 @@ class Interface:
             rely_frame_plots = rely_frame_exprs + self.relh_frame_exprs + self.rely_frame_plot_input
             alt_frame_select_3 = 0
 
-            self.resultado.PlotFuncao(ind_selects[1])
-            self.resultado.PlotGrafico(ind_selects[1])
-            
-            canvas_expr = FigureCanvasTkAgg(fig_eq, master=self.frame_exprs)
-            canvas_graf = FigureCanvasTkAgg(fig_graf, master=self.frame_plots)
-            canvas_expr.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
-            canvas_graf.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
+            self.resultado.PlotFuncao(ind_selects[1], self.frame_exprs)
+            #self.resultado.PlotGrafico(ind_selects[1], self.frame_plots)
 
         else: 
 
@@ -1244,17 +1049,14 @@ class Interface:
                 self.lbl_selects[2].config(text = self.resultado.dados_plot[2][0][ind_selects[2]])
                 self.lbl_selects[2].place(relx = (1 - self.lbl_selects[2].winfo_reqwidth()/self.lbl_selects[2].master.winfo_width())/2, rely = self.rely_tit_graf)
 
-                self.resultado.PlotEnergia([ind_selects[1], ind_selects[2]])
+                self.resultado.PlotEnergia([ind_selects[1], ind_selects[2]], self.frame_plots)
 
             else:
 
                 rely_frame_plots = rely_frame_select_2 + self.relh_frame_setas + self.rely_frame_plot_input
                 alt_frame_select_3 = 0
 
-                self.resultado.PlotEnergia([ind_selects[1], 0])
-
-            canvas_dado_en = FigureCanvasTkAgg(fig_dado_en, master=self.frame_plots)
-            canvas_dado_en.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)
+                self.resultado.PlotEnergia([ind_selects[1], 0], self.frame_plots)
 
         self.frame_plots.place(relx = self.relx_frames, rely = rely_frame_plots, relwidth = 1 - 2*self.relx_frames, relheight = 1 - rely_frame_plots - self.rely_frames)
         self.frames_select[2].place(relx = self.relx_frames, rely = rely_frame_select_3, relwidth = 1 - 2*self.relx_frames, relheight = alt_frame_select_3)
@@ -1268,6 +1070,7 @@ class Interface:
             #dados_inputs = [Rational(input.get()) for input in inputs]
 
             dados_inputs = [Rational('1/2'), Rational('1/2'), Rational('0'), Rational('0')]
+            
             valor_logico = self.val_logico_cb[0]
 
             condicoes = [
