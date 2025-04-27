@@ -35,8 +35,8 @@ class Expressões:
             r'S_{B}': 'N', #Número de dímeros
             r'S_{C}': 'g', #Constante giromagnética 
             r'S_{D}': r'\mu_{B}', #Momento do campo magnético
-            r'S_{E}': 'J', #Constante de troca
-            r'S_{F}': r'k_{B}', #Constante de Boltzmann
+            r'S_{E}': r'k_{B}', #Constante de Boltzmann
+            r'S_{F}': 'J', #Constante de troca
             r'S_{G}': r'\beta', #Fator de Boltzmann
             r'S_{H}': 'T', #Temperatura
                         
@@ -61,39 +61,26 @@ class Expressões:
         if expr.args: return float(expr.args[0]) #Se a expressão tiver argumentos, o primeiro argumento é o número que multiplica a expressão
         else: return 1 #Se não houver argumentos, o número que multiplica a expressão é 1
 
-    def SimpFrac(self, arg): #ESSA FUNÇÃO SIMPLIFICA UMA FRAÇÃO
-
-        num, den = arg.as_numer_denom() #Fazendo a separação entre numerador e denominador da fração
-
-        inter = set(num.args) & set(den.args) #Fazendo a interseção entre os argumentos do numerador e do denominador
-
-        if inter: #Se houver argumentos na interseção
-
-            novo_num = num/Mul(*inter) #É feita a divisão do numerador
-            novo_den = den/Mul(*inter) #e a divisão do denominador pelo produto dos argumentos da interseção
-
-            return factor_terms(novo_num)/factor_terms(novo_den) #A expressão é retornada na forma de fração, com o numerador e o denominador simplificados
-        
-        else: return arg #Se não houver argumentos na interseção, a expressão é retornada sem modificações
-
     def FormatExpr(self, arg):
 
         if not isinstance(arg, Basic) or not arg.args: return arg
         else:
+
             # Processa recursivamente os argumentos
             novos_args = [self.FormatExpr(arg_int) for arg_int in arg.args]
-            nova_expr = arg.func(*novos_args)
+            nova_expr_1 = arg.func(*novos_args)
 
             # Aplica transformações definidas no método Alteracoes
-            nova_expr = self.Alteracoes(nova_expr)
+            nova_expr = self.Alteracoes(nova_expr_1)
+            if nova_expr_1!=nova_expr: print(f'antes: {nova_expr_1}, depois: {nova_expr}')
 
             # Se a transformação gerou mais argumentos do que o original, reiniciar o processo
             while nova_expr!=arg:
 
                 arg = nova_expr
                 novos_args = [self.FormatExpr(arg_int) for arg_int in arg.args]
-                nova_expr = arg.func(*novos_args)
-                nova_expr = self.Alteracoes(nova_expr)
+                nova_expr_1 = arg.func(*novos_args)
+                nova_expr = self.Alteracoes(nova_expr_1)
 
             return nova_expr
 
@@ -106,16 +93,9 @@ class Expressões:
                 arg_add.args[-1].func==exp if arg_add.is_Mul else arg_add.func==exp
                 for arg_add in arg.args
                 
-            ): 
+            ): return self.ExtrairFatorComum(arg)
             
-                max_exp = max([list(arg_soma.find(exp))[0].exp for arg_soma in arg.args]) #Encontrando o maior expoente da soma
-                expr_fat = factor_terms(arg) #Fatorando a expressão
-                fator_comum = Mul(*expr_fat.args[:-1]) if expr_fat.is_Mul else 1 #Encontrando o fator comum da expressão
-                soma_exp = expr_fat.args[-1] if expr_fat.is_Mul else expr_fat #Separando o fator comum da soma das potências
-
-                return fator_comum*exp(max_exp)*Add(*[arg_soma/exp(max_exp) for arg_soma in soma_exp.args]) #Retornando a expressão na forma de soma de potências com o fator comum
-            
-            elif len(arg.args)>2 and arg.has(Mul and Add and exp) and arg.find(lambda arg_int: arg_int.is_Pow and arg_int.base.is_Add):
+            elif len(arg.args)>=len(arg.find(log))+2 and arg.find(lambda arg_int: arg_int.is_Pow and arg_int.base.is_Add and arg_int.exp.is_negative):
 
                 soma_args_1 = 0
                 soma_args_fat_2 = 0
@@ -125,34 +105,105 @@ class Expressões:
                     if arg_soma.has(log): soma_args_1 = soma_args_1 + arg_soma
                     else: soma_args_fat_2 = factor_terms(soma_args_fat_2 + arg_soma)
 
-                fator_comum = Mul(*soma_args_fat_2.args[:-1]) if soma_args_fat_2.is_Mul else 1
+                fator_comum = soma_args_fat_2/soma_args_fat_2.args[-1] if soma_args_fat_2.is_Mul else 1
                 soma = soma_args_fat_2/fator_comum #Separando o fator comum da soma das potências
                 
-                num_frac_1, den_frac_1 = self.PartesFracao(soma.args[0])
+                num_frac_1, den_frac_1 = 0, 1 #Inicializando numerador e denominador
 
-                for arg_add in soma.args[1:]:
+                for arg_add in soma.args:
 
                     num_frac, den_frac = self.PartesFracao(arg_add)
-                    soma_frac = expand(num_frac_1*den_frac + num_frac*den_frac_1)/(den_frac_1*den_frac)
+                    soma_frac = self.ExtrairFatorComum(expand(num_frac_1*den_frac + num_frac*den_frac_1))/(den_frac_1*den_frac)
                     num_frac_1, den_frac_1 = self.PartesFracao(soma_frac)
-
-                soma_args_2 = fator_comum*soma_frac
                 
-                return soma_args_1 + soma_args_2
+                return soma_args_1 + fator_comum*soma_frac
             
             else: return arg
         
         elif arg.func==ln and arg.args[0].is_Mul: return expand_log(arg)
 
-        elif arg.is_Mul and arg.args[-1].is_Add:
+        elif arg.is_Mul:
     
-            if (arg.args[-2].is_Pow and arg.args[-2].base.is_Add): return arg.args[-2]*factor_terms(Add(*[Mul(*arg.args[:-2])*arg_add for arg_add in arg.args[-1].args])) 
-            else: 
+            if arg.args[-1].is_Add:
 
-                if any(arg_add.has(Add and Pow) for arg_add in arg.args[-1].args): return factor_terms(Add(*[Mul(*arg.args[:-1])*arg_add for arg_add in arg.args[-1].args])) #Fazendo a soma dos produtos entre os argumentos da soma e o produto dos outros argumentos da multiplicação
-                else: return expand(arg)
+                if (arg.args[-2].is_Pow and arg.args[-2].base.is_Add): return self.AgruparPotencias(arg.args[-2]*self.ExtrairFatorComum(Add(*[Mul(*arg.args[:-2])*arg_add for arg_add in arg.args[-1].args])))
+                else: 
+
+                    soma = Add(*[(arg/arg.args[-1])*arg_add for arg_add in arg.args[-1].args])
+                    fator_comum = gcd(soma.args) if any(arg_add.has(Add and Pow) for arg_add in arg.args[-1].args) else 1
+
+                    return fator_comum*Add(*[self.AgruparPotencias(arg_soma/fator_comum) for arg_soma in soma.args])
+
+            elif arg.args[-1].func==exp:
+            
+                if (arg.args[-2].is_Pow and arg.args[-2].base.is_Add): return self.AgruparPotencias(arg)
+                else: return arg
+            
+            else: return arg
 
         else: return arg
+
+    def AgruparPotencias(self, arg):
+
+        if arg.is_Mul and arg.args[-2].is_Pow and arg.args[-2].base.is_Add and arg.args[-2].exp.is_negative:
+    
+            prod_simb_1 = 1
+            prod_simb_2 = 1
+
+            for arg_mul in arg.args:
+
+                if arg_mul.is_Symbol or arg_mul.is_Number: prod_simb_1 = prod_simb_1*arg_mul
+                elif arg_mul.is_Pow and arg_mul.base.is_Symbol:
+                
+                    if arg_mul.exp==-1: prod_simb_1 = prod_simb_1*arg_mul
+                    elif arg_mul.exp==2: prod_simb_2 = prod_simb_2*arg_mul.base
+                    else: pass
+
+                else: pass
+
+            prod_simb_pow = Pow(prod_simb_2, 2, evaluate = not isinstance(prod_simb_2, Mul)) #Fazendo o produto entre os argumentos que são potências de símbolos
+            arg_razao = arg/(prod_simb_1*prod_simb_pow)
+
+            lista_args = [prod_args for prod_args in (prod_simb_1, prod_simb_pow) if prod_args!=1] + [arg_razao]
+
+            arg_novo = Mul(*lista_args, evaluate=False)
+
+            return arg_novo
+        
+        else: return arg
+
+    def ExtrairFatorComum(self, arg): #ESSA FUNÇÃO EXTRAI O FATOR COMUM DE UMA SOMA DE EXPONENCIAIS
+
+        if arg.has(exp):
+
+            if arg.is_Add: lista_exps = [arg_soma.args[-1].exp if arg_soma.is_Mul and arg_soma.has(exp)
+                                        else arg_soma.exp if arg_soma.func==exp
+                                        else 0 
+                                        for arg_soma in arg.args]
+            
+            else: lista_exps = [arg.args[-1].exp if arg.is_Mul else arg.exp]
+
+        else: lista_exps = [0]
+        
+        expr_fat = factor_terms(arg) #Fatorando a expressão
+
+        if all(isinstance(Exp, Basic) and not Exp.find(lambda arg_exp: arg_exp.is_Rational and not arg_exp.is_Integer) for Exp in lista_exps): 
+
+            soma_exp = expand(Mul(*[arg for arg in expr_fat.args if arg.has(exp)])) #Separando os argumentos que são potências de e
+            coef_lin_comum = simplify(expr_fat/soma_exp)
+
+        else:
+
+            coef_lin_comum = expr_fat/expr_fat.args[-1] if expr_fat.is_Mul else 1 #Encontrando o fator comum da expressão
+            soma_exp = expr_fat/coef_lin_comum #Separando o coeficiente linear comum da soma das exponenciais
+
+        max_exp = max(lista_exps) #Maior expoente da soma
+
+        fator_exp = 1 if max_exp<=0 else exp(max_exp)
+        lista_razao_exp = [arg_soma/fator_exp for arg_soma in soma_exp.args] if soma_exp.is_Add else [soma_exp]
+        fator_comum = coef_lin_comum*fator_exp
+
+        return Mul(fator_comum, Add(*lista_razao_exp), evaluate=fator_comum==1) #Retornando a expressão na forma de soma de potências com o fator comum
 
     def PartesFracao(self, arg):
 
@@ -160,6 +211,7 @@ class Expressões:
 
             num = Mul(*[arg_mul for arg_mul in arg.args if not (arg_mul.is_Pow and arg_mul.exp.is_negative)], evaluate=False) #Separando o numerador da multiplicação
             arg_rest = arg/num #Separando o restante da multiplicação
+
             if arg_rest==1: den=1
             else: den = arg_rest.base**(-arg_rest.exp)
 
@@ -180,7 +232,7 @@ class Sistema:
 
         #Criando símbolo para a constante de troca
 
-        J = self.expr.CriarSimb([4, (True, True, self.bool_sinal_J, True)]) #Constante de troca com real = True, constant = True, sinal = True, comutative = True
+        J = self.expr.CriarSimb([5, (True, True, self.bool_sinal_J, True)]) #Constante de troca com real = True, constant = True, sinal = True, comutative = True
 
         #Construindo a representação dos operadores de spin na base local {|s1,m1,s2,m2>}
 
@@ -232,7 +284,7 @@ class Sistema:
         var_bool = (True, False, True, True) #real = True, constant = False, sinal = True, comutative = True
 
         g = self.expr.CriarSimb([2, const_bool]) #Constante giromagnética
-        kB = self.expr.CriarSimb([5, const_bool]) #Constante de Boltzmann
+        kB = self.expr.CriarSimb([4, const_bool]) #Constante de Boltzmann
         μB = self.expr.CriarSimb([3, const_bool]) #Magneton de Bohr
         β = self.expr.CriarSimb([6, var_bool])  #Fator beta (β = 1/(kT))
 
@@ -1069,7 +1121,7 @@ class Interface:
 
             #dados_inputs = [Rational(input.get()) for input in inputs]
 
-            dados_inputs = [Rational('1/2'), Rational('1/2'), Rational('0'), Rational('0')]
+            dados_inputs = [Rational('1/2'), Rational('1/2'), Rational('1'), Rational('0')]
             
             valor_logico = self.val_logico_cb[0]
 
