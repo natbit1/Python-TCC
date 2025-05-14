@@ -115,36 +115,31 @@ class Expressões:
     
             arg = Mul(*arg.args)
 
-            prod_simb_1, prod_simb_2 = 1, 1
-
             expo = list(arg.find(exp))[0].exp
             args_int_arg, args_expo = self.SepararArgs(arg), self.SepararArgs(expo)
-            prod_simb_1, args_pow = args_int_arg.const, args_int_arg.pow
-            prod_arg_simb = expo/args_expo.const
+            const_arg, args_pow = args_int_arg.constnum, args_int_arg.pow
+            prod_arg_simb = expo/args_expo.constnum
             simb1, simb2 = prod_arg_simb.args[0], prod_arg_simb.args[1]
+            args_pow_arg = {}
 
-            for arg_pow in list(args_pow.items()):
+            for arg_pow in [(const_arg, 1)] + list(args_pow.items()):
 
-                if arg_pow[0].is_Symbol:
+                if isinstance(arg_pow[0], Symbol):
 
-                    if not arg_pow[0].assumptions0.get('constant') and not all(simb in list(args_pow.keys()) for simb in [simb1, simb2]): pass
+                    if not arg_pow[0].assumptions0.get('constant') and not all(simb in list(args_pow.keys()) for simb in [simb1, simb2]) and not arg.args[-1].is_Add: pass
                     else:
 
-                        if abs(arg_pow[1])==1: prod_simb_1 = prod_simb_1*arg_pow[0]
-                        elif arg_pow[1]==2: prod_simb_2 = prod_simb_2*arg_pow[0]
-                        else: pass
+                        if abs(arg_pow[1]) in list(args_pow_arg.keys()): args_pow_arg[arg_pow[1]] = args_pow_arg[arg_pow[1]]*arg_pow[0]**int(arg_pow[1]/abs(arg_pow[1])) 
+                        else: args_pow_arg.update({arg_pow[1]: arg_pow[0]})
 
-                else: pass
+                else: 
+                    
+                    if isinstance(arg_pow[0], Number) and arg_pow[0]!=1: args_pow_arg.update({1: const_arg})
+                    else: pass
 
-            prod_simb_pow = Pow(prod_simb_2, 2, evaluate = not isinstance(prod_simb_2, Mul)) #Fazendo o produto entre os argumentos que são potências de símbolos
+            args_pow = [Pow(args_pow_arg[expo], expo, evaluate=expo==1) for expo in list(args_pow_arg.keys())]
 
-            arg_razao = arg/(prod_simb_1*prod_simb_pow)
-
-            lista_args = [prod_args for prod_args in (prod_simb_1, prod_simb_pow) if prod_args!=1] + [arg_razao]
-
-            arg_novo = Mul(*lista_args, evaluate=False)
-
-            return arg_novo
+            return Mul(*(args_pow + [arg/Mul(*args_pow)]), evaluate=False)
         
         else: return arg
 
@@ -154,17 +149,8 @@ class Expressões:
         
             if not arg.has(log) and not arg.find(lambda arg_int: arg_int.is_Pow and arg_int.base.is_Add and arg_int.exp.is_negative):
 
-                if arg.has(exp):
+                lista_exps = [self.SepararArgs(arg).pow[E] if arg.has(exp) else 0 for arg in arg.args]
 
-                    if arg.is_Add: lista_exps = [arg_soma.args[-1].exp if arg_soma.is_Mul and arg_soma.has(exp)
-                                                else arg_soma.exp if arg_soma.func==exp
-                                                else 0 
-                                                for arg_soma in arg.args]
-                    
-                    else: lista_exps = [arg.args[-1].exp if arg.is_Mul else arg.exp]
-
-                else: lista_exps = [0]
-                
                 expr_fat = factor_terms(arg) #Fatorando a expressão
 
                 if all(isinstance(Exp, Basic) and not Exp.find(lambda arg_exp: arg_exp.is_Rational and not arg_exp.is_Integer) for Exp in lista_exps): 
@@ -199,7 +185,7 @@ class Expressões:
 
                 fator_const = self.FatorComum(soma_args.args)
                 expo = list(soma_args.find(exp))[0].exp
-                prod_arg_simb = expo/self.SepararArgs(expo).const
+                prod_arg_simb = expo/self.SepararArgs(expo).constnum
                 fator_KB = 1
 
                 for arg_soma in soma_args.args:
@@ -259,39 +245,61 @@ class Expressões:
     
     def SepararArgs(self, expr):
 
-        arg_const_expr = 1
+        arg_const_num = 1
         args_pow_expr = {}
+        args_const = []
+        args_var = []
 
-        if isinstance(expr, Mul):
+        expr_mul = expr if isinstance(expr, Mul) else Mul(expr, 1, evaluate=False)
 
-            for arg_int in expr.args:
+        for arg in expr_mul.args:
 
-                if arg_int.is_Number: arg_const_expr = arg_int
-                elif arg_int.is_Pow: args_pow_expr.update({arg_int.base: arg_int.exp})
-                else: args_pow_expr.update({arg_int: 1})
+            if isinstance(arg, Basic) and arg.args:
 
-        else:
+                if isinstance(arg, Mul) and not arg.has(exp):
 
-            if isinstance(expr, Basic):
+                    arg_const_num = arg.args[0]
+                    args_pow_expr.update({arg_mul: 1 for arg_mul in arg.args[1:]})
 
-                if isinstance(expr, Pow): args_pow_expr = {expr.base: expr.exp}
-                else: args_pow_expr.update({expr: 1})
+                elif isinstance(arg, Pow): 
+                    
+                    args_pow_expr.update({arg_pow: arg.exp for arg_pow in arg.base.args}
+                                        if arg.base.is_Mul else
+                                        {arg.base: arg.exp})
+                                        
+                elif arg.func==exp: args_pow_expr.update({E: arg.exp})
+                else: args_pow_expr.update({arg: 1})
 
-            else: arg_const_expr = expr
+            else:
 
-        args = namedtuple("args", ["const", "pow"])
+                if isinstance(arg, Symbol): args_pow_expr.update({arg: 1})
+                elif arg!=1: arg_const_num = arg
+                else: pass
 
-        return args(const = arg_const_expr, pow = args_pow_expr)
+        for arg in expr_mul.args:
+
+            if arg.find(lambda arg_int: arg_int.is_Symbol and not arg_int.assumptions0.get('constant')): args_var.append(arg)
+            else: 
+                
+                if arg!=1: args_const.append(arg)
+                else: pass
+        
+        arg_var = Mul(*args_var, evaluate = False)
+        arg_const = Mul(*args_const, evaluate = False)
+
+        args = namedtuple("args", ["constnum", "pow", "const", "var"])
+
+        return args(constnum = arg_const_num, pow = args_pow_expr, const = arg_const, var = arg_var)
     
     def FatorComum(self, lista_exprs):
 
-        arg_const, args_pow = self.SepararArgs(lista_exprs[0]).const, self.SepararArgs(lista_exprs[0]).pow
+        arg_const, args_pow = self.SepararArgs(lista_exprs[0]).constnum, self.SepararArgs(lista_exprs[0]).pow
         bases = set(args_pow.keys())
         args_pow = []
 
         for expr in lista_exprs:
 
-            arg_expr_const = self.SepararArgs(expr).const
+            arg_expr_const = self.SepararArgs(expr).constnum
 
             if arg_const==arg_expr_const or (arg_const.is_integer and arg_expr_const.is_integer): 
                 
@@ -780,12 +788,45 @@ class Resultados:
 
                     eixos_energia.arrow(x_lin, med_niv_energ, 0, (2*i-1)*self.expr.ExtrairMult((1/2 - self.mar_seta)*dif_niv_energ), length_includes_head=True, 
                                         head_width=(2/(3**1/2))*self.alt_ponta_seta, head_length=self.alt_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta)
-    
+
+    def OrdenarTex(self, func):
+
+        somas = list(func.find(Add))
+        prods = list(func.find(Mul))      
+        
+        args_soma_log, args_somas_pot = {}, {}
+        latex_somas, latex_prods = {}, {}
+
+        for soma in somas:
+
+            if soma.has(log): args_soma_log.update({soma: list(soma.args)[::-1]})
+            else: args_somas_pot.update({soma: sorted(soma.args, key = lambda arg_soma: self.expr.SepararArgs(arg_soma).pow[E] if arg_soma.has(exp) else 0, reverse = not self.sistema.bool_sinal_J)})
+
+        for args_somas in [args_soma_log, args_somas_pot]:
+
+            if any(self.expr.SepararArgs(args_soma_ord[-1]).constnum<0 for args_soma_ord in list(args_somas.values())):
+
+                latex_somas.update({sp.latex(soma): ' '.join([('+' if i>0 and self.expr.SepararArgs(arg_soma_ord).constnum>0 else '') + sp.latex(arg_soma_ord) 
+                            for i, arg_soma_ord in enumerate(args_somas[soma])]) for soma in list(args_somas.keys())})
+
+            else: latex_somas.update({sp.latex(soma_pot): sp.latex(soma_pot) for soma_pot in list(args_somas.keys())})
+
+        for prod in prods:
+
+            if any(arg_prod.is_Pow and not arg_prod.base.has(log and exp) and arg_prod.exp>0 for arg_prod in prod.args): 
+                
+                latex_prods.update({sp.latex(prod): sp.latex(self.expr.SepararArgs(prod).const) + ' ' + sp.latex(self.expr.SepararArgs(prod).var)})
+
+            else: latex_prods.update({sp.latex(prod): sp.latex(prod)})
+
+        argtex = namedtuple("args", ["addtex", "multex"])
+
+        return argtex(addtex = latex_somas, multex = latex_prods)
+
     def ExpressãoTeX(self, expr): #ESSE MÉTODO GERA A EXPRESSÃO LATEX CORRESPONDENTE DO ELEMENTO A SER PLOTADO NA INTERFACE
 
         rcParams['text.usetex'] = True
 
-        #simb_func, func = expr[0], expr[1]
         simb_func, func = expr[0], self.expr.FormatExpr(expr[1])
 
         match func:
@@ -793,7 +834,8 @@ class Resultados:
             case Matrix():
 
                 addictions = [f'${simb_func}=', '$']
-                replacements = {
+                replacements1 = {}
+                replacements2 = {
 
                     r'\begin{matrix}': f'\\begin{{matrix}}{{{self.base_acoplada.dim*"c"}}}',
                     'matrix': 'array',
@@ -803,7 +845,8 @@ class Resultados:
             case list():
 
                 addictions = [f"\\begin{{eqnarray*}}", r"\end{eqnarray*}"]
-                replacements = {
+                replacements1 = {}
+                replacements2 = {
 
                     r'\left[': '',
                     r'\right]': ''
@@ -812,16 +855,27 @@ class Resultados:
             case _:
 
                 addictions = [f"\\begin{{eqnarray*}}{simb_func + ' = ' if simb_func else ''}", r"\end{eqnarray*}"]
-                replacements = {
+                replacements1 = {
+
+                    **self.OrdenarTex(func).addtex,
+                    **self.OrdenarTex(func).multex,
+                    'log': 'ln',
+                }
+                replacements2 = {
 
                     r'\cdot': '',
-                    'log': 'ln',
                     **{simb.name: self.expr.simbols[simb.name] for simb in func.free_symbols}
                 }
 
         str_latex_expr = addictions[0] + sp.latex(func) + addictions[1]
 
-        for string1, string2 in replacements.items(): str_latex_expr = str_latex_expr.replace(string1, string2)
+        for string1, string2 in replacements1.items():
+            
+            str_latex_expr = str_latex_expr.replace(string1, string2)
+
+        for string1, string2 in replacements2.items(): 
+            
+            str_latex_expr = str_latex_expr.replace(string1, string2)
              
         return str_latex_expr
 
