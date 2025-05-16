@@ -115,18 +115,15 @@ class Expressões:
     
             arg = Mul(*arg.args)
 
-            expo = list(arg.find(exp))[0].exp
-            args_int_arg, args_expo = self.SepararArgs(arg), self.SepararArgs(expo)
+            args_int_arg = self.SepararArgs(arg)
             const_arg, args_pow = args_int_arg.constnum, args_int_arg.pow
-            prod_arg_simb = expo/args_expo.constnum
-            simb1, simb2 = prod_arg_simb.args[0], prod_arg_simb.args[1]
             args_pow_arg = {}
 
             for arg_pow in [(const_arg, 1)] + list(args_pow.items()):
 
                 if isinstance(arg_pow[0], Symbol):
 
-                    if not arg_pow[0].assumptions0.get('constant') and not all(simb in list(args_pow.keys()) for simb in [simb1, simb2]) and not arg.args[-1].is_Add: pass
+                    if not arg_pow[0].assumptions0.get('constant') and arg.args[-1].is_Pow and arg.args[-1].base.is_Add and arg.args[-1].exp.is_negative: pass
                     else:
 
                         if abs(arg_pow[1]) in list(args_pow_arg.keys()): args_pow_arg[arg_pow[1]] = args_pow_arg[arg_pow[1]]*arg_pow[0]**int(arg_pow[1]/abs(arg_pow[1])) 
@@ -134,7 +131,10 @@ class Expressões:
 
                 else: 
                     
-                    if isinstance(arg_pow[0], Number) and arg_pow[0]!=1: args_pow_arg.update({1: const_arg})
+                    if isinstance(arg_pow[0], Number) and arg_pow[0]!=1: 
+
+                        args_pow_arg.update({1: arg_pow[0]})
+
                     else: pass
 
             args_pow = [Pow(args_pow_arg[expo], expo, evaluate=expo==1) for expo in list(args_pow_arg.keys())]
@@ -278,11 +278,20 @@ class Expressões:
 
         for arg in expr_mul.args:
 
-            if arg.find(lambda arg_int: arg_int.is_Symbol and not arg_int.assumptions0.get('constant')): args_var.append(arg)
-            else: 
-                
-                if arg!=1: args_const.append(arg)
-                else: pass
+            if arg.is_Mul and not arg.has(exp):
+
+                for arg_mul in arg.args:
+
+                    if arg_mul.is_Symbol and not arg_mul.assumptions0.get('constant'): args_var.append(arg_mul)
+                    else: args_const.append(arg_mul)
+
+            else:
+                        
+                if arg.find(lambda arg_int: arg_int.is_Symbol and not arg_int.assumptions0.get('constant')): args_var.append(arg)
+                else: 
+                    
+                    if arg!=1: args_const.append(arg)
+                    else: pass
         
         arg_var = Mul(*args_var, evaluate = False)
         arg_const = Mul(*args_const, evaluate = False)
@@ -822,20 +831,52 @@ class Resultados:
         argtex = namedtuple("args", ["addtex", "multex"])
 
         return argtex(addtex = latex_somas, multex = latex_prods)
+    
+    def Separadores(self, expr_latex):
+
+        parenteses = [(ind, car) for ind, car in enumerate(expr_latex) if car==')' or car=='(']
+        lista_seps = [('(', '[', '{'), (')', ']', '}')]
+        i, sep = 0, 0
+
+        while parenteses!=[]:
+
+            if parenteses[i][1]=='(' and parenteses[i+1][1]==')' and i<len(parenteses)-1: 
+                
+                ind_abre = parenteses.pop(i)[0]
+                ind_fecha = parenteses.pop(i)[0]
+                expr_latex = expr_latex[:ind_abre] + lista_seps[0][sep] + expr_latex[ind_abre+1:ind_fecha] + lista_seps[1][sep] + expr_latex[ind_fecha+1:]
+
+                if i>len(parenteses)-1: i=len(parenteses)-1
+
+            else: 
+                
+                if i<len(parenteses)-2: i+=1
+                else:
+
+                    if sep<2: sep+=1
+                    else: sep=2
+
+                    i = 0
+
+        return expr_latex
 
     def ExpressãoTeX(self, expr): #ESSE MÉTODO GERA A EXPRESSÃO LATEX CORRESPONDENTE DO ELEMENTO A SER PLOTADO NA INTERFACE
 
         rcParams['text.usetex'] = True
 
         simb_func, func = expr[0], self.expr.FormatExpr(expr[1])
+        str_latex_expr = sp.latex(func)
 
         match func:
 
             case Matrix():
 
-                addictions = [f'${simb_func}=', '$']
-                replacements1 = {}
-                replacements2 = {
+                addictions = {
+                    
+                    0: f'${simb_func}=', 
+                    'len': '$'
+                }
+                replacements = {
 
                     r'\begin{matrix}': f'\\begin{{matrix}}{{{self.base_acoplada.dim*"c"}}}',
                     'matrix': 'array',
@@ -844,9 +885,12 @@ class Resultados:
 
             case list():
 
-                addictions = [f"\\begin{{eqnarray*}}", r"\end{eqnarray*}"]
-                replacements1 = {}
-                replacements2 = {
+                addictions = {
+                    
+                    0: f"\\begin{{eqnarray*}}",
+                    'len': r"\end{eqnarray*}"
+                }
+                replacements = {
 
                     r'\left[': '',
                     r'\right]': ''
@@ -854,57 +898,32 @@ class Resultados:
 
             case _:
 
-                addictions = [f"\\begin{{eqnarray*}}{simb_func + ' = ' if simb_func else ''}", r"\end{eqnarray*}"]
-                replacements1 = {
+                addictions = {
+                    
+                    0: f"\\begin{{eqnarray*}}{simb_func + ' = ' if simb_func else ''}",
+                    'len': r"\end{eqnarray*}"
+                }
+                replacements = {
 
                     **self.OrdenarTex(func).addtex,
                     **self.OrdenarTex(func).multex,
                     'log': 'ln',
-                }
-                replacements2 = {
-
                     r'\cdot': '',
                     **{simb.name: self.expr.simbols[simb.name] for simb in func.free_symbols}
                 }
 
-        str_latex_expr = addictions[0] + sp.latex(func) + addictions[1]
+        for ind, string in addictions.items():
 
-        for string1, string2 in replacements1.items():
-            
-            str_latex_expr = str_latex_expr.replace(string1, string2)
+            if type(ind)==int:
+                
+                if ind: str_latex_expr = str_latex_expr[:ind] + string + str_latex_expr[ind+1:]
+                else: str_latex_expr = string + str_latex_expr
 
-        for string1, string2 in replacements2.items(): 
-            
-            str_latex_expr = str_latex_expr.replace(string1, string2)
-             
-        return str_latex_expr
+            else: str_latex_expr = str_latex_expr + string
 
-            # parenteses = [[ind, car] for ind, car in enumerate(str_latex_expr) if car==')' or car=='('][2:]
-            # lista_seps = [('(', '[', '{'), (')', ']', '}')]
-            # i,sep = 0,0
-            # separadores = parenteses.copy()
+        for string1, string2 in replacements.items(): str_latex_expr = str_latex_expr.replace(string1, string2)
 
-            # while parenteses!=[]:
-
-            #     if parenteses[i][1]=='(' and parenteses[i+1][1]==')' and i<len(parenteses)-1: 
-                    
-            #         abre, fecha = parenteses.pop(i), parenteses.pop(i)
-            #         separadores[separadores.index(abre)] = [abre[0], lista_seps[0][sep]]
-            #         separadores[separadores.index(fecha)] = [fecha[0], lista_seps[1][sep]]
-
-            #         if i>len(parenteses)-1: i=len(parenteses)-1
-
-            #     else: 
-                    
-            #         if i<len(parenteses)-2: i+=1
-            #         else:
-
-            #             if sep<2: sep+=1
-            #             else: sep=2
-
-            #             i = 0
-
-            # for sep in separadores: str_latex_expr = str_latex_expr[:sep[0]] + sep[1] + str_latex_expr[sep[0]+1:]
+        return self.Separadores(str_latex_expr)
 
     def PlotEnergia(self, inds, frame_master): #Essa função plota o diagrama de energias do sistema
 
@@ -1303,7 +1322,7 @@ class Interface:
 
             #dados_inputs = [Rational(input.get()) for input in inputs]
 
-            dados_inputs = [Rational('1/2'), Rational('1/2'), Rational('0'), Rational('0')]
+            dados_inputs = [Rational('1/2'), Rational('1/2'), Rational('1'), Rational('0')]
             
             valor_logico = self.val_logico_cb[0]
 
