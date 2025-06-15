@@ -7,12 +7,14 @@ from sympy.physics.quantum import TensorProduct, InnerProduct, Dagger, Ket
 from sympy.physics.quantum.cg import CG
 from sympy.physics.quantum.spin import JzKet
 from sympy.core.containers import Tuple
+from sympy.core.numbers import Rational, Half
 from sympy import *
-from tkinter import *
-from tkinter import messagebox
+from sympy.core.numbers import Exp1
+from sympy import E, exp
+from tkinter import Tk, messagebox, Frame, Canvas, Button, Label, Entry
 from matplotlib import rcParams
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-from collections import Counter, defaultdict, namedtuple
+from collections import namedtuple
 from itertools import combinations, chain
 from matplotlib.figure import Figure
 import matplotlib.pyplot as plt
@@ -31,14 +33,21 @@ class Expressões:
 
         self.simbols = {
             
-            r'S_{A}': r'\mu_{0}', #Momento do magnético do spin
-            r'S_{B}': 'N', #Número de dímeros
-            r'S_{C}': 'g', #Constante giromagnética 
-            r'S_{D}': r'\mu_{B}', #Momento do campo magnético
-            r'S_{E}': r'k_{B}', #Constante de Boltzmann
-            r'S_{F}': 'J', #Constante de troca
-            r'S_{H}': 'T', #Temperatura
-            r'S_{I}': r'\beta', #Fator β = 1/(k_{B}*T)
+            r'S_{A}': 'U', #Energia interna
+            r'S_{B}': 'S', #Entropia
+            r'S_{C}': 'F', #Energia livre de Helmholtz
+            r'S_{D}': 'c', #Calor específico
+            r'S_{E}': 'M', #Magnetização
+            r'S_{F}': r'\chi', #Susceptibilidade magnética
+            r'S_{G}': r'\mu_{0}', #Momento do magnético do spin
+            r'S_{H}': 'N', #Número de dímeros
+            r'S_{I}': 'g', #Constante giromagnética 
+            r'S_{J}': r'\mu_{B}', #Momento do campo magnético
+            r'S_{K}': r'k_{B}', #Constante de Boltzmann
+            r'S_{L}': 'J', #Constante de troca
+            r'S_{M}': 'T', #Temperatura
+            r'S_{N}': r'\beta', #Fator β = 1/(k_{B}*T)
+            r'S_{O}': 'x', #x = k_{B}*T/J
                         
         }
 
@@ -54,176 +63,335 @@ class Expressões:
             'commutative': props_simb[3] #Propriedade comutativa
         }
 
-        return Symbol(list(self.simbols.keys())[ind_simb], **symbol_args)
+        return Symbol(list(self.simbols)[ind_simb], **symbol_args)
     
     def ExtrairMult(self, expr): #ESSA FUNÇÃO EXTRAI O NÚMERO QUE MULTIPLICA A EXPRESSÃO
 
         if expr.args: return float(expr.args[0]) #Se a expressão tiver argumentos, o primeiro argumento é o número que multiplica a expressão
         else: return 1 #Se não houver argumentos, o número que multiplica a expressão é 1
 
-    def FormatExpr(self, arg):
+    def AtribArg(self, arg):
 
-        if not isinstance(arg, Basic) or not arg.args: return arg
+        nome_arg = arg.name if isinstance(arg, Symbol) else None
+        tipo_arg = Number if arg.is_Number else type(arg)
+        var_arg = 'const' if arg.assumptions0.get('constant')==True else 'var' if arg.assumptions0.get('constant')==False else None
+
+        for sinal in ["is_positive", "is_negative", "is_nonpositive", "is_nonnegative", "is_zero"]:
+
+            if getattr(arg, sinal):
+                
+                sinal_arg = sinal
+                break
+
+            else: sinal_arg = None
+
+        atributo = namedtuple("formato", ["nome", "tipo", "var", "sinal"])
+
+        return atributo(nome = nome_arg, tipo = tipo_arg, var = var_arg, sinal = sinal_arg)
+
+    def FiltrarArgs(self, arg, filts_args_pows):
+
+        dict_const_args, dict_var_args = {}, {}
+        arg = arg if isinstance(arg, Mul) else Mul(*[arg, 1], evaluate=False)
+
+        for arg_int in arg.args:
+
+            if arg_int==1: continue
+            else: partes_arg_int = list(arg_int.as_base_exp())
+
+            if filts_args_pows:
+
+                for filt_args_pows in filts_args_pows.items():
+
+                    parte_encontrada = []
+
+                    for i, args_parte_pow in enumerate(filt_args_pows):
+
+                        part_arg = partes_arg_int[i]
+                        tupla_parte = args_parte_pow if type(args_parte_pow) in [tuple, frozenset] else (args_parte_pow, )
+                        atrib_arg = self.AtribArg(part_arg)
+                        nom_arg, tip_arg, var_arg, sin_arg = atrib_arg.nome, atrib_arg.tipo, atrib_arg.var, atrib_arg.sinal
+                        atribs = [part_arg, nom_arg, tip_arg, var_arg, sin_arg, (tip_arg, sin_arg)]
+
+                        if tupla_parte and not any(atrib in tupla_parte for atrib in atribs): 
+                        
+                            if type(tupla_parte)==tuple: continue
+                            else: parte_encontrada.append(partes_arg_int[i])
+
+                        else: 
+                        
+                            if type(tupla_parte)==tuple: parte_encontrada.append(partes_arg_int[i])
+                            else: continue
+
+                    if parte_encontrada==partes_arg_int: 
+                        
+                        if any(simb.assumptions0.get('constant')==False for simb in arg_int.free_symbols): dict_var_args.update(dict([partes_arg_int]))
+                        else: dict_const_args.update(dict([partes_arg_int]))
+
+                    else: continue
+
+            else:
+
+                if any(simb.assumptions0.get('constant') == False for simb in arg_int.free_symbols) or arg_int.is_Number: dict_var_args.update(dict([partes_arg_int]))
+                else: dict_const_args.update(dict([partes_arg_int]))
+
+        result_formato = namedtuple("formato", ["expr", "dict", "const", "func"])
+
+        expr_const_args = arg.func(*[Pow(base, expo, evaluate=expo==1 or base==E) for base, expo in dict_const_args.items()], evaluate=False) if dict_const_args else S(1)
+        expr_var_args = arg.func(*[Pow(base, expo, evaluate=expo==1 or base==E) for base, expo in dict_var_args.items()], evaluate=False) if dict_var_args else S(1)
+
+        return result_formato(expr = Mul(expr_const_args, expr_var_args, evaluate=expr_const_args==1 or expr_var_args==1), const = expr_const_args, func = expr_var_args, dict = dict_const_args | dict_var_args)
+    
+    def FormatExpr(self, arg, var):
+
+        if not isinstance(arg, Basic) or not arg.args: arg_sympy, arg_latex = arg, sp.latex(arg)
         else:
 
-            novos_args = [self.FormatExpr(arg_int) for arg_int in arg.args]
-            nova_expr = self.Alteracoes(arg.func(*novos_args))
+            novos_args = [self.FormatExpr(arg_int, var).sympy for arg_int in arg.args]
+            arg_alt = self.Alteracoes(arg.func(*[var if arg_int.assumptions0.get('constant')==False else arg_int for arg_int in novos_args]))
+            arg_sympy, arg_latex = arg_alt.sympy, arg_alt.latex
 
-            return nova_expr
+        formato = namedtuple("formato", ["sympy", "latex"])
+
+        return formato(sympy = arg_sympy, latex = arg_latex)
 
     def Alteracoes(self, arg):
-
+ 
         if arg.is_Add:
 
             if arg.find(lambda arg_int: arg_int.is_Pow and arg_int.base.is_Add and arg_int.exp.is_negative):
 
-                arg_novo = 0
-
-                for arg_soma in arg.args:
-
-                    if isinstance(arg_soma, Mul) and isinstance(arg_soma.args[-1], Add): arg_soma_novo = Add(*[arg_int_soma*Mul(*arg_soma.args[:-1]) for arg_int_soma in arg_soma.args[-1].args])
-                    else: arg_soma_novo = arg_soma
-
-                    arg_novo = arg_novo + arg_soma_novo
-
-                return self.SomarFracao(arg_novo)
-
-            else: return self.FatorarSoma(arg)
+                args_somas = [
+                                Add(*[arg_int_soma*Mul(*arg_soma.args[:-1]) for arg_int_soma in arg_soma.args[-1].args]) 
+                                if isinstance(arg_soma, Mul) and isinstance(arg_soma.args[-1], Add) 
+                                else arg_soma for arg_soma in arg.args
+                            ]
+                
+                frac_som = self.SomarFracao(Add(*args_somas))
+                arg_sympy, arg_latex = frac_som.sympy, frac_som.latex
+        
+            else: 
+                
+                soma_fat = self.FatorarSoma(arg, False)         
+                arg_sympy, arg_latex = soma_fat.sympy, soma_fat.latex[0]
 
         elif arg.is_Mul:
 
-            if any(arg_mul.is_Pow and arg_mul.base.is_Add and arg_mul.exp.is_negative for arg_mul in arg.args): 
-            
-                if arg.has(log): return arg
-                else: return self.AgruparPotencias(arg)
+            if any(arg_mul.is_Pow and arg_mul.base.is_Add and arg_mul.exp.is_negative for arg_mul in arg.args):
+                            
+                if arg.has(log): arg_sympy, arg_latex = arg, sp.latex(arg)
+                else: 
+                    
+                    arg_agrup = self.AgruparPotencias(arg)
+                    arg_sympy, arg_latex = arg_agrup.sympy, arg_agrup.latex
 
             else:
 
-                if arg.args[-1].is_Add:
+                if self.FiltrarArgs(arg, {Add: Number}).dict:
 
-                    arg_novo = Add(*[arg_soma*Mul(*arg.args[:-1]) for arg_soma in arg.args[-1].args])
+                    soma_fat = self.FatorarSoma(Add(*[arg_soma*Mul(*arg.args[:-1]) for arg_soma in arg.args[-1].args]), False)              
+                    arg_sympy, arg_latex = soma_fat.sympy, soma_fat.latex[0]
                 
-                    return self.FatorarSoma(arg_novo)
-            
-                else: return arg
+                else: 
+                    
+                    arg_agrup = self.AgruparPotencias(arg)
+                    arg_sympy, arg_latex = arg_agrup.sympy, arg_agrup.latex
 
-        else: return arg
+        else: arg_sympy, arg_latex = arg, sp.latex(arg)
+
+        formato = namedtuple("formato", ["sympy", "latex"])
+
+        return formato(sympy = arg_sympy, latex = arg_latex)
 
     def AgruparPotencias(self, arg):
 
-        if arg.is_Mul and any(arg_mul.is_Pow and arg_mul.base.is_Add and arg_mul.exp.is_negative for arg_mul in arg.args):
-    
-            arg = Mul(*arg.args)
+        arg = Mul(*arg.args) if arg.is_Mul else arg
+        num, den = self.SepararFracao(arg)
+        arg_num_numer, arg_num_denom = self.FiltrarArgs(num, {Number: Number}).expr, self.FiltrarArgs(den, {Number: Number}).expr
+        arg_simbs_num, arg_simbs_den = self.FiltrarArgs(num, {Symbol: Number}), self.FiltrarArgs(den, {Symbol: Number})
+        arg_func_num_sympy, arg_func_den_sympy = num/(arg_simbs_num.expr*arg_num_numer), den/(arg_simbs_den.expr*arg_num_denom)
+        razao_func_sympy = arg_func_num_sympy/arg_func_den_sympy
+        arg_simbs = arg_simbs_num.expr/arg_simbs_den.expr
+        arg_num, args_simb = Rational(arg_num_numer/arg_num_denom), self.FiltrarArgs(arg_simbs, {Symbol: Number}).dict.items()
 
-            args_int_arg = self.SepararArgs(arg)
-            const_arg, args_pow = args_int_arg.constnum, args_int_arg.pow
+        if args_simb and razao_func_sympy.has(Add):
+
             args_pow_arg = {}
+            reversed = False
 
-            for arg_pow in [(const_arg, 1)] + list(args_pow.items()):
+            for arg_base, arg_expo in args_simb:
 
-                if isinstance(arg_pow[0], Symbol):
-
-                    if not arg_pow[0].assumptions0.get('constant') and arg.args[-1].is_Pow and arg.args[-1].base.is_Add and arg.args[-1].exp.is_negative: pass
-                    else:
-
-                        if abs(arg_pow[1]) in list(args_pow_arg.keys()): args_pow_arg[arg_pow[1]] = args_pow_arg[arg_pow[1]]*arg_pow[0]**int(arg_pow[1]/abs(arg_pow[1])) 
-                        else: args_pow_arg.update({arg_pow[1]: arg_pow[0]})
-
-                else: 
-                    
-                    if isinstance(arg_pow[0], Number) and arg_pow[0]!=1: 
-
-                        args_pow_arg.update({1: arg_pow[0]})
-
-                    else: pass
-
-            args_pow = [Pow(args_pow_arg[expo], expo, evaluate=expo==1) for expo in list(args_pow_arg.keys())]
-
-            return Mul(*(args_pow + [arg/Mul(*args_pow)]), evaluate=False)
-        
-        else: return arg
-
-    def FatorarSoma(self, arg): #ESSA FUNÇÃO EXTRAI O FATOR COMUM DE UMA SOMA DE EXPONENCIAIS
-            
-        if isinstance(arg, Add):
-        
-            if not arg.has(log) and not arg.find(lambda arg_int: arg_int.is_Pow and arg_int.base.is_Add and arg_int.exp.is_negative):
-
-                lista_exps = [self.SepararArgs(arg).pow[E] if arg.has(exp) else 0 for arg in arg.args]
-
-                expr_fat = factor_terms(arg) #Fatorando a expressão
-
-                if all(isinstance(Exp, Basic) and not Exp.find(lambda arg_exp: arg_exp.is_Rational and not arg_exp.is_Integer) for Exp in lista_exps): 
-
-                    soma_exp = expand(Mul(*[arg for arg in expr_fat.args if arg.has(exp)])) #Separando os argumentos que são potências de e
-                    coef_lin_comum = simplify(expr_fat/soma_exp)
-
+                if arg_expo in args_pow_arg: args_pow_arg[arg_expo] = args_pow_arg[arg_expo]*arg_base           
                 else:
+                    
+                    if -arg_expo in args_pow_arg:
+                        
+                        if arg_expo>0: args_pow_arg.update({arg_expo: arg_base/args_pow_arg.pop(-arg_expo)})
+                        else: args_pow_arg[-arg_expo] = args_pow_arg[-arg_expo]/arg_base
 
-                    coef_lin_comum = expr_fat/expr_fat.args[-1] if expr_fat.is_Mul else 1 #Encontrando o fator comum da expressão
-                    soma_exp = expr_fat/coef_lin_comum #Separando o coeficiente linear comum da soma das exponenciais
+                    else: args_pow_arg.update({arg_expo: arg_base})
 
-                max_exp = max(lista_exps) #Maior expoente da soma
+            if arg_func_num_sympy.is_Add and arg_num.is_Rational and not arg_num.is_Integer: 
+                    
+                fator_razao_func = 1
 
-                fator_exp = 1 if max_exp<=0 else exp(max_exp)
-                lista_razao_exp = [arg_soma/fator_exp for arg_soma in soma_exp.args] if soma_exp.is_Add else [soma_exp]
-                fator_comum = coef_lin_comum*fator_exp
+                if 1 in args_pow_arg and self.FiltrarArgs(args_pow_arg[1], {Symbol: 'is_negative'}).dict: arg_num_sympy, arg_num_latex, args_pow_arg[1] = 1, '', args_pow_arg[1]*arg_num
+                else: arg_num_sympy, arg_num_latex = arg_num, sp.latex(arg_num)
+                
+                args_pow = [Pow(args_pow_arg[expo], expo, evaluate=expo==1) for expo in args_pow_arg]
 
-                return Mul(fator_comum, Add(*lista_razao_exp), evaluate=fator_comum==1) #Retornando a expressão na forma de soma de potências com o fator comum
-        
             else:
 
-                fator_comum = gcd(arg.args)
-                soma_args = 0
+                fator_razao_func = 1 if arg_func_num_sympy.is_Add else abs(arg_num)
+                fator_num = arg_num/fator_razao_func
+                arg_num_sympy, arg_num_latex = 1, ''
+
+                if 1 in args_pow_arg: args_pow = [Pow(args_pow_arg[expo]*fator_num if expo==1 else args_pow_arg[expo], expo, evaluate=expo==1) for expo in args_pow_arg]
+                else: args_pow = bool(fator_num-1)*[fator_num] + [Pow(args_pow_arg[expo], expo, evaluate=expo==1) for expo in args_pow_arg]
+                    
+            expo = self.FiltrarArgs(list(arg.find(exp))[0].exp if arg.has(exp) else 1, {Symbol: Number})
+            args_var = list(self.FiltrarArgs(arg_simbs, {'var': Number}).dict.items())
+            expo_pot = Pow(expo.expr, -args_var[0][1], evaluate=args_var[0][1]==-1) if args_var else S(1)
+            args_pow_2 = []
+            mul_args = 1
+
+            for arg in args_pow:
+
+                arg_mod = arg if arg.is_Symbol else arg.func(*arg.args)
+
+                if self.FiltrarArgs(arg_mod, {symbol: Number for symbol in expo.dict}).dict: mul_args = mul_args*arg_mod
+                else: args_pow_2.append(arg)
+  
+            arg_comb = mul_args/expo_pot
+            args_pow_2 = args_pow_2 + ([] if arg_comb==1 else [arg_comb])                      
+            mul_pow_sympy, mul_pow_latex = Mul(*args_pow_2, evaluate=False), arg_num_latex + sp.latex(Mul(*args_pow, evaluate=False))          
+            arg_func = fator_razao_func*razao_func_sympy
+            arg_func_sympy, arg_func_latex = Mul(expo_pot, arg_num_sympy*arg_func, evaluate=expo_pot==1), sp.latex(arg_func)  
+            somas = sorted(list(arg_func.find(Add)), key=lambda soma: not self.FatorarSoma(soma, False).latex[1])
+
+            for soma in somas:
+
+                soma_latex, reversed = self.FatorarSoma(soma, reversed).latex
+                arg_func_latex = arg_func_latex.replace(sp.latex(soma), soma_latex)
+
+            arg_sympy, arg_latex = Mul(mul_pow_sympy, arg_func_sympy, evaluate=mul_pow_sympy==1), mul_pow_latex + arg_func_latex
+
+        else: arg_sympy, arg_latex = arg, sp.latex(arg)
+
+        formato = namedtuple("formato", ["sympy", "latex"])
+
+        return formato(sympy = arg_sympy, latex = arg_latex)
+
+    def FatorarSoma(self, arg, reverse): #ESSA FUNÇÃO EXTRAI O FATOR COMUM DE UMA SOMA DE EXPONENCIAIS
+            
+        if isinstance(arg, Add):
+
+            if not arg.has(log) and not arg.find(lambda arg_int: arg_int.is_Pow and arg_int.base.is_Add and arg_int.exp<0):
+
+                lista_exps = [self.FiltrarArgs(arg_soma, {}).dict[E] if arg_soma.has(exp) else 0 for arg_soma in arg.args]
+                max_exp = max(lista_exps) #Maior expoente da soma
+                fator_exp = 1 if max_exp<=0 else exp(max_exp)
+                arg_fat = factor_terms(arg, clear=True)
+                fator_comum = self.FiltrarArgs(arg_fat, {frozenset((Add, E)): ()}).expr
+                razao_exps = [arg_soma/(fator_comum*fator_exp) for arg_soma in arg.args]
+                razao_exps_ord = sorted(razao_exps, key=lambda p: list(p.find(exp))[0].exp if p.has(exp) else 0)
+                razao_exps_sympy, reverter_sinal = (list(reversed(razao_exps_ord)), True) if self.FiltrarArgs(razao_exps_ord[0], {Number: Number}).expr<0 else (
+                                                    list(reversed(razao_exps_ord)), False) if reverse else (
+                                                    razao_exps_ord, False)
+                razao_exps_latex = [sp.latex(exp_sympy) for exp_sympy in razao_exps_sympy]
+                fator_comum_sympy = fator_comum*fator_exp
+                func_sympy, func_latex = Add(*razao_exps_sympy), ' + '.join(razao_exps_latex).replace('+ -', '-') 
+                arg_sympy = Mul(fator_comum_sympy, func_sympy, evaluate=fator_comum_sympy==1)
+                arg_latex = (sp.latex(arg_sympy).replace(sp.latex(func_sympy), func_latex), reverter_sinal)
+
+            else:
+
+                fator_comum = self.FatorComum(arg.args)
+                args_soma_sympy, args_soma_latex = [], []
 
                 for arg_soma in arg.args:
 
-                    if arg_soma.has(log): arg_soma_novo = factor_terms(arg_soma)
-                    else: arg_soma_novo = arg_soma
+                    arg_soma_novo = self.AgruparPotencias(arg_soma/fator_comum)
+                    arg_soma_sympy, arg_soma_latex = arg_soma_novo.sympy, arg_soma_novo.latex
+                    arg_num = self.FiltrarArgs(expand(arg_soma_sympy), {Number: Number}).expr
+                    arg_num_0 = self.FiltrarArgs(expand(arg_soma_sympy), {Number: Number}).expr if args_soma_sympy else arg_num
+                    ind = (0 if arg_num>0 and arg_num_0<0 else len(args_soma_latex)) if arg_soma_sympy.has(log) else (len(args_soma_latex) if arg_num<0 else 0)
 
-                    soma_args = soma_args + self.AgruparPotencias(arg_soma_novo/fator_comum)
+                    args_soma_latex.insert(ind, arg_soma_latex)
+                    args_soma_sympy.append(arg_soma_sympy)
 
-                fator_const = self.FatorComum(soma_args.args)
-                expo = list(soma_args.find(exp))[0].exp
-                prod_arg_simb = expo/self.SepararArgs(expo).constnum
-                fator_KB = 1
+                fator_soma = self.FatorComum(args_soma_sympy)
+                fator_sympy, fator_latex = fator_soma*fator_comum, sp.latex(fator_comum) if abs(fator_comum)!=1 else (1-fator_comum)/2*'-'
+                soma_sympy, soma_latex = Add(*[self.AgruparPotencias(arg_soma/fator_soma).sympy for arg_soma in args_soma_sympy]), ' + '.join(args_soma_latex).replace('+ -', '-').join([r'\left(', r'\right)'])
+                arg_sympy, arg_latex = fator_sympy*soma_sympy, (fator_latex + soma_latex, True)
 
-                for arg_soma in soma_args.args:
+        elif isinstance(arg, Mul): 
 
-                    args_pot = self.SepararArgs(arg_soma).pow
-                    bases = list(args_pot.keys())
-                    ind_J = 0 if prod_arg_simb.is_positive else 1
+            args_simb = self.FiltrarArgs(arg, {(Number, Symbol): Number}).expr
+            arg_func = arg/args_simb
+            arg_sympy = Mul(args_simb, arg_func, evaluate=args_simb==1 or arg_func==1)
+            arg_latex = (sp.latex(arg_sympy), False)
 
-                    if prod_arg_simb.args[ind_J] in bases and prod_arg_simb.args[ind_J-1] not in bases:
+        else: arg_sympy, arg_latex = arg, (sp.latex(arg), False)
 
-                        pot_KB = prod_arg_simb.args[ind_J]**args_pot[prod_arg_simb.args[ind_J]]
-                        fator_KB = pot_KB
+        formato = namedtuple("formato", ["sympy", "latex"])
 
-                        break
+        return formato(sympy = arg_sympy, latex = arg_latex)
+    
+    def FatorarFracao(self, arg):
+        
+        if isinstance(arg, Mul) and self.FiltrarArgs(arg, {Add: 'is_negative'}).dict and not arg.args[-1].find(lambda arg_int: arg_int.is_Pow and arg_int.base.is_Add and arg_int.exp.is_negative):
 
-                return fator_comum*fator_const*fator_KB*Add(*[arg/(fator_const*fator_KB) for arg in soma_args.args])
+            num, den = self.SepararFracao(arg)
+            num_fat, den_fat = self.FatorarSoma(num, False), self.FatorarSoma(den, False)
+            num_sympy, den_sympy = num_fat.sympy, den_fat.sympy
+            razao_sympy = num_sympy/den_sympy
+            arg_sympy, arg_latex = razao_sympy, sp.latex(razao_sympy)
+        
+        else: arg_sympy, arg_latex = arg, sp.latex(arg)
 
-        else: return arg
+        formato = namedtuple("formato", ["sympy", "latex"])
+
+        return formato(sympy = arg_sympy, latex = arg_latex)
+
+    def SepararFracao(self, arg):
+
+        if arg.is_Mul:
+
+            arg = Mul(*arg.args)
+
+            arg_number = self.FiltrarArgs(arg, {Number: Number}).expr
+            num_arg_number, den_arg_number = fraction(arg_number)
+            arg_func_num = self.FiltrarArgs(arg, {(E,): (), frozenset((Number,)): 'is_positive'}).dict
+            arg_func_den = self.FiltrarArgs(arg, {frozenset((E,)): 'is_negative'}).dict
+            args_func_num = ({} if num_arg_number==1 else {num_arg_number: 1}) | arg_func_num
+            args_func_den = ({} if den_arg_number==1 else {den_arg_number: -1}) | arg_func_den
+            num = Mul(*[base**expo for (base, expo) in args_func_num.items()], evaluate=False)
+            den = Mul(*[base**(-expo) for (base, expo) in args_func_den.items()], evaluate=False)
+   
+            return (num, den)
+
+        else: return (arg, 1) 
 
     def SomarFracao(self, arg):
 
         partes_args = {}
-
+        
         for arg_add in arg.args:
 
-            num_arg, den_arg = self.PartesFracao(arg_add)
+            num_arg, den_arg = self.SepararFracao(arg_add)
 
-            if den_arg in list(partes_args.keys()): partes_args[den_arg] = partes_args[den_arg] + num_arg
+            if den_arg in partes_args: partes_args[den_arg] = partes_args[den_arg] + num_arg
             else: partes_args.update({den_arg: num_arg})
 
         num_soma_frac, den_soma_frac = 0, 1
 
-        for den_frac, num_frac in list(partes_args.items()):
+        for den_frac, num_frac in partes_args.items():
 
-            den_soma_frac = self.FatorarSoma(den_soma_frac)
+            den_soma_frac = self.FatorarSoma(den_soma_frac, False).sympy
             fator_comum = self.FatorComum([den_soma_frac, den_frac])
 
-            num_soma_frac = num_soma_frac*den_frac/fator_comum + den_soma_frac*num_frac/fator_comum
+            num_soma_frac = Mul(num_soma_frac, den_frac, evaluate=num_soma_frac==1 or den_frac==1)/fator_comum + Mul(den_soma_frac, num_frac, evaluate=den_soma_frac==1 or num_frac==1)/fator_comum
             den_soma_frac = den_soma_frac*den_frac/fator_comum
 
         num_soma_frac = expand(num_soma_frac)
@@ -237,132 +405,39 @@ class Expressões:
                 if arg_soma.has(log): arg_log = arg_log + arg_soma
                 else: arg_exp = arg_exp + arg_soma
 
-            soma_frac = self.FatorarSoma(self.FatorarFracao(arg_log/den_soma_frac) + self.FatorarFracao(arg_exp/den_soma_frac))
+            soma_fat = self.FatorarSoma(self.FatorarFracao(arg_log/den_soma_frac).sympy + self.FatorarFracao(arg_exp/den_soma_frac).sympy, False)
+            arg_sympy, arg_latex = soma_fat.sympy, soma_fat.latex[0]
 
-        else: soma_frac = self.FatorarFracao(num_soma_frac/den_soma_frac)
+        else: 
+            
+            soma_frac = self.FatorarFracao(num_soma_frac/den_soma_frac)
+            arg_sympy, arg_latex = soma_frac.sympy, soma_frac.latex
 
-        return soma_frac
-    
-    def SepararArgs(self, expr):
+        formato = namedtuple("formato", ["sympy", "latex"])
 
-        arg_const_num = 1
-        args_pow_expr = {}
-        args_const = []
-        args_var = []
-
-        expr_mul = expr if isinstance(expr, Mul) else Mul(expr, 1, evaluate=False)
-
-        for arg in expr_mul.args:
-
-            if isinstance(arg, Basic) and arg.args:
-
-                if isinstance(arg, Mul) and not arg.has(exp):
-
-                    arg_const_num = arg.args[0]
-                    args_pow_expr.update({arg_mul: 1 for arg_mul in arg.args[1:]})
-
-                elif isinstance(arg, Pow): 
-                    
-                    args_pow_expr.update({arg_pow: arg.exp for arg_pow in arg.base.args}
-                                        if arg.base.is_Mul else
-                                        {arg.base: arg.exp})
-                                        
-                elif arg.func==exp: args_pow_expr.update({E: arg.exp})
-                else: args_pow_expr.update({arg: 1})
-
-            else:
-
-                if isinstance(arg, Symbol): args_pow_expr.update({arg: 1})
-                elif arg!=1: arg_const_num = arg
-                else: pass
-
-        for arg in expr_mul.args:
-
-            if arg.is_Mul and not arg.has(exp):
-
-                for arg_mul in arg.args:
-
-                    if arg_mul.is_Symbol and not arg_mul.assumptions0.get('constant'): args_var.append(arg_mul)
-                    else: args_const.append(arg_mul)
-
-            else:
-                        
-                if arg.find(lambda arg_int: arg_int.is_Symbol and not arg_int.assumptions0.get('constant')): args_var.append(arg)
-                else: 
-                    
-                    if arg!=1: args_const.append(arg)
-                    else: pass
-        
-        arg_var = Mul(*args_var, evaluate = False)
-        arg_const = Mul(*args_const, evaluate = False)
-
-        args = namedtuple("args", ["constnum", "pow", "const", "var"])
-
-        return args(constnum = arg_const_num, pow = args_pow_expr, const = arg_const, var = arg_var)
+        return formato(sympy = arg_sympy, latex = arg_latex)
     
     def FatorComum(self, lista_exprs):
 
-        arg_const, args_pow = self.SepararArgs(lista_exprs[0]).constnum, self.SepararArgs(lista_exprs[0]).pow
-        bases = set(args_pow.keys())
+        gcd_num = self.FiltrarArgs(lista_exprs[0], {Number: Number}).expr
+        bases = set(self.FiltrarArgs(lista_exprs[0]/gcd_num, {}).dict.keys())
         args_pow = []
 
         for expr in lista_exprs:
 
-            arg_expr_const = self.SepararArgs(expr).constnum
+            arg_num = self.FiltrarArgs(Mul(*expr.args) if isinstance(expr, Mul) else expr, {Number: Number}).expr
 
-            if arg_const==arg_expr_const or (arg_const.is_integer and arg_expr_const.is_integer): 
-                
-                if arg_const<0 and arg_expr_const<0: arg_const = -gcd(arg_const, arg_expr_const)
-                else: arg_const = gcd(arg_const, arg_expr_const)
-            
-            else: 
-                
-                if arg_const<0 and arg_expr_const<0: arg_const = -1
-                else: arg_const = 1
+            if gcd_num==arg_num or (gcd_num.is_integer and arg_num.is_integer): gcd_num = -gcd(gcd_num, arg_num) if gcd_num<0 and arg_num<0 else gcd(gcd_num, arg_num)      
+            else: gcd_num = -1 if gcd_num<0 and arg_num<0 else 1
 
-            arg_pow = self.SepararArgs(expr).pow
+            arg_pow = self.FiltrarArgs(expr, {}).dict
+
             args_pow.append(arg_pow)
             bases = bases & set(arg_pow.keys())
             
         args_pow = Mul(*[base**min([arg_pow[base] for arg_pow in args_pow]) for base in bases])
 
-        return Mul(arg_const, args_pow, evaluate=abs(arg_const)==1)
-    
-    def FatorarFracao(self, arg):
-        
-        if isinstance(arg, Mul) and arg.args[-2].is_Pow and arg.args[-2].base.is_Add and arg.args[-2].exp.is_negative and not arg.args[-1].find(lambda arg_int: arg_int.is_Pow and arg_int.base.is_Add and arg_int.exp.is_negative):
-
-            frac = self.PartesFracao(arg)
-
-            return self.AgruparPotencias(self.FatorarSoma(frac[0])/self.FatorarSoma(frac[1]))
-        
-        else: return arg
-
-    def PartesFracao(self, arg):
-
-        if arg.is_Mul:
-
-            lista_num, lista_den = [], []
-
-            arg = Mul(*arg.args)
-
-            for arg_mul in arg.args:
-
-                if arg_mul.is_Number: num_arg_mul, den_arg_mul = fraction(arg_mul)
-                else:
-
-                    if arg_mul.is_Pow and arg_mul.exp.is_negative: num_arg_mul, den_arg_mul = 1, arg_mul.base**(-arg_mul.exp)
-                    else: num_arg_mul, den_arg_mul = arg_mul, 1
-
-                if num_arg_mul!=1: lista_num.append(num_arg_mul)
-                else: pass
-
-                if den_arg_mul!=1: lista_den.append(den_arg_mul)
-                else: pass
-
-            return (Mul(*lista_num, evaluate=False), Mul(*lista_den, evaluate=False))
-
-        else: return (arg, 1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
+        return Mul(gcd_num, args_pow, evaluate=abs(gcd_num)==1 or args_pow==1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
 
 class Sistema:
 
@@ -372,12 +447,9 @@ class Sistema:
         self.bool_sinal_J = bool_sinal_J
         self.int_inter_abs = int_inter_abs
         self.expr = Expressões()
+        self.J = self.expr.CriarSimb([11, (True, True, self.bool_sinal_J, True)]) #Constante de troca com real = True, constant = True, sinal = True, comutative = True
 
     def Hamiltoniano(self): #ESSA FUNÇÃO CALCULA O HAMILTONIANO DO SISTEMA NA BASE ACOPLADA
-
-        #Criando símbolo para a constante de troca
-
-        J = self.expr.CriarSimb([5, (True, True, self.bool_sinal_J, True)]) #Constante de troca com real = True, constant = True, sinal = True, comutative = True
 
         #Construindo a representação dos operadores de spin na base local {|s1,m1,s2,m2>}
 
@@ -408,9 +480,9 @@ class Sistema:
 
         #Hamiltoniano das interações
 
-        H_hei = -J*comb_ops_ba #Hamiltoniano de Heisenberg
-        H_zmn = self.int_inter_abs[0]*J*self.Sz #Hamiltoniano de Zeeman
-        H_dip = self.int_inter_abs[1]*J*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
+        H_hei = -self.J*comb_ops_ba #Hamiltoniano de Heisenberg
+        H_zmn = self.int_inter_abs[0]*self.J*self.Sz #Hamiltoniano de Zeeman
+        H_dip = self.int_inter_abs[1]*self.J*(prod_comp_z_ba - smp.Rational(1,3)*comb_ops_ba) #Hamiltoniano dipolar axial
 
         #Lista dos hamiltonianos das interações:
   
@@ -421,19 +493,27 @@ class Sistema:
             **({'D': H_dip} if self.int_inter_abs[1] else {})
         }
 
-    def Propriedades(self): #ESSE MÉTODO CALCULA AS PROPRIEDADES MAGNÉTICAS E TERMODINÂMICAS DO SISTEMA A PARTIR DA FUNÇÃO DE PARTIÇÃO
+    def Propriedades(self, ind): #ESSE MÉTODO CALCULA AS PROPRIEDADES MAGNÉTICAS E TERMODINÂMICAS DO SISTEMA A PARTIR DA FUNÇÃO DE PARTIÇÃO
 
         #Criando símbolos
 
         const_bool = (True, True, True, True) #real = True, constant = True, sinal = True, comutative = True
-        var_bool = (True, False, True, True) #real = True, constant = False, sinal = True, comutative = True
+        var_dep_bool = (True, False, True, True) #real = True, constant = False, sinal = True, comutative = True
+        var_indep_bool = (True, False, None, True)
 
-        N = self.expr.CriarSimb([1, const_bool]) #Número de dímeros
-        g = self.expr.CriarSimb([2, const_bool]) #Constante giromagnética
-        kB = self.expr.CriarSimb([4, const_bool]) #Constante de Boltzmann
-        μB = self.expr.CriarSimb([3, const_bool]) #Magneton de Bohr
-        T = self.expr.CriarSimb([6, var_bool]) #Temperatura
-        β = self.expr.CriarSimb([7, var_bool]) #Fator β = 1/(kB*T)
+        U = self.expr.CriarSimb([0, var_indep_bool]) #Energia interna
+        S = self.expr.CriarSimb([1, var_indep_bool]) #Entropia
+        F = self.expr.CriarSimb([2, var_indep_bool]) #Energia livre de Helmholtz
+        c = self.expr.CriarSimb([3, var_indep_bool]) #Calor específico
+        M = self.expr.CriarSimb([4, var_indep_bool]) #Magnetização
+        χ = self.expr.CriarSimb([5, var_indep_bool]) #Susceptibilidade magnética
+        N = self.expr.CriarSimb([7, const_bool]) #Número de dímeros
+        g = self.expr.CriarSimb([8, const_bool]) #Constante giromagnética
+        μB = self.expr.CriarSimb([9, const_bool]) #Magneton de Bohr
+        kB = self.expr.CriarSimb([10, const_bool]) #Constante de Boltzmann
+        T = self.expr.CriarSimb([12, var_dep_bool]) #Temperatura
+        β = self.expr.CriarSimb([13, var_dep_bool]) #Fator β = 1/(kB*T)
+        x = self.expr.CriarSimb([14, var_dep_bool]) #x = kB*T/J
 
         #Função de partição canônica
 
@@ -448,20 +528,26 @@ class Sistema:
         µz = -g*μB*self.Sz #Representação matricial do momento magnético dos spins na direção z
 
         #Propriedades termodinâmicas e magnéticas
+ 
+        Ei = N*(H*ρ).trace()
+        En = -N*kB*(ρ*ρ.log()).trace()
+        Eh = Ei - En/(kB*β)
+        Ce = -β*diff(En, β)
+        Ma = (µz*ρ).trace()
+        Sm = β*((µz**2*ρ).trace() - Ma**2)
 
-        U = N*(H*ρ).trace()
-        S = -N*kB*(ρ*ρ.log()).trace()
-        F = U - S/(kB*β)
-        c = -β*diff(S, β) #Calor específico
-        M = (µz*ρ).trace() #Média dos momentos magnéticos
-        χ = β*((µz**2*ρ).trace() - M**2)
+        fator_beta = 1/(kB*T)
+        simb, expr = list(zip([U, S, F, c, M, χ], [Ei, En, Eh, Ce, Ma, Sm]))[ind]
 
-        return {'Energia interna': ('U', U), 
-                'Entropia': ('S', S), 
-                'Energia livre de Helmholtz': ('F', F), 
-                'Calor especifico': ('c', c), 
-                'Magnetização': ('m', M), 
-                'Susceptibilidade magnética': (r'\chi', χ)}
+        expr_latex_form = self.expr.FormatExpr(expr, fator_beta).latex
+        func_sympy_form = self.expr.FormatExpr(expr, (1 if self.bool_sinal_J else -1)/(self.J*x)).sympy
+
+        fator_simb = simb/self.expr.FiltrarArgs(func_sympy_form, {}).const
+        fator_func = (1 if self.bool_sinal_J else -1)*self.expr.FiltrarArgs(func_sympy_form, {}).func
+
+        formato = namedtuple("formato", ["exprlatex", "func"])
+
+        return formato(exprlatex = (simb, expr_latex_form), func = (fator_simb, fator_func, x, 1/(self.J*fator_beta)))
         
     # def limite_propriedade(func_entrada, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
 
@@ -604,7 +690,7 @@ class Resultados:
         self.dados_plot = [
 
             [['Distribuição de energia', 'Propriedades termodinâmicas']], 
-            [['Hamiltoniano', 'Diagrama de energias'], list(self.sistema.Propriedades().keys())],
+            [[('Hamiltoniano', 'H'), ('Diagrama de energias', '')], [('Energia interna', 'U'), ('Entropia', 'S'), ('Energia livre de Helmholtz', 'F'), ('Calor específico', 'c'), ('Magnetização', 'M'), ('Susceptibilidade magnética', r'\chi')]],
             [[' | '.join(self.CombInters(i).nvlkey.keys()) for i in range(2)]] if len(self.H_inters)==3 else [] 
         ]
 
@@ -698,12 +784,18 @@ class Resultados:
         self.cor_bd_fd_expr = self.cor_bd_fd_H
         self.transp_fd_expr = self.transp_fd_H
 
+        #PARÂMETROS DE AJUSTE DO GRÁFICO
+
         self.mar_hori_graf = 0.3
         self.mar_base_graf = 0.2
         self.mar_topo_graf = 0.05
         self.cor_curva_graf = '#f5ecab'
         self.cor_fundo_graf = '#707070'
         self.transp_fd_graf = 0.05
+
+        self.min_x = 0 #Limite inferior do eixo x
+        self.max_x = 5 #Limite superior do eixo x
+        self.res_x = 0.025 #Resolução do eixo x
 
     def CombInters(self, ind): #ESSA FUNÇÃO RETORNA UMA LISTA CONTENDO OS NÍVEIS DE ENERGIA CORRESPONDENTES A CADA CONJUNTO DE INTERAÇÕES. CADA NÍVEL DE ENERGIA É A CHAVE (KEY) DE UM DICIONÁRIO ASSOCIADA AOS RESPECTIVOS ESTADOS (VALUE)
         
@@ -745,7 +837,7 @@ class Resultados:
 
                 nivel_coords_x = [x_inicial, x_final]
                 nivel_coords_y = [self.expr.ExtrairMult(nvl), self.expr.ExtrairMult(nvl)]
-                str_tex_nvl = self.ExpressãoTeX([f"E_{ind_nvl + 1}", nvl])
+                str_tex_nvl = self.ExpressãoTeX([f"E_{ind_nvl + 1} = ", nvl])
                 str_tex_ket = self.ExpressãoTeX(['', niveis_inters[leg_col][nvl]])
 
                 eixos_energia.plot(nivel_coords_x, nivel_coords_y, marker = None, color = self.cor_lin_nvl[ind_col], linewidth = self.lar_lin_nivel)
@@ -797,40 +889,6 @@ class Resultados:
 
                     eixos_energia.arrow(x_lin, med_niv_energ, 0, (2*i-1)*self.expr.ExtrairMult((1/2 - self.mar_seta)*dif_niv_energ), length_includes_head=True, 
                                         head_width=(2/(3**1/2))*self.alt_ponta_seta, head_length=self.alt_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta)
-
-    def OrdenarTex(self, func):
-
-        somas = list(func.find(Add))
-        prods = list(func.find(Mul))      
-        
-        args_soma_log, args_somas_pot = {}, {}
-        latex_somas, latex_prods = {}, {}
-
-        for soma in somas:
-
-            if soma.has(log): args_soma_log.update({soma: list(soma.args)[::-1]})
-            else: args_somas_pot.update({soma: sorted(soma.args, key = lambda arg_soma: self.expr.SepararArgs(arg_soma).pow[E] if arg_soma.has(exp) else 0, reverse = not self.sistema.bool_sinal_J)})
-
-        for args_somas in [args_soma_log, args_somas_pot]:
-
-            if any(self.expr.SepararArgs(args_soma_ord[-1]).constnum<0 for args_soma_ord in list(args_somas.values())):
-
-                latex_somas.update({sp.latex(soma): ' '.join([('+' if i>0 and self.expr.SepararArgs(arg_soma_ord).constnum>0 else '') + sp.latex(arg_soma_ord) 
-                            for i, arg_soma_ord in enumerate(args_somas[soma])]) for soma in list(args_somas.keys())})
-
-            else: latex_somas.update({sp.latex(soma_pot): sp.latex(soma_pot) for soma_pot in list(args_somas.keys())})
-
-        for prod in prods:
-
-            if any(arg_prod.is_Pow and not arg_prod.base.has(log and exp) and arg_prod.exp>0 for arg_prod in prod.args): 
-                
-                latex_prods.update({sp.latex(prod): sp.latex(self.expr.SepararArgs(prod).const) + ' ' + sp.latex(self.expr.SepararArgs(prod).var)})
-
-            else: latex_prods.update({sp.latex(prod): sp.latex(prod)})
-
-        argtex = namedtuple("args", ["addtex", "multex"])
-
-        return argtex(addtex = latex_somas, multex = latex_prods)
     
     def Separadores(self, expr_latex):
 
@@ -864,16 +922,17 @@ class Resultados:
 
         rcParams['text.usetex'] = True
 
-        simb_func, func = expr[0], self.expr.FormatExpr(expr[1])
-        str_latex_expr = sp.latex(func)
+        str_simb_func, func = expr
 
         match func:
 
             case Matrix():
 
+                expr_latex = sp.latex(func)
+
                 addictions = {
                     
-                    0: f'${simb_func}=', 
+                    0: f'${str_simb_func}=', 
                     'len': '$'
                 }
                 replacements = {
@@ -884,6 +943,8 @@ class Resultados:
                 }
 
             case list():
+
+                expr_latex = sp.latex(func)
 
                 addictions = {
                     
@@ -896,34 +957,52 @@ class Resultados:
                     r'\right]': ''
                 }
 
-            case _:
+            case Expr():
+
+                expr_latex = str(func)
 
                 addictions = {
                     
-                    0: f"\\begin{{eqnarray*}}{simb_func + ' = ' if simb_func else ''}",
+                    0: f"\\begin{{eqnarray*}}{str_simb_func}",
                     'len': r"\end{eqnarray*}"
                 }
                 replacements = {
 
-                    **self.OrdenarTex(func).addtex,
-                    **self.OrdenarTex(func).multex,
                     'log': 'ln',
                     r'\cdot': '',
-                    **{simb.name: self.expr.simbols[simb.name] for simb in func.free_symbols}
+                    **{simb.name: self.expr.simbols[simb.name] for simb in func.free_symbols},
+                    '**': '^'
+                    #**{self.expr.simbols[simb.name] + '*': self.expr.simbols[simb.name] for simb in func.free_symbols}
+                }
+
+            case _:
+                
+                expr_latex = func
+
+                addictions = {
+                    
+                    0: f"\\begin{{eqnarray*}}{str_simb_func}",
+                    'len': r"\end{eqnarray*}"
+                }
+                replacements = {
+
+                    'log': 'ln',
+                    r'\cdot': '',
+                    **self.expr.simbols
                 }
 
         for ind, string in addictions.items():
 
             if type(ind)==int:
                 
-                if ind: str_latex_expr = str_latex_expr[:ind] + string + str_latex_expr[ind+1:]
-                else: str_latex_expr = string + str_latex_expr
+                if ind: expr_latex = expr_latex[:ind] + string + expr_latex[ind+1:]
+                else: expr_latex = string + expr_latex
 
-            else: str_latex_expr = str_latex_expr + string
+            else: expr_latex = expr_latex + string
 
-        for string1, string2 in replacements.items(): str_latex_expr = str_latex_expr.replace(string1, string2)
+        for string1, string2 in replacements.items(): expr_latex = expr_latex.replace(string1, string2)
 
-        return self.Separadores(str_latex_expr)
+        return self.Separadores(expr_latex)
 
     def PlotEnergia(self, inds, frame_master): #Essa função plota o diagrama de energias do sistema
 
@@ -937,8 +1016,8 @@ class Resultados:
         canvas_dado_en.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)
 
         if inds==[0,0]:
-
-            expr_tex_H = self.ExpressãoTeX(['H', sum(self.H_inters.values(), zeros(self.base_acoplada.dim))])
+ 
+            expr_tex_H = self.ExpressãoTeX([self.dados_plot[1][inds[0]][inds[0]][1], sum(self.H_inters.values(), zeros(self.base_acoplada.dim))])
             eixos_energia.text(0.5, 0.5, expr_tex_H, fontsize=self.tam_texto_H, fontweight='bold', color = self.cor_texto_H, ha='center', 
                                     va='center', bbox=dict(facecolor=self.cor_fd_H, edgecolor=self.cor_bd_fd_H, boxstyle='round,pad=0.5', 
                                     alpha=self.transp_fd_H), transform=fig_dado_en.transFigure)
@@ -966,7 +1045,8 @@ class Resultados:
 
     def PlotFuncao(self, ind, frame_master):
 
-        expr_tex = self.ExpressãoTeX(list(self.sistema.Propriedades().values())[ind])
+        simb, expr_latex = self.sistema.Propriedades(ind).exprlatex
+        expr_tex = self.ExpressãoTeX((sp.latex(simb) + '=', expr_latex))
 
         fig_eq = Figure(figsize=(6,6), dpi=100)
         fig_eq.set_facecolor(self.cor_figuras)
@@ -978,48 +1058,38 @@ class Resultados:
         canvas_expr = FigureCanvasTkAgg(fig_eq, master=frame_master)
         canvas_expr.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
 
-    #def PlotGrafico(self, ind, frame_master): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
+    def PlotGrafico(self, ind, frame_master): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
 
-        #expres = Expressões(self.sistema.sinal_J)
-        
-        #const_mul = [n*J, n*k, n*J, k/J, n*g*μB, n*(g*μB)**2/k*t]
+        fator_simb, parte_func, var, expo = self.sistema.Propriedades(ind).func
 
-        #expr_graf = self.sistema.Propriedades(func[0], 'expandida', 'T')[0]
+        fig_graf = Figure(figsize=(6, 6), dpi=100)
+        fig_graf.subplots_adjust(left=self.mar_hori_graf, right=1-self.mar_hori_graf, top=1-self.mar_topo_graf, bottom=self.mar_base_graf)
+        fig_graf.set_facecolor(self.cor_figuras)
 
-        #expr_graf = expr_graf.subs(t, J*x/k)
-        #expr_graf = expr_graf/const_mul[self.sistema.lista_propriedades.index(func)]
+        eixos_graf = fig_graf.add_subplot(111)
 
-        # fig_graf = Figure(figsize=(6, 6), dpi=100)
-        # fig_graf.subplots_adjust(left=self.mar_hori_graf, right=1-self.mar_hori_graf, top=1-self.mar_topo_graf, bottom=self.mar_base_graf)
-        # fig_graf.set_facecolor(self.cor_figuras)
+        eixos_graf.spines['bottom'].set_color('white')
+        eixos_graf.spines['top'].set_color('white') 
+        eixos_graf.spines['right'].set_color('white')
+        eixos_graf.spines['left'].set_color('white')
 
-        # eixos_graf = fig_graf.add_subplot(111)
-        # eixos_graf.spines['bottom'].set_color('white')
-        # eixos_graf.spines['top'].set_color('white') 
-        # eixos_graf.spines['right'].set_color('white')
-        # eixos_graf.spines['left'].set_color('white')
-        # eixos_graf.tick_params(axis='x', colors='white')
-        # eixos_graf.tick_params(axis='y', colors='white')
-        # eixos_graf.set_xlabel("$K_{B}T/J$", color='white')
-        # eixos_graf.set_ylabel('$' + self.func[1] + '/' + str(const_mul[self.sistema.lista_propriedades.index(self.func)]).replace('*','') + '$', color='white')
-        # eixos_graf.set_facecolor(self.cor_fundo_graf)
-        # eixos_graf.patch.set_alpha(self.transp_fd_graf)
+        eixos_graf.tick_params(axis='x', colors='white')
+        eixos_graf.tick_params(axis='y', colors='white')
 
-        # x_inf = 0
-        # x_sup = 20
+        eixos_graf.set_xlabel(self.ExpressãoTeX(['', expo]), color='white')
+        eixos_graf.set_ylabel(self.ExpressãoTeX(['', fator_simb]), color='white')
 
-        # lista_X = [x for x in np.arange(0.1,x_sup,0.1)]
-        # lista_F = [float(self.expr_graf.subs(x,val_x)) for val_x in lista_X]
+        eixos_graf.set_facecolor(self.cor_fundo_graf)
+        eixos_graf.patch.set_alpha(self.transp_fd_graf)
 
-        # eixos_graf.set_xlim(x_inf,x_sup)
+        lista_X = [x for x in np.arange(self.min_x, self.max_x, self.res_x)]
+        lista_F = [float(parte_func.subs(var, val_x)) for val_x in lista_X]
 
-        # if self.expr_graf == 0: eixos_graf.set_ylim(0, 1)
-        # else: eixos_graf.set_ylim(min(lista_F), max(lista_F))
+        eixos_graf.set_xlim(self.min_x, self.max_x)
+        eixos_graf.plot(lista_X, lista_F, color=self.cor_curva_graf)
 
-        # eixos_graf.plot(lista_X, lista_F, color=self.cor_curva_graf)
-
-        # canvas_graf = FigureCanvasTkAgg(fig_graf, master=frame_master)
-        # canvas_graf.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
+        canvas_graf = FigureCanvasTkAgg(fig_graf, master=frame_master)
+        canvas_graf.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
 
 class Interface:
 
@@ -1277,7 +1347,7 @@ class Interface:
         self.frames_select[1].place(relx = self.relx_frames, rely = rely_frame_select_2, relwidth = 1 - 2*self.relx_frames, relheight = self.relh_frame_setas)
         
         self.lbl_selects[0].config(text = self.resultado.dados_plot[0][0][ind_selects[0]])
-        self.lbl_selects[1].config(text = self.resultado.dados_plot[1][ind_selects[0]][ind_selects[1]])
+        self.lbl_selects[1].config(text = self.resultado.dados_plot[1][ind_selects[0]][ind_selects[1]][0])
 
         self.lbl_selects[0].place(relx = (1 - self.lbl_selects[0].winfo_reqwidth()/self.lbl_selects[0].master.winfo_width())/2, rely = self.rely_tit_diag)
         self.lbl_selects[1].place(relx = (1 - self.lbl_selects[1].winfo_reqwidth()/self.lbl_selects[1].master.winfo_width())/2, rely = self.rely_tit_diag)
@@ -1290,7 +1360,7 @@ class Interface:
             alt_frame_select_3 = 0
 
             self.resultado.PlotFuncao(ind_selects[1], self.frame_exprs)
-            #self.resultado.PlotGrafico(ind_selects[1], self.frame_plots)
+            self.resultado.PlotGrafico(ind_selects[1], self.frame_plots)
 
         else: 
 
@@ -1322,7 +1392,7 @@ class Interface:
 
             #dados_inputs = [Rational(input.get()) for input in inputs]
 
-            dados_inputs = [Rational('1/2'), Rational('1/2'), Rational('1'), Rational('0')]
+            dados_inputs = [Rational('1/2'), Rational('1/2'), Rational('0'), Rational('0')]
             
             valor_logico = self.val_logico_cb[0]
 
