@@ -263,10 +263,15 @@ class Expressões:
                 else: args_pow_2.append(arg)
   
             arg_comb = mul_args/expo_pot
-            args_pow_2 = args_pow_2 + ([] if arg_comb==1 else [arg_comb])                      
-            mul_pow_sympy, mul_pow_latex = Mul(*args_pow_2, evaluate=False), arg_num_latex + sp.latex(Mul(*args_pow, evaluate=False))          
+            args_pow_2 = args_pow_2 + ([] if arg_comb==1 else [arg_comb])
+
+            fator_J = self.FiltrarArgs(Mul(*args_pow_2), {Number: (), r'S_{L}': (1, -1)}).expr
+            sinal_fator = -1 if fator_J.has(Symbol) and fator_J.is_negative else 1
+
+            mul_pow_sympy, mul_pow_latex = Mul(Mul(*args_pow_2, evaluate=False), sinal_fator, evaluate=sinal_fator==1), arg_num_latex + sp.latex(Mul(*args_pow, evaluate=False))
+                      
             arg_func = fator_razao_func*razao_func_sympy
-            arg_func_sympy, arg_func_latex = Mul(expo_pot, arg_num_sympy*arg_func, evaluate=expo_pot==1), sp.latex(arg_func)  
+            arg_func_sympy, arg_func_latex = Mul(expo_pot, sinal_fator*arg_num_sympy*arg_func, evaluate=expo_pot==1), sp.latex(arg_func)  
             somas = sorted(list(arg_func.find(Add)), key=lambda soma: not self.FatorarSoma(soma, False).latex[1])
 
             for soma in somas:
@@ -322,8 +327,14 @@ class Expressões:
 
                 fator_soma = self.FatorComum(args_soma_sympy)
                 fator_sympy, fator_latex = fator_soma*fator_comum, sp.latex(fator_comum) if abs(fator_comum)!=1 else (1-fator_comum)/2*'-'
-                soma_sympy, soma_latex = Add(*[self.AgruparPotencias(arg_soma/fator_soma).sympy for arg_soma in args_soma_sympy]), ' + '.join(args_soma_latex).replace('+ -', '-').join([r'\left(', r'\right)'])
-                arg_sympy, arg_latex = fator_sympy*soma_sympy, (fator_latex + soma_latex, True)
+
+                fator_J = self.FiltrarArgs(fator_sympy, {Number: (), r'S_{L}': (1, -1)}).expr
+                sinal_fator = -1 if fator_J.has(Symbol) and fator_J.is_negative else 1
+
+                fator_sympy = sinal_fator*fator_sympy
+
+                soma_sympy, soma_latex = Add(*[self.AgruparPotencias(sinal_fator*arg_soma/fator_soma).sympy for arg_soma in args_soma_sympy]), ' + '.join(args_soma_latex).replace('+ -', '-').join([r'\left(', r'\right)'])
+                arg_sympy, arg_latex = Mul(fator_sympy, soma_sympy, evaluate=fator_sympy==1), (fator_latex + soma_latex, True)
 
         elif isinstance(arg, Mul): 
 
@@ -540,14 +551,14 @@ class Sistema:
         simb, expr = list(zip([U, S, F, c, M, χ], [Ei, En, Eh, Ce, Ma, Sm]))[ind]
 
         expr_latex_form = self.expr.FormatExpr(expr, fator_beta).latex
-        func_sympy_form = self.expr.FormatExpr(expr, (1 if self.bool_sinal_J else -1)/(self.J*x)).sympy
+        func_sympy_form = self.expr.FormatExpr(expr, 1/(abs(self.J)*x)).sympy
 
-        fator_simb = simb/self.expr.FiltrarArgs(func_sympy_form, {}).const
-        fator_func = (1 if self.bool_sinal_J else -1)*self.expr.FiltrarArgs(func_sympy_form, {}).func
+        fator_simb = self.expr.FiltrarArgs(func_sympy_form, {}).const
+        fator_func = self.expr.FiltrarArgs(func_sympy_form, {}).func
 
         formato = namedtuple("formato", ["exprlatex", "func"])
 
-        return formato(exprlatex = (simb, expr_latex_form), func = (fator_simb, fator_func, x, 1/(self.J*fator_beta)))
+        return formato(exprlatex = (simb, expr_latex_form), func = (fator_simb, fator_func, x, 1/(abs(self.J)*fator_beta)))
         
     # def limite_propriedade(func_entrada, valor_limite): #ESSA FUNÇÃO CALCULA O LIMITE DE UMA FUNÇÃO DENSIDADE
 
@@ -684,9 +695,9 @@ class Resultados:
     def __init__(self, sistema):
 
         self.sistema = sistema
-        self.H_inters = self.sistema.Hamiltoniano()
+        self.H_inters = self.sistema[0].Hamiltoniano()
         self.expr = Expressões()
-        self.base_acoplada = Descrição(self.sistema.spins).BaseAcoplada()
+        self.base_acoplada = Descrição(self.sistema[0].spins).BaseAcoplada()
         self.dados_plot = [
 
             [['Distribuição de energia', 'Propriedades termodinâmicas']], 
@@ -705,13 +716,13 @@ class Resultados:
 
         #Eixo x
 
-        self.min_x, self.max_x = 0, 10 #Limites de plotagem para o eixo x
-        self.dif_x = self.max_x - self.min_x #Diferença entre os limites do eixo 
+        self.min_x_diag, self.max_x_diag = 0, 10 #Limites de plotagem para o eixo x
+        self.dif_x_diag = self.max_x_diag - self.min_x_diag #Diferença entre os limites do eixo 
 
         #Linhas de nível
 
-        self.lar_colunas = 0.15*self.dif_x #Largura das colunas
-        self.esp_colunas = 0.15*self.dif_x #Espaçamento entre as colunas
+        self.lar_colunas = 0.15*self.dif_x_diag #Largura das colunas
+        self.esp_colunas = 0.15*self.dif_x_diag #Espaçamento entre as colunas
         self.lar_lin_nivel = 8.0*self.lar_colunas/self.base_acoplada.dim #largura das linhas de energia em pontos
         self.cor_lin_nvl = ['#bff4ff', #Cor das linhas de nível Heisenberg
                             '#ffbfbf', #Cor das linhas de nível Heisenberg + Zeeman
@@ -789,13 +800,14 @@ class Resultados:
         self.mar_hori_graf = 0.3
         self.mar_base_graf = 0.2
         self.mar_topo_graf = 0.05
-        self.cor_curva_graf = '#f5ecab'
+        self.cor_curva_graf = ['#bff4ff',
+                               '#ffbfbf']
         self.cor_fundo_graf = '#707070'
         self.transp_fd_graf = 0.05
 
-        self.min_x = 0 #Limite inferior do eixo x
-        self.max_x = 5 #Limite superior do eixo x
-        self.res_x = 0.025 #Resolução do eixo x
+        self.min_x_graf = 0 #Limite inferior do eixo x
+        self.max_x_graf = 5 #Limite superior do eixo x
+        self.res_x_graf = 0.025 #Resolução do eixo x
 
     def CombInters(self, ind): #ESSA FUNÇÃO RETORNA UMA LISTA CONTENDO OS NÍVEIS DE ENERGIA CORRESPONDENTES A CADA CONJUNTO DE INTERAÇÕES. CADA NÍVEL DE ENERGIA É A CHAVE (KEY) DE UM DICIONÁRIO ASSOCIADA AOS RESPECTIVOS ESTADOS (VALUE)
         
@@ -829,7 +841,7 @@ class Resultados:
 
         for ind_col, leg_col in enumerate(niveis_inters.keys()):
 
-            x_inicial = (self.min_x + self.max_x + (2*ind_col - len(niveis_inters))*(self.lar_colunas + self.esp_colunas) + self.esp_colunas)/2
+            x_inicial = (self.min_x_diag + self.max_x_diag + (2*ind_col - len(niveis_inters))*(self.lar_colunas + self.esp_colunas) + self.esp_colunas)/2
             x_final = x_inicial + self.lar_colunas
             x_med = (x_inicial + x_final)/2
             
@@ -848,7 +860,7 @@ class Resultados:
                                         color = self.cor_txt_ket, ha='center', va='bottom', bbox=dict(facecolor=self.cor_fd_txt, edgecolor=self.cor_bd_fd_ket, 
                                         boxstyle=f'round,pad={self.tam_fd_txt}', alpha=self.tra_fd_ket))
 
-            eixos_energia.text(x_med/self.dif_x, self.rely_leg_cols, leg_col, fontdict = dict(fontsize = self.tam_leg_cols, fontweight='bold', color = self.cor_leg_col, family=self.font_txt), 
+            eixos_energia.text(x_med/self.dif_x_diag, self.rely_leg_cols, leg_col, fontdict = dict(fontsize = self.tam_leg_cols, fontweight='bold', color = self.cor_leg_col, family=self.font_txt), 
                                     ha='center', va='center', bbox=dict(facecolor=self.cor_fd_leg_col, edgecolor=self.cor_bd_fd_ket, boxstyle='round,pad='+str(self.tam_fd_txt), alpha=self.tra_fd_leg_col), 
                                     transform=eixos_energia.figure.transFigure)
 
@@ -858,7 +870,7 @@ class Resultados:
 
             for est in col.keys():
 
-                x_final_lin = (self.min_x + self.max_x + (2*(ind_col + 1) - len(niveis_inters))*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2 #Coordenada x final das linhas inicializada
+                x_final_lin = (self.min_x_diag + self.max_x_diag + (2*(ind_col + 1) - len(niveis_inters))*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2 #Coordenada x final das linhas inicializada
 
                 for i in range(2):
 
@@ -874,7 +886,7 @@ class Resultados:
 
         for ind_col, col in enumerate(niveis_inters.values()):
 
-            x_lin = (self.min_x + self.max_x + (2*(ind_col + 1) - len(niveis_inters))*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
+            x_lin = (self.min_x_diag + self.max_x_diag + (2*(ind_col + 1) - len(niveis_inters))*(self.lar_colunas + self.esp_colunas) - self.esp_colunas)/2
 
             for ind_nvl in range(len(col.keys())-1):
 
@@ -959,6 +971,8 @@ class Resultados:
 
             case Expr():
 
+                print(func)
+
                 expr_latex = str(func)
 
                 addictions = {
@@ -970,8 +984,8 @@ class Resultados:
 
                     'log': 'ln',
                     r'\cdot': '',
-                    **{simb.name: self.expr.simbols[simb.name] for simb in func.free_symbols},
-                    '**': '^'
+                    '-': '',
+                    **{simb.name: (f'|J|' if self.expr.simbols[simb.name]=='J' else self.expr.simbols[simb.name]) for simb in func.free_symbols}
                     #**{self.expr.simbols[simb.name] + '*': self.expr.simbols[simb.name] for simb in func.free_symbols}
                 }
 
@@ -1033,7 +1047,7 @@ class Resultados:
             
             lar_lin_nvl = float((self.lar_lin_nivel*(self.max_energia - self.min_energia))/(72*eixos_energia.get_window_extent().transformed(fig_dado_en.dpi_scale_trans.inverted()).height)) #Largura das linhas de nível em unidades de energia
             
-            eixos_energia.set_xlim(self.min_x, self.max_x) #Configurando limites para o eixo x
+            eixos_energia.set_xlim(self.min_x_diag, self.max_x_diag) #Configurando limites para o eixo x
             eixos_energia.set_ylim(self.min_energia - lar_lin_nvl, self.max_energia + lar_lin_nvl) #Configurando limites para o eixo y
             eixos_energia.set_position([0, 0, 1, 1])
             
@@ -1045,7 +1059,7 @@ class Resultados:
 
     def PlotFuncao(self, ind, frame_master):
 
-        simb, expr_latex = self.sistema.Propriedades(ind).exprlatex
+        simb, expr_latex = self.sistema[0].Propriedades(ind).exprlatex
         expr_tex = self.ExpressãoTeX((sp.latex(simb) + '=', expr_latex))
 
         fig_eq = Figure(figsize=(6,6), dpi=100)
@@ -1059,9 +1073,7 @@ class Resultados:
         canvas_expr.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
 
     def PlotGrafico(self, ind, frame_master): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
-
-        fator_simb, parte_func, var, expo = self.sistema.Propriedades(ind).func
-
+ 
         fig_graf = Figure(figsize=(6, 6), dpi=100)
         fig_graf.subplots_adjust(left=self.mar_hori_graf, right=1-self.mar_hori_graf, top=1-self.mar_topo_graf, bottom=self.mar_base_graf)
         fig_graf.set_facecolor(self.cor_figuras)
@@ -1076,17 +1088,23 @@ class Resultados:
         eixos_graf.tick_params(axis='x', colors='white')
         eixos_graf.tick_params(axis='y', colors='white')
 
+        fator_simb, func, var, expo = self.sistema[0].Propriedades(ind).func
+
         eixos_graf.set_xlabel(self.ExpressãoTeX(['', expo]), color='white')
         eixos_graf.set_ylabel(self.ExpressãoTeX(['', fator_simb]), color='white')
 
         eixos_graf.set_facecolor(self.cor_fundo_graf)
         eixos_graf.patch.set_alpha(self.transp_fd_graf)
 
-        lista_X = [x for x in np.arange(self.min_x, self.max_x, self.res_x)]
-        lista_F = [float(parte_func.subs(var, val_x)) for val_x in lista_X]
+        lista_X = [x for x in np.arange(self.min_x_graf, self.max_x_graf, self.res_x_graf)]
 
-        eixos_graf.set_xlim(self.min_x, self.max_x)
-        eixos_graf.plot(lista_X, lista_F, color=self.cor_curva_graf)
+        for i, sistema in enumerate(self.sistema):
+
+            fator_simb, func, var, expo = sistema.Propriedades(ind).func
+            lista_F = [float(func.subs(var, val_x)) for val_x in lista_X]    
+            eixos_graf.plot(lista_X, lista_F, color=self.cor_curva_graf[i+1-int(self.sistema[0].bool_sinal_J)])      
+
+        eixos_graf.set_xlim(self.min_x_graf, self.max_x_graf)
 
         canvas_graf = FigureCanvasTkAgg(fig_graf, master=frame_master)
         canvas_graf.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
@@ -1292,10 +1310,19 @@ class Interface:
 
         for i, (x0, y0, x1, y1) in enumerate(coords_checkboxes): 
 
-            if x0 <= x <= x1 and y0 <= y <= y1 and not self.val_logico_cb[i]: #se as coordenadas do botão do mouse estiver sobre o checkbox e se o valor lógico dele for falso
+            if x0 <= x <= x1 and y0 <= y <= y1: #se as coordenadas do botão do mouse estiver sobre o checkbox e se o valor lógico dele for False
 
-                self.val_logico_cb[i] = x0 <= x <= x1 and y0 <= y <= y1 and not self.val_logico_cb[i] #ele muda para verdadeiro
-                self.val_logico_cb[i-1] = False #o outro checkbox muda para falso
+                if self.ind_selects[0]==1: 
+                    
+                    if self.val_logico_cb[i] and not self.val_logico_cb[i-1]: self.val_logico_cb[i] = True
+                    else: self.val_logico_cb[i] = not self.val_logico_cb[i] #ele muda para True
+
+                else:
+
+                     if not self.val_logico_cb[i]:
+
+                        self.val_logico_cb[i] = not self.val_logico_cb[i] #ele muda para True
+                        self.val_logico_cb[i-1] = False #o outro checkbox muda para False
 
                 self.MarcarCB(coords_checkboxes, self.val_logico_cb) #e a marcação no interior do checkbox aparece
 
@@ -1364,7 +1391,7 @@ class Interface:
 
         else: 
 
-            if ind_selects[1] and len(self.sistema.Hamiltoniano())>2:
+            if ind_selects[1] and len(self.sistema[0].Hamiltoniano())>2:
                 
                 rely_frame_plots = rely_frame_select_3 + self.relh_frame_setas + self.rely_frame_plot_input
                 alt_frame_select_3 = self.relh_frame_setas
@@ -1393,8 +1420,7 @@ class Interface:
             #dados_inputs = [Rational(input.get()) for input in inputs]
 
             dados_inputs = [Rational('1/2'), Rational('1/2'), Rational('0'), Rational('0')]
-            
-            valor_logico = self.val_logico_cb[0]
+            val_bools = [True, False] if self.val_logico_cb==[True, True] else [self.val_logico_cb[0]]
 
             condicoes = [
 
@@ -1408,11 +1434,12 @@ class Interface:
             ]
             
             if not all(condicoes): raise ValueError("Os spins devem ser inteiros ou semi-inteiros positivos e menores ou iguais a 1 e as constantes de interação devem ser não negativas!")
-            else: 
-                
-                self.sistema = Sistema(conj_spins = [dados_inputs[0], dados_inputs[1]], bool_sinal_J = valor_logico, int_inter_abs = [dados_inputs[2], dados_inputs[3]])
+            else:
+
+                self.sistema = [Sistema(conj_spins = [dados_inputs[0], dados_inputs[1]], bool_sinal_J = val_bool, int_inter_abs = [dados_inputs[2], dados_inputs[3]]) for val_bool in val_bools]
                 self.resultado = Resultados(self.sistema)
-                self.Plot_Dados([0,0,0])
+                    
+                self.Plot_Dados(self.ind_selects)
          
         except ValueError as ve: messagebox.showerror("Erro", f"Valor(es) incorreto(s).\nDetalhes do erro: {ve}")
 
