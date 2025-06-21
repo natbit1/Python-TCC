@@ -701,7 +701,7 @@ class Resultados:
         self.dados_plot = [
 
             [['Distribuição de energia', 'Propriedades termodinâmicas']], 
-            [[('Hamiltoniano', 'H'), ('Diagrama de energias', '')], [('Energia interna', 'U'), ('Entropia', 'S'), ('Energia livre de Helmholtz', 'F'), ('Calor específico', 'c'), ('Magnetização', 'M'), ('Susceptibilidade magnética', r'\chi')]],
+            [['Hamiltoniano', 'Diagrama de energias'], ['Energia interna', 'Entropia', 'Energia livre de Helmholtz', 'Calor específico', 'Magnetização', 'Susceptibilidade magnética']],
             [[' | '.join(self.CombInters(i).nvlkey.keys()) for i in range(2)]] if len(self.H_inters)==3 else [] 
         ]
 
@@ -971,8 +971,6 @@ class Resultados:
 
             case Expr():
 
-                print(func)
-
                 expr_latex = str(func)
 
                 addictions = {
@@ -985,7 +983,7 @@ class Resultados:
                     'log': 'ln',
                     r'\cdot': '',
                     '-': '',
-                    **{simb.name: (f'|J|' if self.expr.simbols[simb.name]=='J' else self.expr.simbols[simb.name]) for simb in func.free_symbols}
+                    **{simb.name: (f'|J|' if self.expr.simbols[simb.name]=='J' and str_simb_func==' ' else self.expr.simbols[simb.name]) for simb in func.free_symbols}
                     #**{self.expr.simbols[simb.name] + '*': self.expr.simbols[simb.name] for simb in func.free_symbols}
                 }
 
@@ -1031,7 +1029,7 @@ class Resultados:
 
         if inds==[0,0]:
  
-            expr_tex_H = self.ExpressãoTeX([self.dados_plot[1][inds[0]][inds[0]][1], sum(self.H_inters.values(), zeros(self.base_acoplada.dim))])
+            expr_tex_H = self.ExpressãoTeX(['H', sum(self.H_inters.values(), zeros(self.base_acoplada.dim))])
             eixos_energia.text(0.5, 0.5, expr_tex_H, fontsize=self.tam_texto_H, fontweight='bold', color = self.cor_texto_H, ha='center', 
                                     va='center', bbox=dict(facecolor=self.cor_fd_H, edgecolor=self.cor_bd_fd_H, boxstyle='round,pad=0.5', 
                                     alpha=self.transp_fd_H), transform=fig_dado_en.transFigure)
@@ -1090,8 +1088,8 @@ class Resultados:
 
         fator_simb, func, var, expo = self.sistema[0].Propriedades(ind).func
 
-        eixos_graf.set_xlabel(self.ExpressãoTeX(['', expo]), color='white')
-        eixos_graf.set_ylabel(self.ExpressãoTeX(['', fator_simb]), color='white')
+        eixos_graf.set_xlabel(self.ExpressãoTeX([' ', expo]), color='white')
+        eixos_graf.set_ylabel(self.ExpressãoTeX([' ', fator_simb]), color='white')
 
         eixos_graf.set_facecolor(self.cor_fundo_graf)
         eixos_graf.patch.set_alpha(self.transp_fd_graf)
@@ -1100,7 +1098,7 @@ class Resultados:
 
         for i, sistema in enumerate(self.sistema):
 
-            fator_simb, func, var, expo = sistema.Propriedades(ind).func
+            func, var = sistema.Propriedades(ind).func[1:-1]
             lista_F = [float(func.subs(var, val_x)) for val_x in lista_X]    
             eixos_graf.plot(lista_X, lista_F, color=self.cor_curva_graf[i+1-int(self.sistema[0].bool_sinal_J)])      
 
@@ -1155,8 +1153,8 @@ class Interface:
             ["J > 0: ", "J < 0: "]
         ]
 
-        self.mar_lbl_finput_y = 0.18 #marem das labels em relação à borda superior
-        self.mar_ent_finput_y = 0.15 #marem das entradas em relação à borda superior
+        self.mar_lbl_finput_y = 0.18 #margem das labels em relação à borda superior
+        self.mar_ent_finput_y = 0.15 #margem das entradas em relação à borda superior
 
         self.lar_entradas = 0.03 #Largura das entradas
         self.alt_entradas = 0.7 #Altura das entradas
@@ -1167,21 +1165,24 @@ class Interface:
 
         self.relx_lbl_spin1 = 0.01 #Posição da primeira label (spin 1)
 
-        self.relm_lbl_entr = 0.00 #marem das labels em relação à respectiva entrada
-        self.mar_entr_lbl = 0.015 #marem entre a entrada e a label seguinte
+        self.relm_lbl_entr = 0.00 #margem das labels em relação à respectiva entrada
+        self.mar_entr_lbl = 0.015 #margem entre a entrada e a label seguinte
 
-        self.larg_bot_input = 0.1
+        self.lar_bot_input = 0.08
         self.alt_bot_input = 0.7
+        self.mar_bot_entr = 0.03
+        self.mar_bots = 0.17
 
-        self.mar_cvcb_entr = 0.013 #marem do canva do checkbox em relação à última entrada
+        self.lar_cvcb = 0.2 #Largura do canva do checkbox
+        self.mar_cvcb_entr = 0.013 #margem do canva do checkbox em relação à última entrada
         self.rely_cvcb = 0.0153 #posição y do canva do checkbox
-        self.mar_botao_cb = 0.05 #marem do botao em relação ao último checkbox
+        self.mar_botao_cb = 0.05 #margem do botao em relação ao último checkbox
 
         self.diam_checkbox = 0.013 #diâmetro do checkbox
-        self.mar_lbl_canva_x = 0.016 #marem da primeira label J em relação ao último input
-        self.mar_cb_canva_y = 0.0058 #marem do checkbox em relação à borda superior do canva
-        self.mar_cb_lbl = 0.0073 #marem do checkbox em relação à label seguinte
-        self.mar_lbl_cb = 0 #marem das labels em relação aos respectivos checkboxes
+        self.mar_lbl_cb_bot = 0.03 #margem da primeira label J em relação a botão 1
+        self.mar_cb_canva_y = 0.0058 #margem do checkbox em relação à borda superior do canva
+        self.mar_cb_lbl = 0.0073 #margem do checkbox em relação à label seguinte
+        self.mar_lbl_cb = 0 #margem das labels em relação aos respectivos checkboxes
 
         self.alt_setas = 0.011
         self.mar_setas = 0.175
@@ -1218,8 +1219,16 @@ class Interface:
 
         self.canvas_args = {
 
-            'bg': self.cor_ctrle_frames, 
+            'bg': self.cor_ctrle_frames,
             'highlightthickness': 0
+        }
+
+        self.botao_args = {
+
+            'bd': 3, 
+            'bg': 'white', 
+            'fg': 'black', 
+            'font': ('verdana',8,'bold')
         }
 
         frame_input = Frame(**self.frame_args)
@@ -1232,7 +1241,7 @@ class Interface:
         self.frame_plots.place(relx = self.relx_frames, rely = rely_frame_grafs, relwidth = 1 - 2*self.relx_frames, relheight = 1 - rely_frame_grafs - self.rely_frames)
 
         lista_inputs = []
-        coords_checkboxes = []
+        self.coords_checkboxes = []
         soma_relw_lbl = 0
         
         for i in range(4):
@@ -1248,7 +1257,7 @@ class Interface:
         
         lar_canva_cb = (1 - relx_input - self.lar_entradas)*(1 - 2*self.relx_frames)*self.lar_jan_pxls #Largura do canva do checkbox em pixels
         alt_canva_cb = (self.relh_frame_input - 2*(self.borda_frame + self.larg_borda_frames))*self.alt_jan_pxls #Altura do canva do checkbox em pixels
-        
+                            
         self.canva_checkbox = Canvas(frame_input, width = lar_canva_cb, height = alt_canva_cb, **self.canvas_args) #Criando canva
 
         for i in range(2):
@@ -1256,24 +1265,26 @@ class Interface:
             lbl_cb = Label(self.canva_checkbox, text=self.dados_input[1][i], **self.label_args) #Criando título para J>0
             lar_lbl_cb = lbl_cb.winfo_reqwidth() #Largura do titulo checkbox 1 em pixels
 
-            relx_lbl_cb = (i*lar_lbl_cb + (self.mar_lbl_canva_x + i*(self.mar_lbl_cb + self.diam_checkbox + self.mar_cb_lbl))*self.lar_jan_pxls)/lar_canva_cb
+            relx_lbl_cb = (i*lar_lbl_cb + (i*(self.mar_lbl_cb + self.diam_checkbox + self.mar_cb_lbl))*self.lar_jan_pxls)/lar_canva_cb
                 
             lbl_cb.place(relx = relx_lbl_cb, rely = 0.20) #Posicionando título do checkbox 1
 
-            x_esq, y_esq = round((self.mar_lbl_canva_x + (i+1)*self.mar_lbl_cb + i*(self.mar_cb_lbl + self.diam_checkbox))*self.lar_jan_pxls) + (i+1)*lar_lbl_cb, round((alt_canva_cb - self.diam_checkbox*self.lar_jan_pxls)/2)
+            x_esq, y_esq = round(((i+1)*self.mar_lbl_cb + i*(self.mar_cb_lbl + self.diam_checkbox))*self.lar_jan_pxls) + (i+1)*lar_lbl_cb, round((alt_canva_cb - self.diam_checkbox*self.lar_jan_pxls)/2)
             x_dir, y_dir = x_esq + round(self.diam_checkbox*self.lar_jan_pxls), y_esq + round(self.diam_checkbox*self.lar_jan_pxls) #Coordenadas do ponto direito do checkbox 1 em pixels
 
-            coords_checkboxes.append((x_esq, y_esq, x_dir, y_dir))
+            self.coords_checkboxes.append((x_esq, y_esq, x_dir, y_dir))
         
-        self.canva_checkbox.place(relx = relx_input + self.lar_entradas, rely = 0) #Posicionando o canva checkbox na janela
-        self.canva_checkbox.bind("<Button-1>", lambda event: self.SelecionarCB(event, coords_checkboxes, self.val_logico_cb))
+        self.canva_checkbox.bind("<Button-1>", lambda event: self.SelecionarCB(event, self.coords_checkboxes, self.val_logico_cb))
         
-        self.MarcarCB(coords_checkboxes, self.val_logico_cb)
+        self.MarcarCB(self.coords_checkboxes, self.val_logico_cb)
 
         #Botão do input
 
-        bt_gerar = Button(self.canva_checkbox, text="Calcular", bd=3, bg='white', fg='black', font=('verdana',8,'bold'), command = lambda: self.Input(lista_inputs)) #Criando botão
-        bt_gerar.place(relx = coords_checkboxes[-1][-2]/lar_canva_cb + self.mar_botao_cb, rely = self.mar_lbl_finput_y, relwidth=self.larg_bot_input, relheight=self.alt_bot_input) #Posicionando botão
+        self.relx_botao_1 = relx_input + self.lar_entradas + self.mar_bot_entr
+
+        self.botao_1 = Button(frame_input, text='Calcular', **self.botao_args, command = lambda: self.Input()) #Criando botão
+        self.botao_2 = Button(frame_input, text='Plotar', **self.botao_args, command = lambda: self.Plot_Dados(self.ind_selects)) #Criando botão
+        self.botao_1.place(relx = self.relx_botao_1, rely = self.mar_lbl_finput_y, relwidth=self.lar_bot_input, relheight=self.alt_bot_input) #Posicionando botão
 
         #Canvas das setas
 
@@ -1364,7 +1375,11 @@ class Interface:
         self.Plot_Dados(self.ind_selects)
 
     def Plot_Dados(self, ind_selects):
-        
+
+        val_bools = [True, False] if self.val_logico_cb==[True, True] else [self.val_logico_cb[0]]
+        self.sistema = [Sistema(conj_spins = [self.dados_inputs[0], self.dados_inputs[1]], bool_sinal_J = val_bool, int_inter_abs = [self.dados_inputs[2], self.dados_inputs[3]]) for val_bool in val_bools]
+        self.resultado = Resultados(self.sistema)
+
         rely_frame_select_1 = self.relh_frame_input + self.rely_frames + self.rely_frame_selects
         rely_frame_select_2 = rely_frame_select_1 + self.relh_frame_setas + self.rely_frame_selects
         rely_frame_select_3 = rely_frame_select_2 + self.relh_frame_setas + self.rely_frame_selects
@@ -1374,44 +1389,65 @@ class Interface:
         self.frames_select[1].place(relx = self.relx_frames, rely = rely_frame_select_2, relwidth = 1 - 2*self.relx_frames, relheight = self.relh_frame_setas)
         
         self.lbl_selects[0].config(text = self.resultado.dados_plot[0][0][ind_selects[0]])
-        self.lbl_selects[1].config(text = self.resultado.dados_plot[1][ind_selects[0]][ind_selects[1]][0])
+        self.lbl_selects[1].config(text = self.resultado.dados_plot[1][ind_selects[0]][ind_selects[1]])
 
         self.lbl_selects[0].place(relx = (1 - self.lbl_selects[0].winfo_reqwidth()/self.lbl_selects[0].master.winfo_width())/2, rely = self.rely_tit_diag)
         self.lbl_selects[1].place(relx = (1 - self.lbl_selects[1].winfo_reqwidth()/self.lbl_selects[1].master.winfo_width())/2, rely = self.rely_tit_diag)
 
         self.frame_exprs.place(relx = self.relx_frames, rely = rely_frame_exprs, relwidth = 1 - 2*self.relx_frames, relheight = ind_selects[0]*self.relh_frame_exprs)
 
+        relx_canva_checkbox = self.relx_botao_1 + self.lar_bot_input + self.mar_lbl_cb_bot
+        relx_botao_2 = self.relx_botao_1 + self.lar_bot_input + self.mar_bots
+
         if ind_selects[0]: 
 
             rely_frame_plots = rely_frame_exprs + self.relh_frame_exprs + self.rely_frame_plot_input
-            alt_frame_select_3 = 0
 
             self.resultado.PlotFuncao(ind_selects[1], self.frame_exprs)
             self.resultado.PlotGrafico(ind_selects[1], self.frame_plots)
 
+            self.frames_select[2].place_forget()
+            self.canva_checkbox.place(relx = relx_canva_checkbox, rely = 0) #Posicionando o canva checkbox na janela
+            self.botao_2.place(relx = relx_botao_2, rely = self.mar_lbl_finput_y, relwidth=self.lar_bot_input, relheight=self.alt_bot_input) #Posicionando botão 2
+
         else: 
 
-            if ind_selects[1] and len(self.sistema[0].Hamiltoniano())>2:
+            if ind_selects[1]:
+
+                self.canva_checkbox.place(relx = relx_canva_checkbox, rely = 0) #Posicionando o canva checkbox na janela
+                self.botao_2.place(relx = relx_botao_2, rely = self.mar_lbl_finput_y, relwidth=self.lar_bot_input, relheight=self.alt_bot_input) #Posicionando botão 2
+
+                if len(self.sistema[0].Hamiltoniano())>2:
                 
-                rely_frame_plots = rely_frame_select_3 + self.relh_frame_setas + self.rely_frame_plot_input
-                alt_frame_select_3 = self.relh_frame_setas
+                    rely_frame_plots = rely_frame_select_3 + self.relh_frame_setas + self.rely_frame_plot_input
+                    inds_energia = [ind_selects[1], ind_selects[2]]
+                    
+                    self.frames_select[2].place(relx = self.relx_frames, rely = rely_frame_select_3, relwidth = 1 - 2*self.relx_frames, relheight = self.relh_frame_setas)
 
-                self.lbl_selects[2].config(text = self.resultado.dados_plot[2][0][ind_selects[2]])
-                self.lbl_selects[2].place(relx = (1 - self.lbl_selects[2].winfo_reqwidth()/self.lbl_selects[2].master.winfo_width())/2, rely = self.rely_tit_graf)
+                    self.lbl_selects[2].config(text = self.resultado.dados_plot[2][0][ind_selects[2]])
+                    self.lbl_selects[2].place(relx = (1 - self.lbl_selects[2].winfo_reqwidth()/self.lbl_selects[2].master.winfo_width())/2, rely = self.rely_tit_graf)
 
-                self.resultado.PlotEnergia([ind_selects[1], ind_selects[2]], self.frame_plots)
+                else:
+
+                    rely_frame_plots = rely_frame_select_2 + self.relh_frame_setas + self.rely_frame_plot_input
+                    inds_energia = [ind_selects[1], 0]
+
+                    self.frames_select[2].place_forget()
 
             else:
 
                 rely_frame_plots = rely_frame_select_2 + self.relh_frame_setas + self.rely_frame_plot_input
-                alt_frame_select_3 = 0
+                inds_energia = [ind_selects[1], 0]
 
-                self.resultado.PlotEnergia([ind_selects[1], 0], self.frame_plots)
+                self.frames_select[2].place_forget()
+                self.canva_checkbox.place_forget()
+                self.botao_2.place_forget()
+
+            self.resultado.PlotEnergia(inds_energia, self.frame_plots)
 
         self.frame_plots.place(relx = self.relx_frames, rely = rely_frame_plots, relwidth = 1 - 2*self.relx_frames, relheight = 1 - rely_frame_plots - self.rely_frames)
-        self.frames_select[2].place(relx = self.relx_frames, rely = rely_frame_select_3, relwidth = 1 - 2*self.relx_frames, relheight = alt_frame_select_3)
 
-    def Input(self, inputs):
+    def Input(self):
 
         #Dados de entrada (input)
 
@@ -1419,26 +1455,24 @@ class Interface:
 
             #dados_inputs = [Rational(input.get()) for input in inputs]
 
-            dados_inputs = [Rational('1/2'), Rational('1/2'), Rational('0'), Rational('0')]
-            val_bools = [True, False] if self.val_logico_cb==[True, True] else [self.val_logico_cb[0]]
+            self.dados_inputs = [Rational('1/2'), Rational('1/2'), Rational('0'), Rational('0')]
 
             condicoes = [
 
-                4*float(dados_inputs[0])%2==0,
-                4*float(dados_inputs[1])%2==0,
-                0<float(dados_inputs[0])<=1,
-                0<float(dados_inputs[1])<=1,
-                dados_inputs[2]>=0,
-                dados_inputs[3]>=0
-
+                4*float(self.dados_inputs[0])%2==0,
+                4*float(self.dados_inputs[1])%2==0,
+                0<float(self.dados_inputs[0])<=1,
+                0<float(self.dados_inputs[1])<=1,
+                self.dados_inputs[2]>=0,
+                self.dados_inputs[3]>=0
             ]
             
             if not all(condicoes): raise ValueError("Os spins devem ser inteiros ou semi-inteiros positivos e menores ou iguais a 1 e as constantes de interação devem ser não negativas!")
             else:
 
-                self.sistema = [Sistema(conj_spins = [dados_inputs[0], dados_inputs[1]], bool_sinal_J = val_bool, int_inter_abs = [dados_inputs[2], dados_inputs[3]]) for val_bool in val_bools]
-                self.resultado = Resultados(self.sistema)
-                    
+                self.val_logico_cb = [True, False]
+                self.ind_selects = [0, 0, 0]
+                self.MarcarCB(self.coords_checkboxes, self.val_logico_cb)         
                 self.Plot_Dados(self.ind_selects)
          
         except ValueError as ve: messagebox.showerror("Erro", f"Valor(es) incorreto(s).\nDetalhes do erro: {ve}")
