@@ -982,7 +982,6 @@ class Resultados:
 
                     'log': 'ln',
                     r'\cdot': '',
-                    '-': '',
                     **{simb.name: (f'|J|' if self.expr.simbols[simb.name]=='J' and str_simb_func==' ' else self.expr.simbols[simb.name]) for simb in func.free_symbols}
                     #**{self.expr.simbols[simb.name] + '*': self.expr.simbols[simb.name] for simb in func.free_symbols}
                 }
@@ -1410,7 +1409,10 @@ class Interface:
             self.canva_checkbox.place(relx = relx_canva_checkbox, rely = 0) #Posicionando o canva checkbox na janela
             self.botao_2.place(relx = relx_botao_2, rely = self.mar_lbl_finput_y, relwidth=self.lar_bot_input, relheight=self.alt_bot_input) #Posicionando botão 2
 
-        else: 
+        else:
+
+            self.val_logico_cb[1] = False if self.val_logico_cb == [True, True] else self.val_logico_cb[1]
+            self.MarcarCB(self.coords_checkboxes, self.val_logico_cb)
 
             if ind_selects[1]:
 
