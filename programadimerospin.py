@@ -742,7 +742,7 @@ class Resultados:
         self.mar_seta = 0.03 #margem relativa da setas verticais sobre a diferença entre os níveis de energia
         self.alt_ponta_seta = 0.04 #Altura da ponta das setas
 
-        #Textos
+        #Texto
         
         self.font_txt = 'verdana' #Fonte do texto
         self.tam_txt_nvl = 30*self.lar_colunas//self.base_acoplada.dim #Tamanho da fonte das labels de energia
@@ -1099,7 +1099,10 @@ class Resultados:
 
             func, var = sistema.Propriedades(ind).func[1:-1]
             lista_F = [float(func.subs(var, val_x)) for val_x in lista_X]    
-            eixos_graf.plot(lista_X, lista_F, color=self.cor_curva_graf[i+1-int(self.sistema[0].bool_sinal_J)])      
+            eixos_graf.plot(lista_X, lista_F, color=self.cor_curva_graf[i+1-int(self.sistema[0].bool_sinal_J)], label=['J > 0', 'J < 0'][i])
+
+            if len(self.sistema)>1: eixos_graf.legend()
+            else: pass   
 
         eixos_graf.set_xlim(self.min_x_graf, self.max_x_graf)
 
@@ -1148,8 +1151,16 @@ class Interface:
 
         self.dados_input = [
             
-            ["Spin 1: ", "Spin 2: ", "α: ", "δ: "], 
+            ["Spin 1: ", "Spin 2: ", "a: ", "b: "], 
             ["J > 0: ", "J < 0: "]
+        ]
+
+        self.notas_input = [
+
+            "Valor do spin 1",
+            "Valor do spin 2",
+            "Intensidade relativa da interação Zeeman",
+            "Intensidade relativa da interação dipolar"
         ]
 
         self.mar_lbl_finput_y = 0.18 #margem das labels em relação à borda superior
@@ -1193,12 +1204,9 @@ class Interface:
 
         self.cor_setas = 'white'
 
-        self.ind_selects = [0, 0, 0]
-        self.val_logico_cb = [False, False]
-
     def Widgets(self):
 
-        #Frames
+        #Argumentos dos widgets
 
         self.frame_args = {
 
@@ -1209,26 +1217,35 @@ class Interface:
             'highlightthickness': round(self.larg_borda_frames*self.alt_jan_pxls)
         }
 
-        self.label_args = {
+        label_args = {
 
             'bg': self.cor_ctrle_frames,
             'fg': self.cor_labels, 
             'font': (self.font_labels, self.tam_labels, 'bold')
         }
 
-        self.canvas_args = {
+        canvas_args = {
 
             'bg': self.cor_ctrle_frames,
             'highlightthickness': 0
         }
 
-        self.botao_args = {
+        canva_setas_args = {
+
+            'fill': self.cor_setas, 
+            'outline': self.cor_lin_ext_setas, 
+            'width': self.lar_lin_ext_setas
+        }
+
+        botao_args = {
 
             'bd': 3, 
             'bg': 'white', 
             'fg': 'black', 
-            'font': ('verdana',8,'bold')
+            'font': ('verdana', 8, 'bold')
         }
+
+        #Frames principais
 
         frame_input = Frame(**self.frame_args)
         self.frame_exprs = Frame(**self.frame_args)
@@ -1239,29 +1256,31 @@ class Interface:
         frame_input.place(relx = self.relx_frames, rely = self.rely_frames, relwidth = 1 - 2*self.relx_frames, relheight = self.relh_frame_input)
         self.frame_plots.place(relx = self.relx_frames, rely = rely_frame_grafs, relwidth = 1 - 2*self.relx_frames, relheight = 1 - rely_frame_grafs - self.rely_frames)
 
-        lista_inputs = []
         self.coords_checkboxes = []
         soma_relw_lbl = 0
         
         for i in range(4):
 
-            lbl_input = Label(frame_input, text=self.dados_input[0][i], **self.label_args)
+            lbl_input = Label(frame_input, text=self.dados_input[0][i], **label_args)
             relw_lbl_input = lbl_input.winfo_reqwidth()/self.lar_jan_pxls
             relx_lbl_input = self.relx_lbl_spin1 + soma_relw_lbl + i*(self.relm_lbl_entr + self.lar_entradas + self.mar_entr_lbl)
             soma_relw_lbl = soma_relw_lbl + relw_lbl_input     
             lbl_input.place(relx = relx_lbl_input, rely = self.mar_lbl_finput_y)
             relx_input = relx_lbl_input + relw_lbl_input + self.relm_lbl_entr
-            lista_inputs.append(Entry(frame_input))
-            lista_inputs[i].place(relx = relx_input, rely = self.mar_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
+            input = Entry(frame_input)
+            input.place(relx = relx_input, rely = self.mar_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
+            input.bind("<Enter>", lambda event: self.ExibirNota(event)) #Exibindo nota ao passar o mouse sobre o input
+            input.bind("<Leave>", lambda event: self.ApagarNota(event)) #Apagando nota ao sair do mouse do input
+            input.id = i #Atribuindo o índice do input para identificar qual input recebeu o mouse
         
         lar_canva_cb = (1 - relx_input - self.lar_entradas)*(1 - 2*self.relx_frames)*self.lar_jan_pxls #Largura do canva do checkbox em pixels
         alt_canva_cb = (self.relh_frame_input - 2*(self.borda_frame + self.larg_borda_frames))*self.alt_jan_pxls #Altura do canva do checkbox em pixels
                             
-        self.canva_checkbox = Canvas(frame_input, width = lar_canva_cb, height = alt_canva_cb, **self.canvas_args) #Criando canva
+        self.canva_checkbox = Canvas(frame_input, width = lar_canva_cb, height = alt_canva_cb, **canvas_args) #Criando canva
 
         for i in range(2):
 
-            lbl_cb = Label(self.canva_checkbox, text=self.dados_input[1][i], **self.label_args) #Criando título para J>0
+            lbl_cb = Label(self.canva_checkbox, text=self.dados_input[1][i], **label_args) #Criando título para J>0
             lar_lbl_cb = lbl_cb.winfo_reqwidth() #Largura do titulo checkbox 1 em pixels
 
             relx_lbl_cb = (i*lar_lbl_cb + (i*(self.mar_lbl_cb + self.diam_checkbox + self.mar_cb_lbl))*self.lar_jan_pxls)/lar_canva_cb
@@ -1274,16 +1293,15 @@ class Interface:
             self.coords_checkboxes.append((x_esq, y_esq, x_dir, y_dir))
         
         self.canva_checkbox.bind("<Button-1>", lambda event: self.SelecionarCB(event, self.coords_checkboxes, self.val_logico_cb))
-        
-        self.MarcarCB(self.coords_checkboxes, self.val_logico_cb)
 
         #Botão do input
 
         self.relx_botao_1 = relx_input + self.lar_entradas + self.mar_bot_entr
 
-        self.botao_1 = Button(frame_input, text='Calcular', **self.botao_args, command = lambda: self.Input()) #Criando botão
-        self.botao_2 = Button(frame_input, text='Plotar', **self.botao_args, command = lambda: self.Plot_Dados(self.ind_selects)) #Criando botão
-        self.botao_1.place(relx = self.relx_botao_1, rely = self.mar_lbl_finput_y, relwidth=self.lar_bot_input, relheight=self.alt_bot_input) #Posicionando botão
+        botao_1 = Button(frame_input, text='Calcular', **botao_args, command = lambda: self.Input()) #Criando botão
+        botao_1.place(relx = self.relx_botao_1, rely = self.mar_lbl_finput_y, relwidth=self.lar_bot_input, relheight=self.alt_bot_input) #Posicionando botão
+
+        self.botao_2 = Button(frame_input, text='Plotar', **botao_args, command = lambda: self.Plot_Dados(self.ind_selects)) #Criando botão
 
         #Canvas das setas
 
@@ -1298,20 +1316,32 @@ class Interface:
         for i in range(3): 
             
             self.frames_select.append(Frame(**self.frame_args))
-            canva_setas = Canvas(self.frames_select[i], width = lar_canva_setas, height = alt_canva_setas, **self.canvas_args)
+            canva_setas = Canvas(self.frames_select[i], width = lar_canva_setas, height = alt_canva_setas, **canvas_args)
             canva_setas.place(relx = relx_canva_bs, rely = 0)  #Posicionando primeiro canva
-            self.lbl_selects.append(Label(canva_setas, text = '', **self.label_args)) #Criando primeiro título
+            self.lbl_selects.append(Label(canva_setas, text = '', **label_args)) #Criando primeiro título
 
             for j in range(2):
 
                 x1, y1 = j*lar_canva_setas, self.alt_setas*self.lar_jan_pxls/2 #Coordenadas do ponto direito da seta direita em pixels
                 x2, y2 = x1 - (2*j-1)*lar_setas, 0 #Coordenadas do ponto superior da seta direita em pixels
                 x3, y3 = x1 - (2*j-1)*lar_setas, alt_canva_setas #Coordenadas do ponto inferior da seta direita em pixels
-                seta = canva_setas.create_polygon([x1,y1,x2,y2,x3,y3], fill=self.cor_setas, outline=self.cor_lin_ext_setas, width=self.lar_lin_ext_setas, tags=str(i))
+                seta = canva_setas.create_polygon([x1,y1,x2,y2,x3,y3], **canva_setas_args, tags=str(i))
                 canva_setas.tag_bind(seta, '<ButtonPress-1>', self.PressionarSeta)
                 canva_setas.tag_bind(seta, '<ButtonRelease-1>', self.SoltarSeta)
 
-        self.janela.mainloop() 
+        self.janela.mainloop()
+
+    def ExibirNota(self, evento):
+
+        input = evento.widget #input que recebeu o mouse
+        pos_input = input.place_info() #capturando as coordenadas do input que recebeu o mouse
+        pos_frame = input.master.place_info() #capturando as coordenadas do frame que contém o input
+        self.nota = Label(self.janela, text=self.notas_input[input.id]) #Criando a nota que será exibida ao passar o mouse sobre o input
+        self.nota.place(relx=float(pos_input.get('relx'))*float(pos_frame.get('relwidth')) + self.relx_frames, rely=float(pos_frame.get('rely')) + self.relh_frame_input) 
+
+    def ApagarNota(self, evento):
+
+        self.nota.place_forget() #removendo o input que perdeu o mouse
 
     def SelecionarCB(self, evento, coords_checkboxes, val_logico_cb): #Essa função permite que a seleção do checkbox seja feita com o mouse
 
@@ -1346,8 +1376,8 @@ class Interface:
 
                 #as coordenadas do centro do círculo são calculadas
 
-                centro_cb_x = (x0 + x1) / 2 
-                centro_cb_y = (y0 + y1) / 2
+                centro_cb_x = (x0 + x1)/2 
+                centro_cb_y = (y0 + y1)/2
                 espaçamento = round(0.0047*self.lar_jan_pxls)
 
                 self.canva_checkbox.create_oval(centro_cb_x - espaçamento, centro_cb_y - espaçamento, centro_cb_x + espaçamento, centro_cb_y + espaçamento, outline="black", width=0, fill="black", tags="circulo interno") #e o círculo interno é criado com uma marem especificada
@@ -1363,9 +1393,9 @@ class Interface:
 
     def SoltarSeta(self, evento):
 
-        canva_setas = evento.widget
-        id_seta = canva_setas.find_closest(evento.x, evento.y)[0]
-        id_canva_setas = int(canva_setas.gettags(id_seta)[0])
+        canva_setas = evento.widget #canva que contém a seta pressionada
+        id_seta = canva_setas.find_closest(evento.x, evento.y)[0] #capturando o id da seta pressionada
+        id_canva_setas = int(canva_setas.gettags(id_seta)[0]) #capturando o id do canva que contém a seta pressionada
      
         self.ind_selects[id_canva_setas] = (self.ind_selects[id_canva_setas] + 2*id_seta - 3)%len(self.resultado.dados_plot[id_canva_setas][self.ind_selects[0] if id_canva_setas==1 else 0])
         self.ind_selects = [self.ind_selects[i] if i<=id_canva_setas else 0 for i in range(3)]
