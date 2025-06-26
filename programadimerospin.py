@@ -14,9 +14,12 @@ from sympy import E, exp
 from tkinter import Tk, messagebox, Frame, Canvas, Button, Label, Entry
 from matplotlib import rcParams
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
 from collections import namedtuple
 from itertools import combinations, chain
 from matplotlib.figure import Figure
+import threading
+import tkinter.font as tkfont
 import matplotlib.pyplot as plt
 import sympy as smp
 import numpy as np
@@ -33,22 +36,21 @@ class Expressões:
 
         self.simbols = {
             
-            r'S_{A}': 'U', #Energia interna
-            r'S_{B}': 'S', #Entropia
-            r'S_{C}': 'F', #Energia livre de Helmholtz
-            r'S_{D}': 'c', #Calor específico
-            r'S_{E}': 'M', #Magnetização
-            r'S_{F}': r'\chi', #Susceptibilidade magnética
-            r'S_{G}': r'\mu_{0}', #Momento do magnético do spin
-            r'S_{H}': 'N', #Número de dímeros
-            r'S_{I}': 'g', #Constante giromagnética 
-            r'S_{J}': r'\mu_{B}', #Momento do campo magnético
-            r'S_{K}': r'k_{B}', #Constante de Boltzmann
-            r'S_{L}': 'J', #Constante de troca
-            r'S_{M}': 'T', #Temperatura
-            r'S_{N}': r'\beta', #Fator β = 1/(k_{B}*T)
-            r'S_{O}': 'x', #x = k_{B}*T/J
-                        
+            r'S_{A}': ['U', 'Energia interna'],
+            r'S_{B}': ['S', 'Entropia'],
+            r'S_{C}': ['F', 'Energia livre de Helmholtz'],
+            r'S_{D}': ['c', 'Calor específico'],
+            r'S_{E}': ['M', 'Magnetização'],
+            r'S_{F}': [r'\chi', 'Susceptibilidade magnética'],
+            r'S_{G}': [r'\mu_{0}', 'Momento do magnético do spin'],
+            r'S_{H}': ['N', 'Número de dímeros'],
+            r'S_{I}': ['g', 'Constante giromagnética'], 
+            r'S_{J}': [r'\mu_{B}', 'Momento do campo magnético'],
+            r'S_{K}': [r'k_{B}', 'Constante de Boltzmann'],
+            r'S_{L}': ['J', 'Constante de troca'],
+            r'S_{M}': ['T', 'Temperatura'],
+            r'S_{N}': [r'\beta', 'Fator beta'], #Fator β = 1/(k_{B}*T)
+            r'S_{O}': ['x', 'x'] #x = k_{B}*T/J              
         }
 
     def CriarSimb(self, simb): #ESSA FUNÇÃO CRIA UM NOVO SÍMBOLO A PARTIR DE UM NOME E PROPRIEDADES
@@ -64,11 +66,6 @@ class Expressões:
         }
 
         return Symbol(list(self.simbols)[ind_simb], **symbol_args)
-    
-    def ExtrairMult(self, expr): #ESSA FUNÇÃO EXTRAI O NÚMERO QUE MULTIPLICA A EXPRESSÃO
-
-        if expr.args: return float(expr.args[0]) #Se a expressão tiver argumentos, o primeiro argumento é o número que multiplica a expressão
-        else: return 1 #Se não houver argumentos, o número que multiplica a expressão é 1
 
     def AtribArg(self, arg):
 
@@ -701,7 +698,7 @@ class Resultados:
         self.dados_plot = [
 
             [['Distribuição de energia', 'Propriedades termodinâmicas']], 
-            [['Hamiltoniano', 'Diagrama de energias'], ['Energia interna', 'Entropia', 'Energia livre de Helmholtz', 'Calor específico', 'Magnetização', 'Susceptibilidade magnética']],
+            [['Hamiltoniano', 'Diagrama de energias'], [list(self.expr.simbols.values())[i][1] for i in range(6)]],
             [[' | '.join(self.CombInters(i).nvlkey.keys()) for i in range(2)]] if len(self.H_inters)==3 else [] 
         ]
 
@@ -709,6 +706,8 @@ class Resultados:
 
         #Figura
 
+        self.figsize_diag = (8, 2) #Tamanho da figura do diagrama
+        self.dpi_diag = 100 #DPI do diagrama
         self.cor_figuras = '#010a1c' #cor de fundo da figura
         self.mar_hori_diag = 0.00 #margem horizontal da janela do diagrama
         self.mar_base_diag = 0.05 #margem da base da janela do diagrama
@@ -791,23 +790,37 @@ class Resultados:
         
         self.cor_texto_expr = 'white' #Cor do texto das expressões
 
-        self.cor_fd_expr = self.cor_fd_H
+        self.cor_fd_expr = '#010212'
         self.cor_bd_fd_expr = self.cor_bd_fd_H
         self.transp_fd_expr = self.transp_fd_H
 
         #PARÂMETROS DE AJUSTE DO GRÁFICO
+
+        #Figura
+
+        self.figsize_graf = (6, 6) #Tamanho da figura do gráfico
+        self.dpi_graf = 100 #DPI do gráfico
 
         self.mar_hori_graf = 0.3
         self.mar_base_graf = 0.2
         self.mar_topo_graf = 0.05
         self.cor_curva_graf = ['#bff4ff',
                                '#ffbfbf']
-        self.cor_fundo_graf = '#707070'
-        self.transp_fd_graf = 0.05
+        self.cor_fundo_graf = '#010212'
+        self.transp_fd_graf = 0.7
+
+        #Eixos
 
         self.min_x_graf = 0 #Limite inferior do eixo x
         self.max_x_graf = 5 #Limite superior do eixo x
         self.res_x_graf = 0.025 #Resolução do eixo x
+
+        #PARÂMETROS DE AJUSTE DA NOTA
+
+        self.dpi_nota = 100 #DPI da nota
+        self.mar_box_nota = 0.04 #Margem da caixa de texto da nota
+        self.font_nota = 'Verdana' #Fonte do texto da nota
+        self.tam_nota = 8 #Tamanho do texto da nota
 
     def CombInters(self, ind): #ESSA FUNÇÃO RETORNA UMA LISTA CONTENDO OS NÍVEIS DE ENERGIA CORRESPONDENTES A CADA CONJUNTO DE INTERAÇÕES. CADA NÍVEL DE ENERGIA É A CHAVE (KEY) DE UM DICIONÁRIO ASSOCIADA AOS RESPECTIVOS ESTADOS (VALUE)
         
@@ -848,15 +861,15 @@ class Resultados:
             for ind_nvl, nvl in enumerate(niveis_inters[leg_col].keys()):
 
                 nivel_coords_x = [x_inicial, x_final]
-                nivel_coords_y = [self.expr.ExtrairMult(nvl), self.expr.ExtrairMult(nvl)]
+                nivel_coords_y = 2*[self.expr.FiltrarArgs(nvl, {Number: ()}).expr]
                 str_tex_nvl = self.ExpressãoTeX([f"E_{ind_nvl + 1} = ", nvl])
                 str_tex_ket = self.ExpressãoTeX(['', niveis_inters[leg_col][nvl]])
 
                 eixos_energia.plot(nivel_coords_x, nivel_coords_y, marker = None, color = self.cor_lin_nvl[ind_col], linewidth = self.lar_lin_nivel)
-                eixos_energia.text(x_inicial - self.mar_txt_nvl, self.expr.ExtrairMult(nvl), str_tex_nvl, fontsize=self.tam_txt_nvl, fontweight='bold', 
+                eixos_energia.text(x_inicial - self.mar_txt_nvl, self.expr.FiltrarArgs(nvl, {Number: ()}).expr, str_tex_nvl, fontsize=self.tam_txt_nvl, fontweight='bold', 
                                         color = self.cor_txt_nvl[ind_col], ha='right', va='center', bbox=dict(facecolor=self.cor_fd_nvl, 
                                         edgecolor=self.cor_bd_fd_ket, boxstyle=f'round,pad={self.tam_fd_txt}', alpha=self.tra_fd_nvl))
-                eixos_energia.text(x_med, self.expr.ExtrairMult(nvl) + self.mar_txt_ket*(self.max_energia - self.min_energia), str_tex_ket, fontsize=self.tam_txt_ket, fontweight='bold', 
+                eixos_energia.text(x_med, self.expr.FiltrarArgs(nvl, {Number: ()}).expr + self.mar_txt_ket*(self.max_energia - self.min_energia), str_tex_ket, fontsize=self.tam_txt_ket, fontweight='bold', 
                                         color = self.cor_txt_ket, ha='center', va='bottom', bbox=dict(facecolor=self.cor_fd_txt, edgecolor=self.cor_bd_fd_ket, 
                                         boxstyle=f'round,pad={self.tam_fd_txt}', alpha=self.tra_fd_ket))
 
@@ -877,7 +890,7 @@ class Resultados:
                     x_inicial_lin, x_final_lin = x_final_lin, x_final_lin + self.esp_colunas/2
 
                     coords_x_linha = [x_inicial_lin, x_final_lin]
-                    coords_y_linha = [self.expr.ExtrairMult(list(niveis_inters.values())[j][est]) for j in (ind_col + i, ind_col + 1)]
+                    coords_y_linha = [float(self.expr.FiltrarArgs(list(niveis_inters.values())[j][est], {Number: ()}).expr) for j in (ind_col + i, ind_col + 1)]
 
                     linha, = eixos_energia.plot(coords_x_linha, coords_y_linha, color = self.cor_lin_trac, linestyle='--', linewidth = self.lar_lin_trac)
                     linha.set_dashes([self.tam_traço, self.esp_traço, 0, 0])
@@ -890,16 +903,15 @@ class Resultados:
 
             for ind_nvl in range(len(col.keys())-1):
 
-                med_niv_energ = self.expr.ExtrairMult(sum(list(col.keys())[ind_nvl:ind_nvl+2])/2)
+                med_niv_energ = self.expr.FiltrarArgs(sum(list(col.keys())[ind_nvl:ind_nvl+2])/2, {Number: ()}).expr
                 dif_niv_energ = list(col.keys())[ind_nvl+1] - list(col.keys())[ind_nvl]
-                    
                 eixos_energia.text(x_lin + self.mar_txt_dif, med_niv_energ, self.ExpressãoTeX(['', dif_niv_energ]), fontdict = dict(fontsize = self.tam_txt_dif, 
                                 fontweight='bold', color = self.cor_txt_ket, family=self.font_txt), ha='left', va='center', bbox=dict(facecolor=self.cor_fd_dif, 
                                 edgecolor=self.cor_bd_fd_ket, boxstyle=f'round,pad={self.tam_fd_txt}', alpha=self.tra_fd_dif))
                 
                 for i in range(2):
 
-                    eixos_energia.arrow(x_lin, med_niv_energ, 0, (2*i-1)*self.expr.ExtrairMult((1/2 - self.mar_seta)*dif_niv_energ), length_includes_head=True, 
+                    eixos_energia.arrow(x_lin, med_niv_energ, 0, (2*i-1)*float(self.expr.FiltrarArgs((1/2 - self.mar_seta)*dif_niv_energ, {Number: ()}).expr), length_includes_head=True, 
                                         head_width=(2/(3**1/2))*self.alt_ponta_seta, head_length=self.alt_ponta_seta, linewidth=self.lar_setas_vert, color=self.cor_seta)
     
     def Separadores(self, expr_latex):
@@ -951,7 +963,7 @@ class Resultados:
 
                     r'\begin{matrix}': f'\\begin{{matrix}}{{{self.base_acoplada.dim*"c"}}}',
                     'matrix': 'array',
-                    **{simb.name: self.expr.simbols[simb.name] for elem in func for simb in elem.free_symbols}
+                    **{simb.name: self.expr.simbols[simb.name][0] for elem in func for simb in elem.free_symbols}
                 }
 
             case list():
@@ -982,7 +994,7 @@ class Resultados:
 
                     'log': 'ln',
                     r'\cdot': '',
-                    **{simb.name: (f'|J|' if self.expr.simbols[simb.name]=='J' and str_simb_func==' ' else self.expr.simbols[simb.name]) for simb in func.free_symbols}
+                    **{simb.name: (f'|J|' if self.expr.simbols[simb.name][0]=='J' and str_simb_func==' ' else self.expr.simbols[simb.name][0]) for simb in func.free_symbols}
                     #**{self.expr.simbols[simb.name] + '*': self.expr.simbols[simb.name] for simb in func.free_symbols}
                 }
 
@@ -999,7 +1011,7 @@ class Resultados:
 
                     'log': 'ln',
                     r'\cdot': '',
-                    **self.expr.simbols
+                    **{simb: self.expr.simbols[simb][0] for simb in self.expr.simbols.keys()}
                 }
 
         for ind, string in addictions.items():
@@ -1015,63 +1027,64 @@ class Resultados:
 
         return self.Separadores(expr_latex)
 
-    def PlotEnergia(self, inds, frame_master): #Essa função plota o diagrama de energias do sistema
+    def PlotDiag(self, inds): #Essa função plota o diagrama de energias do sistema
 
-        fig_dado_en = plt.figure(figsize=(8, 2), dpi=100)
-        fig_dado_en.set_facecolor(self.cor_figuras)
+        fig_diag = Figure(figsize=self.figsize_diag, dpi=self.dpi_diag)
+        fig_diag.set_facecolor(self.cor_figuras)
 
-        eixos_energia = fig_dado_en.add_subplot(111)
+        eixos_energia = fig_diag.add_subplot(111)
         eixos_energia.axis('off') #Desativando eixos
+            
+        fig_diag.subplots_adjust(left=self.mar_hori_diag, right=1-self.mar_hori_diag, top=1-self.mar_topo_diag, bottom=self.mar_base_diag)
 
-        canvas_dado_en = FigureCanvasTkAgg(fig_dado_en, master=frame_master)
-        canvas_dado_en.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)
+        list_CombInters = list(chain(*[inters.keys() for inters in list(self.CombInters(inds[1]).nvlkey.values())]))
+
+        self.min_energia = float(self.expr.FiltrarArgs(min(list_CombInters), {Number: ()}).expr) #Mínimo de energia
+        self.max_energia = float(self.expr.FiltrarArgs(max(list_CombInters), {Number: ()}).expr) #Máximo de energia
+        
+        lar_lin_nvl = float((self.lar_lin_nivel*(self.max_energia - self.min_energia))/(72*eixos_energia.get_window_extent().transformed(fig_diag.dpi_scale_trans.inverted()).height)) #Largura das linhas de nível em unidades de energia
+        
+        eixos_energia.set_xlim(self.min_x_diag, self.max_x_diag) #Configurando limites para o eixo x
+        eixos_energia.set_ylim(self.min_energia - lar_lin_nvl, self.max_energia + lar_lin_nvl) #Configurando limites para o eixo y
+        eixos_energia.set_position([0, 0, 1, 1])
+        
+        self.LinhasNiveis(self.CombInters(inds[1]).nvlkey, eixos_energia)
+        self.LinhasTracejadas(self.CombInters(inds[1]).estkey, eixos_energia)
+        self.SetasVerticais(self.CombInters(inds[1]).nvlkey, eixos_energia)
+        
+        fig_diag.tight_layout()
+
+        return fig_diag
+
+    def PlotExpr(self, inds):
+
+        fig_expr = Figure(figsize=(6,6), dpi=100)
+        fig_expr.set_facecolor(self.cor_figuras)
+
+        eixos_expr = fig_expr.add_subplot(111)
+        eixos_expr.axis('off') #Desativando eixos
 
         if inds==[0,0]:
  
             expr_tex_H = self.ExpressãoTeX(['H', sum(self.H_inters.values(), zeros(self.base_acoplada.dim))])
-            eixos_energia.text(0.5, 0.5, expr_tex_H, fontsize=self.tam_texto_H, fontweight='bold', color = self.cor_texto_H, ha='center', 
+            eixos_expr.text(0.5, 0.5, expr_tex_H, fontsize=self.tam_texto_H, fontweight='bold', color = self.cor_texto_H, ha='center', 
                                     va='center', bbox=dict(facecolor=self.cor_fd_H, edgecolor=self.cor_bd_fd_H, boxstyle='round,pad=0.5', 
-                                    alpha=self.transp_fd_H), transform=fig_dado_en.transFigure)
-
-        else:
+                                    alpha=self.transp_fd_H), transform=fig_expr.transFigure)
             
-            fig_dado_en.subplots_adjust(left=self.mar_hori_diag, right=1-self.mar_hori_diag, top=1-self.mar_topo_diag, bottom=self.mar_base_diag)
+        else: 
 
-            list_CombInters = list(chain(*[inters.keys() for inters in list(self.CombInters(inds[1]).nvlkey.values())]))
+            simb, expr_latex = self.sistema[0].Propriedades(inds[1]).exprlatex
+            expr_tex = self.ExpressãoTeX((sp.latex(simb) + '=', expr_latex))   
+            eixos_expr.text(0.5, 0.5, expr_tex, fontsize=self.tam_texto_expr, fontweight='bold', color = self.cor_texto_expr, ha='center', va='center', bbox=dict(facecolor=self.cor_fd_expr, 
+                        edgecolor=self.cor_bd_fd_expr, boxstyle='round,pad=0.5', alpha=self.transp_fd_expr), transform=fig_expr.transFigure)
 
-            self.min_energia = self.expr.ExtrairMult(min(list_CombInters)) #Mínimo de energia
-            self.max_energia = self.expr.ExtrairMult(max(list_CombInters)) #Máximo de energia
-            
-            lar_lin_nvl = float((self.lar_lin_nivel*(self.max_energia - self.min_energia))/(72*eixos_energia.get_window_extent().transformed(fig_dado_en.dpi_scale_trans.inverted()).height)) #Largura das linhas de nível em unidades de energia
-            
-            eixos_energia.set_xlim(self.min_x_diag, self.max_x_diag) #Configurando limites para o eixo x
-            eixos_energia.set_ylim(self.min_energia - lar_lin_nvl, self.max_energia + lar_lin_nvl) #Configurando limites para o eixo y
-            eixos_energia.set_position([0, 0, 1, 1])
-            
-            self.LinhasNiveis(self.CombInters(inds[1]).nvlkey, eixos_energia)
-            self.LinhasTracejadas(self.CombInters(inds[1]).estkey, eixos_energia)
-            self.SetasVerticais(self.CombInters(inds[1]).nvlkey, eixos_energia)
-            
-            fig_dado_en.tight_layout()
+            self.str_simbs =  [self.expr.simbols[nome_simb] for nome_simb in self.expr.simbols.keys() if nome_simb in expr_latex]
 
-    def PlotFuncao(self, ind, frame_master):
+        return fig_expr
 
-        simb, expr_latex = self.sistema[0].Propriedades(ind).exprlatex
-        expr_tex = self.ExpressãoTeX((sp.latex(simb) + '=', expr_latex))
-
-        fig_eq = Figure(figsize=(6,6), dpi=100)
-        fig_eq.set_facecolor(self.cor_figuras)
-
-        eixos_eq = fig_eq.add_subplot(111)
-        eixos_eq.axis('off') #Desativando eixos
-        eixos_eq.text(0.5, 0.5, expr_tex, fontsize=self.tam_texto_expr, fontweight='bold', color = self.cor_texto_expr, ha='center', va='center', bbox=dict(facecolor=self.cor_fd_expr, 
-                       edgecolor=self.cor_bd_fd_expr, boxstyle='round,pad=0.5', alpha=self.transp_fd_expr), transform=fig_eq.transFigure)
-        canvas_expr = FigureCanvasTkAgg(fig_eq, master=frame_master)
-        canvas_expr.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
-
-    def PlotGrafico(self, ind, frame_master): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
+    def PlotGraf(self, ind): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
  
-        fig_graf = Figure(figsize=(6, 6), dpi=100)
+        fig_graf = Figure(figsize=self.figsize_graf, dpi=self.dpi_graf)
         fig_graf.subplots_adjust(left=self.mar_hori_graf, right=1-self.mar_hori_graf, top=1-self.mar_topo_graf, bottom=self.mar_base_graf)
         fig_graf.set_facecolor(self.cor_figuras)
 
@@ -1106,8 +1119,34 @@ class Resultados:
 
         eixos_graf.set_xlim(self.min_x_graf, self.max_x_graf)
 
-        canvas_graf = FigureCanvasTkAgg(fig_graf, master=frame_master)
-        canvas_graf.get_tk_widget().place(relx=0,rely=0, relwidth=1, relheight=1)
+        return fig_graf
+
+    def PlotNota(self): #Essa função plota a nota de rodapé do sistema
+
+        plt.rcParams.update({
+
+            'text.usetex': False,
+            'font.family': self.font_nota,
+            'mathtext.fontset': 'dejavusans'  # Para combinar visualmente com Verdana
+        })
+
+        nota = '\n'.join([fr"$\mathbfit{{{simb}}}$: {desc}" for simb, desc in self.str_simbs]) # Cria a string da nota de rodapé
+        fig_nota = plt.figure() # Cria uma figura temporária para medir o tamanho do texto
+        canvas = FigureCanvas(fig_nota) # Cria um canvas para renderizar a figura
+        ax = fig_nota.add_subplot(111) # Adiciona um eixo à figura
+        ax.axis('off') # Desativa os eixos para não exibir nada
+        text_nota = ax.text(0, 0, nota, fontsize=self.tam_nota) # Adiciona o texto à figura
+        canvas.draw() # Renderiza a figura para calcular o tamanho do texto
+        bbox = text_nota.get_window_extent(renderer=canvas.get_renderer()) #Criando caixa delimitadora do texto
+        lar_pixels, alt_pixels = bbox.width, bbox.height #Largura e altura do texto em pixels
+        plt.close(fig_nota) #Fecha a figura temporária
+        fig_size = (lar_pixels/self.dpi_nota + 2*self.mar_box_nota, alt_pixels/self.dpi_nota + 2*self.mar_box_nota) if self.str_simbs else (0, 0)
+        fig_nota = plt.figure(figsize=fig_size, dpi=self.dpi_nota) #Cria uma nova figura com o tamanho do texto
+        ax_nota = fig_nota.add_subplot(111) #Adiciona um eixo à nova figura
+        ax_nota.axis('off') #Desativa os eixos para não exibi-los
+        ax_nota.text(self.mar_box_nota/(lar_pixels/self.dpi_nota + 2*self.mar_box_nota), 1 - self.mar_box_nota/(alt_pixels/self.dpi_nota + 2*self.mar_box_nota), nota, fontsize=self.tam_nota, va='top', ha='left', transform=fig_nota.transFigure) #Adiciona o texto à nova figura
+  
+        return fig_nota
 
 class Interface:
 
@@ -1155,13 +1194,37 @@ class Interface:
             ["J > 0: ", "J < 0: "]
         ]
 
-        self.notas_input = [
+        self.notas_widgets = {
 
-            "Valor do spin 1",
-            "Valor do spin 2",
-            "Intensidade relativa da interação Zeeman",
-            "Intensidade relativa da interação dipolar"
+            Entry: [
+                
+                "Valor do spin 1",
+                "Valor do spin 2",
+                "Intensidade relativa da interação Zeeman",
+                "Intensidade relativa da interação dipolar"
+            ],
+
+            Canvas: [
+                
+                "Voltar", 
+                "Avançar"
+            ]
+        }
+
+        self.font_nota = 'verdana'
+        self.tam_nota = 8 #Tamanho do texto da nota de rodapé
+        self.delay_nota = 600 #Tempo de exibição da nota de rodapé em milissegundos
+
+        self.nota_car = [
+
+            [['Gerando expressão'], ['Plotando diagrama']],
+            [['Gerando expressão', 'Plotando gráfico']]
         ]
+
+        self.fd_nota_car = 'black'
+        self.cor_nota_car = 'white'
+        self.font_nota_car = 'verdana'
+        self.tam_nota_car = 10 #Tamanho do texto da nota de rodapé
 
         self.mar_lbl_finput_y = 0.18 #margem das labels em relação à borda superior
         self.mar_ent_finput_y = 0.15 #margem das entradas em relação à borda superior
@@ -1203,6 +1266,8 @@ class Interface:
         self.lar_lin_ext_setas = 0.000732
 
         self.cor_setas = 'white'
+
+        self.after_id = None
 
     def Widgets(self):
 
@@ -1251,6 +1316,8 @@ class Interface:
         self.frame_exprs = Frame(**self.frame_args)
         self.frame_plots = Frame(**self.frame_args)
 
+        #self.frame_exprs.id = 0 #Atribuindo um id para o frame das expressões, para identificar qual frame recebeu o mouse
+
         rely_frame_grafs = self.rely_frames + self.relh_frame_input + self.rely_frame_plot_input
 
         frame_input.place(relx = self.relx_frames, rely = self.rely_frames, relwidth = 1 - 2*self.relx_frames, relheight = self.relh_frame_input)
@@ -1267,10 +1334,10 @@ class Interface:
             soma_relw_lbl = soma_relw_lbl + relw_lbl_input     
             lbl_input.place(relx = relx_lbl_input, rely = self.mar_lbl_finput_y)
             relx_input = relx_lbl_input + relw_lbl_input + self.relm_lbl_entr
-            input = Entry(frame_input)
+            input = Entry(frame_input) #Criando input
             input.place(relx = relx_input, rely = self.mar_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
-            input.bind("<Enter>", lambda event: self.ExibirNota(event)) #Exibindo nota ao passar o mouse sobre o input
-            input.bind("<Leave>", lambda event: self.ApagarNota(event)) #Apagando nota ao sair do mouse do input
+            input.bind("<Enter>", self.ExibirNota) #Exibindo nota ao passar o mouse sobre o input
+            input.bind("<Leave>", self.ApagarNota) #Apagando nota ao retirar o mouse sobre o input
             input.id = i #Atribuindo o índice do input para identificar qual input recebeu o mouse
         
         lar_canva_cb = (1 - relx_input - self.lar_entradas)*(1 - 2*self.relx_frames)*self.lar_jan_pxls #Largura do canva do checkbox em pixels
@@ -1294,14 +1361,14 @@ class Interface:
         
         self.canva_checkbox.bind("<Button-1>", lambda event: self.SelecionarCB(event, self.coords_checkboxes, self.val_logico_cb))
 
-        #Botão do input
+        #Botões do input
 
         self.relx_botao_1 = relx_input + self.lar_entradas + self.mar_bot_entr
 
         botao_1 = Button(frame_input, text='Calcular', **botao_args, command = lambda: self.Input()) #Criando botão
         botao_1.place(relx = self.relx_botao_1, rely = self.mar_lbl_finput_y, relwidth=self.lar_bot_input, relheight=self.alt_bot_input) #Posicionando botão
 
-        self.botao_2 = Button(frame_input, text='Plotar', **botao_args, command = lambda: self.Plot_Dados(self.ind_selects)) #Criando botão
+        self.botao_2 = Button(frame_input, text='Plotar', **botao_args, command = lambda: self.Exibir_Widgets(self.ind_selects)) #Criando botão
 
         #Canvas das setas
 
@@ -1315,33 +1382,70 @@ class Interface:
 
         for i in range(3): 
             
-            self.frames_select.append(Frame(**self.frame_args))
-            canva_setas = Canvas(self.frames_select[i], width = lar_canva_setas, height = alt_canva_setas, **canvas_args)
-            canva_setas.place(relx = relx_canva_bs, rely = 0)  #Posicionando primeiro canva
+            self.frames_select.append(Frame(**self.frame_args)) #Criando frames de seleção
+            canva_setas = Canvas(self.frames_select[i], **canvas_args)
+            canva_setas.place(relx = relx_canva_bs, rely = 0, width = lar_canva_setas, height = alt_canva_setas)  #Posicionando primeiro canva
             self.lbl_selects.append(Label(canva_setas, text = '', **label_args)) #Criando primeiro título
 
             for j in range(2):
 
-                x1, y1 = j*lar_canva_setas, self.alt_setas*self.lar_jan_pxls/2 #Coordenadas do ponto direito da seta direita em pixels
-                x2, y2 = x1 - (2*j-1)*lar_setas, 0 #Coordenadas do ponto superior da seta direita em pixels
-                x3, y3 = x1 - (2*j-1)*lar_setas, alt_canva_setas #Coordenadas do ponto inferior da seta direita em pixels
+                x1, y1 = j*lar_canva_setas, self.alt_setas*self.lar_jan_pxls/2 #Coordenadas do ponto central da seta em pixels
+                x2, y2 = x1 - (2*j-1)*lar_setas, 0 #Coordenadas do ponto superior da seta em pixels
+                x3, y3 = x1 - (2*j-1)*lar_setas, alt_canva_setas #Coordenadas do ponto inferior da seta em pixels
                 seta = canva_setas.create_polygon([x1,y1,x2,y2,x3,y3], **canva_setas_args, tags=str(i))
                 canva_setas.tag_bind(seta, '<ButtonPress-1>', self.PressionarSeta)
                 canva_setas.tag_bind(seta, '<ButtonRelease-1>', self.SoltarSeta)
+                canva_setas.tag_bind(seta, '<Enter>', self.ExibirNota)
+                canva_setas.tag_bind(seta, '<Leave>', self.ApagarNota)
 
         self.janela.mainloop()
 
     def ExibirNota(self, evento):
 
-        input = evento.widget #input que recebeu o mouse
-        pos_input = input.place_info() #capturando as coordenadas do input que recebeu o mouse
-        pos_frame = input.master.place_info() #capturando as coordenadas do frame que contém o input
-        self.nota = Label(self.janela, text=self.notas_input[input.id]) #Criando a nota que será exibida ao passar o mouse sobre o input
-        self.nota.place(relx=float(pos_input.get('relx'))*float(pos_frame.get('relwidth')) + self.relx_frames, rely=float(pos_frame.get('rely')) + self.relh_frame_input) 
+        widget_alvo = evento.widget #input que recebeu o mouse
+        pos_input = widget_alvo.place_info() #capturando as coordenadas do input que recebeu o mouse
+
+        if type(widget_alvo)==Canvas:
+
+            anchor = 'n'
+
+            if widget_alvo.winfo_children():
+
+                id_widget = widget_alvo.find_closest(evento.x, evento.y)[0]-1
+                pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
+                relx = float(pos_input.get('relx'))*float(pos_frame.get('relwidth')) + self.relx_frames + id_widget*float(pos_input.get('width'))/self.lar_jan_pxls #calculando a posição relativa do canva
+                rely = float(pos_frame.get('rely')) + self.relh_frame_setas
+                self.nota = Label(self.janela, text=self.notas_widgets[type(widget_alvo)][id_widget]) #Criando a nota que será exibida ao passar o mouse sobre o input
+
+            else:
+
+                pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
+                fig_nota = self.resultado.PlotNota()
+                lar_fig, alt_fig, res_fig = fig_nota.get_figwidth(), fig_nota.get_figheight(), fig_nota.dpi
+                relx, rely = (0, 0) if (lar_fig, alt_fig)==(0, 0) else (float(pos_frame.get('relwidth'))/2 + self.relx_frames, float(pos_frame.get('rely')) + self.relh_frame_exprs) #calculando a posição relativa do frame
+                self.nota = Frame(master=self.janela, bg='white', width=lar_fig*res_fig, height=alt_fig*res_fig) #Criando a nota que será exibida ao passar o mouse sobre o input
+                canvas_nota = FigureCanvasTkAgg(fig_nota, master=self.nota)
+                canvas_nota.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)
+
+        else: 
+            
+            id_widget = widget_alvo.id #capturando o id da seta pressionada
+            pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
+            relx, rely = float(pos_input.get('relx'))*float(pos_frame.get('relwidth')) + self.relx_frames, float(pos_frame.get('rely')) + self.relh_frame_input
+            anchor = 'nw'
+
+            self.nota = Label(self.janela, text=self.notas_widgets[type(widget_alvo)][id_widget], font=(self.font_nota, self.tam_nota)) #Criando a nota que será exibida ao passar o mouse sobre o input
+            
+        self.after_id = self.janela.after(self.delay_nota, lambda: self.nota.place(relx=relx, rely=rely, anchor=anchor)) #Aguardando meio segundo para que a nota apareça ao passar o mouse sobre o input
 
     def ApagarNota(self, evento):
 
-        self.nota.place_forget() #removendo o input que perdeu o mouse
+        if self.after_id is not None:
+
+            self.janela.after_cancel(self.after_id)
+            self.after_id = None
+
+        self.nota.place_forget() #removendo a nota
 
     def SelecionarCB(self, evento, coords_checkboxes, val_logico_cb): #Essa função permite que a seleção do checkbox seja feita com o mouse
 
@@ -1359,12 +1463,16 @@ class Interface:
 
                 else:
 
-                     if not self.val_logico_cb[i]:
+                    if not self.val_logico_cb[i]:
 
                         self.val_logico_cb[i] = not self.val_logico_cb[i] #ele muda para True
                         self.val_logico_cb[i-1] = False #o outro checkbox muda para False
 
+                    else: pass
+
                 self.MarcarCB(coords_checkboxes, self.val_logico_cb) #e a marcação no interior do checkbox aparece
+
+            else: pass #se o mouse não estiver sobre o checkbox, nada acontece
 
     def MarcarCB(self, coords_checkboxes, val_logico_cb): #Essa função cria a marcação no interior do checkbox quando ele é selecionado
 
@@ -1386,6 +1494,13 @@ class Interface:
 
     def PressionarSeta(self, evento):
         
+        if self.after_id is not None:
+
+            self.janela.after_cancel(self.after_id)
+            self.after_id = None
+
+        if self.id_animac: self.janela.after_cancel(self.id_animac)
+
         canva_setas = evento.widget #canva que contém a seta pressionada
         id_seta = canva_setas.find_closest(evento.x, evento.y)[0]
         canva_setas.itemconfig(id_seta, fill='#bdbdbd')  # Muda a cor do triângulo ao pressionar
@@ -1399,11 +1514,13 @@ class Interface:
      
         self.ind_selects[id_canva_setas] = (self.ind_selects[id_canva_setas] + 2*id_seta - 3)%len(self.resultado.dados_plot[id_canva_setas][self.ind_selects[0] if id_canva_setas==1 else 0])
         self.ind_selects = [self.ind_selects[i] if i<=id_canva_setas else 0 for i in range(3)]
+        
         canva_setas.itemconfig(id_seta, fill='white')  #Restaura a cor original
         canva_setas.move(id_seta, 0, -2)  #Move o triângulo de volta para cima
-        self.Plot_Dados(self.ind_selects)
+        
+        self.Exibir_Widgets(self.ind_selects)
 
-    def Plot_Dados(self, ind_selects):
+    def Exibir_Widgets(self, ind_selects):
 
         val_bools = [True, False] if self.val_logico_cb==[True, True] else [self.val_logico_cb[0]]
         self.sistema = [Sistema(conj_spins = [self.dados_inputs[0], self.dados_inputs[1]], bool_sinal_J = val_bool, int_inter_abs = [self.dados_inputs[2], self.dados_inputs[3]]) for val_bool in val_bools]
@@ -1432,8 +1549,9 @@ class Interface:
 
             rely_frame_plots = rely_frame_exprs + self.relh_frame_exprs + self.rely_frame_plot_input
 
-            self.resultado.PlotFuncao(ind_selects[1], self.frame_exprs)
-            self.resultado.PlotGrafico(ind_selects[1], self.frame_plots)
+            for widget in self.frame_exprs.winfo_children() + self.frame_plots.winfo_children(): widget.destroy()
+
+            frame_masters = [self.frame_exprs, self.frame_plots]
 
             self.frames_select[2].place_forget()
             self.canva_checkbox.place(relx = relx_canva_checkbox, rely = 0) #Posicionando o canva checkbox na janela
@@ -1444,6 +1562,8 @@ class Interface:
             self.val_logico_cb[1] = False if self.val_logico_cb == [True, True] else self.val_logico_cb[1]
             self.MarcarCB(self.coords_checkboxes, self.val_logico_cb)
 
+            frame_masters = [self.frame_plots]
+
             if ind_selects[1]:
 
                 self.canva_checkbox.place(relx = relx_canva_checkbox, rely = 0) #Posicionando o canva checkbox na janela
@@ -1452,32 +1572,77 @@ class Interface:
                 if len(self.sistema[0].Hamiltoniano())>2:
                 
                     rely_frame_plots = rely_frame_select_3 + self.relh_frame_setas + self.rely_frame_plot_input
-                    inds_energia = [ind_selects[1], ind_selects[2]]
                     
                     self.frames_select[2].place(relx = self.relx_frames, rely = rely_frame_select_3, relwidth = 1 - 2*self.relx_frames, relheight = self.relh_frame_setas)
-
                     self.lbl_selects[2].config(text = self.resultado.dados_plot[2][0][ind_selects[2]])
                     self.lbl_selects[2].place(relx = (1 - self.lbl_selects[2].winfo_reqwidth()/self.lbl_selects[2].master.winfo_width())/2, rely = self.rely_tit_graf)
 
                 else:
 
                     rely_frame_plots = rely_frame_select_2 + self.relh_frame_setas + self.rely_frame_plot_input
-                    inds_energia = [ind_selects[1], 0]
-
                     self.frames_select[2].place_forget()
 
             else:
 
                 rely_frame_plots = rely_frame_select_2 + self.relh_frame_setas + self.rely_frame_plot_input
-                inds_energia = [ind_selects[1], 0]
 
                 self.frames_select[2].place_forget()
                 self.canva_checkbox.place_forget()
                 self.botao_2.place_forget()
 
-            self.resultado.PlotEnergia(inds_energia, self.frame_plots)
-
         self.frame_plots.place(relx = self.relx_frames, rely = rely_frame_plots, relwidth = 1 - 2*self.relx_frames, relheight = 1 - rely_frame_plots - self.rely_frames)
+
+        self.NotaAnimac(frame_masters, ind_selects, 0, [])
+
+        threading.Thread(target = lambda: self.GerarDados(frame_masters, ind_selects), daemon=True).start()
+
+    def NotaAnimac(self, frame_masters, ind_selects, num_pontos, lista_lars_lbl):
+
+        if num_pontos==0: lista_lars_lbl = []
+
+        for i, frame in enumerate(frame_masters):
+            
+            for child in frame.winfo_children(): child.destroy()
+            nota_car = self.nota_car[ind_selects[0]][0 if ind_selects[0] else ind_selects[1]][i] + num_pontos*'.'
+            label_nota = Label(frame, bg=self.fd_nota_car, fg=self.cor_nota_car, text=nota_car, font=(self.font_nota_car, self.tam_nota_car))
+            
+            if num_pontos==0: 
+                
+                lar_lbl_nota_in, alt_lbl_nota_in = label_nota.winfo_reqwidth(), label_nota.winfo_reqheight()
+                lista_lars_lbl.append((lar_lbl_nota_in, alt_lbl_nota_in))
+                
+            else: lar_lbl_nota_in, alt_lbl_nota_in = lista_lars_lbl[i]
+
+            label_nota.place(relx = 0.5 - lar_lbl_nota_in/(2*frame.winfo_width()), rely = 0.5 - alt_lbl_nota_in/(2*frame.winfo_height()))
+
+        num_pontos = (num_pontos + 1)%4
+
+        self.id_animac = self.janela.after(500, lambda: self.NotaAnimac(frame_masters, ind_selects, num_pontos, lista_lars_lbl))
+
+    def GerarDados(self, masters, ind):
+
+        if ind[0]==1: dados_gerados = [(self.resultado.PlotExpr(ind[0:2]), masters[0]), (self.resultado.PlotGraf(ind[1]), masters[1])]
+        else: dados_gerados = [(self.resultado.PlotExpr(ind[0:2]), masters[0])] if ind==[0, 0, 0] else [(self.resultado.PlotDiag(ind[1:]), masters[0])]
+
+        self.janela.after(0, lambda: self.ExibirDados(dados_gerados))
+
+    def ExibirDados(self, dados):
+
+        if self.id_animac: self.janela.after_cancel(self.id_animac)
+
+        for dado in dados:
+
+            fig, master = dado
+            fig_canvas = FigureCanvasTkAgg(fig, master=master)
+            canvas = fig_canvas.get_tk_widget()
+            canvas.place(relx=0, rely=0, relwidth=1, relheight=1)
+            # canvas.bind("<Enter>", self.ExibirNota) #Exibindo nota ao passar o mouse sobre o frame das expressões
+            # canvas.bind("<Leave>", self.ApagarNota) #Apagando nota ao retirar o mouse sobre o frame das expressões
+
+            for child in master.winfo_children(): 
+                
+                if type(child)==Label: child.destroy()
+                else: pass
 
     def Input(self):
 
@@ -1505,7 +1670,7 @@ class Interface:
                 self.val_logico_cb = [True, False]
                 self.ind_selects = [0, 0, 0]
                 self.MarcarCB(self.coords_checkboxes, self.val_logico_cb)         
-                self.Plot_Dados(self.ind_selects)
+                self.Exibir_Widgets(self.ind_selects)
          
         except ValueError as ve: messagebox.showerror("Erro", f"Valor(es) incorreto(s).\nDetalhes do erro: {ve}")
 
