@@ -1027,7 +1027,7 @@ class Resultados:
 
         return self.Separadores(expr_latex)
 
-    def PlotDiag(self, inds): #Essa função plota o diagrama de energias do sistema
+    def FigDiag(self, inds): #Essa função plota o diagrama de energias do sistema
 
         fig_diag = Figure(figsize=self.figsize_diag, dpi=self.dpi_diag)
         fig_diag.set_facecolor(self.cor_figuras)
@@ -1058,7 +1058,7 @@ class Resultados:
 
         return fig_diag
 
-    def PlotExpr(self, inds):
+    def FigExpr(self, inds):
 
         fig_expr = Figure(figsize=(6,6), dpi=100)
         fig_expr.set_facecolor(self.cor_figuras)
@@ -1087,7 +1087,7 @@ class Resultados:
 
         return fig_expr
 
-    def PlotGraf(self, ind): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
+    def FigGraf(self, ind): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
 
         rcParams['text.usetex'] = True
 
@@ -1130,7 +1130,7 @@ class Resultados:
 
         return fig_graf
 
-    def Plottooltip(self, inds): #Essa função plota a tooltip de rodapé do sistema
+    def FigToolTip(self, inds): #Essa função plota a tooltip de rodapé do sistema
 
         plt.rcParams.update({
 
@@ -1351,7 +1351,7 @@ class Interface:
             relx_input = relx_lbl_input + relw_lbl_input + self.relm_lbl_entr
             input = Entry(frame_input) #Criando input
             input.place(relx = relx_input, rely = self.mar_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
-            input.bind("<Enter>", lambda event: self.Exibirtooltip(event, None)) #Exibindo tooltip ao passar o mouse sobre o input
+            input.bind("<Enter>", lambda event: self.ExibirToolTip(event, None)) #Exibindo tooltip ao passar o mouse sobre o input
             input.bind("<Leave>", self.Apagartooltip) #Apagando tooltip ao retirar o mouse sobre o input
             input.id = i #Atribuindo o índice do input para identificar qual input recebeu o mouse
         
@@ -1382,7 +1382,9 @@ class Interface:
 
         botao_1 = Button(frame_input, text='Calcular', **botao_args, command = lambda: self.Input()) #Criando botão
         botao_1.place(relx = self.relx_botao_1, rely = self.mar_lbl_finput_y, relwidth=self.lar_bot_input, relheight=self.alt_bot_input) #Posicionando botão
-
+        botao_1.bind("<Enter>", lambda event: self.ExibirToolTip(event, None))
+        botao_1.bind("<Leave>", lambda event: self.ExibirToolTip(event, None))
+        
         self.botao_2 = Button(frame_input, text='Plotar', **botao_args, command = lambda: self.Exibir_Widgets(self.ind_selects)) #Criando botão
 
         #Canvas das setas
@@ -1410,32 +1412,29 @@ class Interface:
                 seta = canva_setas.create_polygon([x1,y1,x2,y2,x3,y3], **canva_setas_args, tags=i)
                 canva_setas.tag_bind(seta, '<ButtonPress-1>', self.PressionarSeta)
                 canva_setas.tag_bind(seta, '<ButtonRelease-1>', self.SoltarSeta)
-                canva_setas.tag_bind(seta, '<Enter>', lambda event: self.Exibirtooltip(event, None))
+                canva_setas.tag_bind(seta, '<Enter>', lambda event: self.ExibirToolTip(event, None))
                 canva_setas.tag_bind(seta, '<Leave>', self.Apagartooltip)
-                canva_setas.id = 0
 
         self.janela.mainloop()
 
-    def Exibirtooltip(self, evento, fig_tooltip):
+    def ExibirToolTip(self, evento, fig_tooltip):
 
         widget_alvo = evento.widget #input que recebeu o mouse
 
-        if type(widget_alvo)==Canvas:
+        match widget_alvo:
 
-            anchor = 'n'
-
-            if widget_alvo.winfo_children():
+            case Entry():
 
                 pos_input = widget_alvo.place_info() #capturando as coordenadas do input que recebeu o mouse
-                id_widget = widget_alvo.find_closest(evento.x, evento.y)[0]-1
+                id_widget = widget_alvo.id #capturando o id da seta pressionada
                 pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
-                relx = float(pos_input.get('relx'))*float(pos_frame.get('relwidth')) + self.relx_frames + id_widget*float(pos_input.get('width'))/self.lar_jan_pxls #calculando a posição relativa do canva
-                rely = float(pos_frame.get('rely')) + self.relh_frame_setas
-                self.label_tooltip.config(text=self.tooltips_widgets[type(widget_alvo)][id_widget])
+                relx, rely = float(pos_input.get('relx'))*float(pos_frame.get('relwidth')) + self.relx_frames, float(pos_frame.get('rely')) + self.relh_frame_input
+                anchor = 'nw'
+                self.label_tooltip.config(text=self.tooltips_widgets[type(widget_alvo)][id_widget]) #Criando a tooltip que será exibida ao passar o mouse sobre o input
                 self.label_tooltip.lift()
                 self.tooltip = self.label_tooltip
 
-            else:
+            case Button():
 
                 pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
                 id_widget = widget_alvo.id
@@ -1446,18 +1445,35 @@ class Interface:
                 self.frame_tooltip.config(width=lar_fig*res_fig, height=alt_fig*res_fig)
                 canvas_tooltip = FigureCanvasTkAgg(fig_tooltip, master=self.frame_tooltip)
                 canvas_tooltip.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)
-                self.tooltip = self.frame_tooltip            
+                self.tooltip = self.frame_tooltip 
 
-        else: 
-            
-            pos_input = widget_alvo.place_info() #capturando as coordenadas do input que recebeu o mouse
-            id_widget = widget_alvo.id #capturando o id da seta pressionada
-            pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
-            relx, rely = float(pos_input.get('relx'))*float(pos_frame.get('relwidth')) + self.relx_frames, float(pos_frame.get('rely')) + self.relh_frame_input
-            anchor = 'nw'
-            self.label_tooltip.config(text=self.tooltips_widgets[type(widget_alvo)][id_widget]) #Criando a tooltip que será exibida ao passar o mouse sobre o input
-            self.label_tooltip.lift()
-            self.tooltip = self.label_tooltip
+            case _:
+
+                anchor = 'n'
+
+                if widget_alvo.winfo_children():
+
+                    pos_input = widget_alvo.place_info() #capturando as coordenadas do input que recebeu o mouse
+                    id_widget = widget_alvo.find_closest(evento.x, evento.y)[0]-1
+                    pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
+                    relx = float(pos_input.get('relx'))*float(pos_frame.get('relwidth')) + self.relx_frames + id_widget*float(pos_input.get('width'))/self.lar_jan_pxls #calculando a posição relativa do canva
+                    rely = float(pos_frame.get('rely')) + self.relh_frame_setas
+                    self.label_tooltip.config(text=self.tooltips_widgets[type(widget_alvo)][id_widget])
+                    self.label_tooltip.lift()
+                    self.tooltip = self.label_tooltip
+
+                else:
+
+                    pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
+                    id_widget = widget_alvo.id
+                    lar_fig, alt_fig, res_fig = fig_tooltip.get_figwidth(), fig_tooltip.get_figheight(), fig_tooltip.dpi
+                    relh_frame = float(pos_frame.get('relheight'))
+                    mar_height = 0 if id_widget else relh_frame
+                    relx, rely = (0, 0) if (lar_fig, alt_fig)==(0, 0) else (float(pos_frame.get('relwidth'))/2 + self.relx_frames, float(pos_frame.get('rely')) + mar_height) #calculando a posição relativa do frame
+                    self.frame_tooltip.config(width=lar_fig*res_fig, height=alt_fig*res_fig)
+                    canvas_tooltip = FigureCanvasTkAgg(fig_tooltip, master=self.frame_tooltip)
+                    canvas_tooltip.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)
+                    self.tooltip = self.frame_tooltip            
 
         self.id_delay = self.janela.after(self.delay_tooltip, lambda: self.tooltip.place(relx=relx, rely=rely, anchor=anchor)) #Aguardando meio segundo para que a tooltip apareça ao passar o mouse sobre o input
 
@@ -1644,8 +1660,8 @@ class Interface:
 
     def GerarDados(self, masters, ind):
 
-        if ind[0]: dados_gerados = [(self.resultado.PlotExpr(ind[0:2]), self.resultado.Plottooltip([ind[0], 0]), masters[0]), (self.resultado.PlotGraf(ind[1]), self.resultado.Plottooltip([ind[0], 1]), masters[1])]
-        else: dados_gerados = [(self.resultado.PlotExpr(ind[0:2]), self.resultado.Plottooltip(ind[0:2]), masters[0])] if ind==[0, 0, 0] else [(self.resultado.PlotDiag(ind[1:]), self.resultado.Plottooltip(ind[0:2]), masters[0])]
+        if ind[0]: dados_gerados = [(self.resultado.FigExpr(ind[0:2]), self.resultado.FigToolTip([ind[0], 0]), masters[0]), (self.resultado.FigGraf(ind[1]), self.resultado.FigToolTip([ind[0], 1]), masters[1])]
+        else: dados_gerados = [(self.resultado.FigExpr(ind[0:2]), self.resultado.FigToolTip(ind[0:2]), masters[0])] if ind==[0, 0, 0] else [(self.resultado.FigDiag(ind[1:]), self.resultado.FigToolTip(ind[0:2]), masters[0])]
 
         self.janela.after(0, lambda: self.ExibirDados(dados_gerados))
 
@@ -1660,7 +1676,7 @@ class Interface:
             fig_canvas = FigureCanvasTkAgg(fig_dado, master=master)
             canvas = fig_canvas.get_tk_widget()
             canvas.place(relx=0, rely=0, relwidth=1, relheight=1)
-            canvas.bind("<Enter>", lambda event, fig=fig_tooltip: self.Exibirtooltip(event, fig)) #Exibindo tooltip ao passar o mouse sobre o frame das expressões
+            canvas.bind("<Enter>", lambda event, fig=fig_tooltip: self.ExibirToolTip(event, fig)) #Exibindo tooltip ao passar o mouse sobre o frame das expressões
             canvas.bind("<Leave>", self.Apagartooltip) #Apagando tooltip ao retirar o mouse sobre o frame das expressões
             canvas.id = id #Atribuindo um id para o canvas
 
