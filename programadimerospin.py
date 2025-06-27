@@ -815,12 +815,12 @@ class Resultados:
         self.max_x_graf = 5 #Limite superior do eixo x
         self.res_x_graf = 0.025 #Resolução do eixo x
 
-        #PARÂMETROS DE AJUSTE DA NOTA
+        #PARÂMETROS DE AJUSTE DA tooltip
 
-        self.dpi_nota = 100 #DPI da nota
-        self.mar_box_nota = 0.04 #Margem da caixa de texto da nota
-        self.font_nota = 'Verdana' #Fonte do texto da nota
-        self.tam_nota = 8 #Tamanho do texto da nota
+        self.dpi_tooltip = 100 #DPI da tooltip
+        self.mar_box_tooltip = 0.04 #Margem da caixa de texto da tooltip
+        self.font_tooltip = 'Verdana' #Fonte do texto da tooltip
+        self.tam_tooltip = 8 #Tamanho do texto da tooltip
 
     def CombInters(self, ind): #ESSA FUNÇÃO RETORNA UMA LISTA CONTENDO OS NÍVEIS DE ENERGIA CORRESPONDENTES A CADA CONJUNTO DE INTERAÇÕES. CADA NÍVEL DE ENERGIA É A CHAVE (KEY) DE UM DICIONÁRIO ASSOCIADA AOS RESPECTIVOS ESTADOS (VALUE)
         
@@ -1088,7 +1088,7 @@ class Resultados:
         return fig_expr
 
     def PlotGraf(self, ind): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
- 
+
         rcParams['text.usetex'] = True
 
         fig_graf = Figure(figsize=self.figsize_graf, dpi=self.dpi_graf)
@@ -1130,38 +1130,38 @@ class Resultados:
 
         return fig_graf
 
-    def PlotNota(self, inds): #Essa função plota a nota de rodapé do sistema
+    def Plottooltip(self, inds): #Essa função plota a tooltip de rodapé do sistema
 
         plt.rcParams.update({
 
             'text.usetex': False,
-            'font.family': self.font_nota,
+            'font.family': self.font_tooltip,
             'mathtext.fontset': 'dejavusans'  # Para combinar visualmente com Verdana
         })
 
         if inds[0]: 
             
-            if inds[1]: nota = "Gráfico de " + self.fator_simb_tex + " em função de " + self.expo_tex 
-            else: nota = '\n'.join([fr"$\mathbfit{{{simb}}}$: {desc}" for simb, desc in self.str_simbs])
+            if inds[1]: tooltip = "Gráfico de " + self.fator_simb_tex + " em função de " + self.expo_tex 
+            else: tooltip = '\n'.join([fr"$\mathbfit{{{simb}}}$: {desc}" for simb, desc in self.str_simbs])
 
-        else: nota = ""
+        else: tooltip = ""
 
-        fig_nota = Figure() # Cria uma figura temporária para medir o tamanho do texto
-        canvas = FigureCanvas(fig_nota) # Cria um canvas para renderizar a figura
-        ax = fig_nota.add_subplot(111) # Adiciona um eixo à figura
+        fig_tooltip = Figure() # Cria uma figura temporária para medir o tamanho do texto
+        canvas = FigureCanvas(fig_tooltip) # Cria um canvas para renderizar a figura
+        ax = fig_tooltip.add_subplot(111) # Adiciona um eixo à figura
         ax.axis('off') # Desativa os eixos para não exibir nada
-        text_nota = ax.text(0, 0, nota, fontsize=self.tam_nota) # Adiciona o texto à figura
+        text_tooltip = ax.text(0, 0, tooltip, fontsize=self.tam_tooltip) # Adiciona o texto à figura
         canvas.draw() # Renderiza a figura para calcular o tamanho do texto
-        bbox = text_nota.get_window_extent(renderer=canvas.get_renderer()) #Criando caixa delimitadora do texto
+        bbox = text_tooltip.get_window_extent(renderer=canvas.get_renderer()) #Criando caixa delimitadora do texto
         lar_pixels, alt_pixels = bbox.width, bbox.height #Largura e altura do texto em pixels
-        plt.close(fig_nota) #Fecha a figura temporária
-        fig_size = (lar_pixels/self.dpi_nota + 2*self.mar_box_nota, alt_pixels/self.dpi_nota + 2*self.mar_box_nota) if nota else (0, 0)
-        fig_nota = Figure(figsize=fig_size, dpi=self.dpi_nota) #Cria uma nova figura com o tamanho do texto
-        ax_nota = fig_nota.add_subplot(111) #Adiciona um eixo à nova figura
-        ax_nota.axis('off') #Desativa os eixos para não exibi-los
-        ax_nota.text(self.mar_box_nota/(lar_pixels/self.dpi_nota + 2*self.mar_box_nota), 1 - self.mar_box_nota/(alt_pixels/self.dpi_nota + 2*self.mar_box_nota), nota, fontsize=self.tam_nota, va='top', ha='left', transform=fig_nota.transFigure) #Adiciona o texto à nova figura
+        plt.close(fig_tooltip) #Fecha a figura temporária
+        fig_size = (lar_pixels/self.dpi_tooltip + 2*self.mar_box_tooltip, alt_pixels/self.dpi_tooltip + 2*self.mar_box_tooltip) if tooltip else (0, 0)
+        fig_tooltip = Figure(figsize=fig_size, dpi=self.dpi_tooltip) #Cria uma nova figura com o tamanho do texto
+        ax_tooltip = fig_tooltip.add_subplot(111) #Adiciona um eixo à nova figura
+        ax_tooltip.axis('off') #Desativa os eixos para não exibi-los
+        ax_tooltip.text(self.mar_box_tooltip/(lar_pixels/self.dpi_tooltip + 2*self.mar_box_tooltip), 1 - self.mar_box_tooltip/(alt_pixels/self.dpi_tooltip + 2*self.mar_box_tooltip), tooltip, fontsize=self.tam_tooltip, va='top', ha='left', transform=fig_tooltip.transFigure) #Adiciona o texto à nova figura
   
-        return fig_nota
+        return fig_tooltip
 
 class Interface:
 
@@ -1209,7 +1209,7 @@ class Interface:
             ["J > 0: ", "J < 0: "]
         ]
 
-        self.notas_widgets = {
+        self.tooltips_widgets = {
 
             Entry: [
                 
@@ -1226,20 +1226,20 @@ class Interface:
             ]
         }
 
-        self.font_nota = 'verdana'
-        self.tam_nota = 8 #Tamanho do texto da nota de rodapé
-        self.delay_nota = 600 #Tempo de exibição da nota de rodapé em milissegundos
+        self.font_tooltip = 'verdana'
+        self.tam_tooltip = 8 #Tamanho do texto da tooltip de rodapé
+        self.delay_tooltip = 600 #Tempo de exibição da tooltip de rodapé em milissegundos
 
-        self.nota_car = [
+        self.msg_delay = [
 
             [['Gerando expressão'], ['Plotando diagrama']],
             [['Gerando expressão', 'Plotando gráfico']]
         ]
 
-        self.fd_nota_car = 'black'
-        self.cor_nota_car = 'white'
-        self.font_nota_car = 'verdana'
-        self.tam_nota_car = 10 #Tamanho do texto da nota de rodapé
+        self.fd_msg_delay = 'black'
+        self.cor_msg_delay = 'white'
+        self.font_msg_delay = 'verdana'
+        self.tam_msg_delay = 10 #Tamanho do texto da tooltip de rodapé
 
         self.mar_lbl_finput_y = 0.18 #margem das labels em relação à borda superior
         self.mar_ent_finput_y = 0.15 #margem das entradas em relação à borda superior
@@ -1330,6 +1330,8 @@ class Interface:
         frame_input = Frame(**self.frame_args)
         self.frame_exprs = Frame(**self.frame_args)
         self.frame_plots = Frame(**self.frame_args)
+        self.frame_tooltip = Frame(master=self.janela, bg='white', width=0, height=0)
+        self.label_tooltip = Label(master=self.janela, text='', font=(self.font_tooltip, self.tam_tooltip))
 
         rely_frame_grafs = self.rely_frames + self.relh_frame_input + self.rely_frame_plot_input
 
@@ -1349,8 +1351,8 @@ class Interface:
             relx_input = relx_lbl_input + relw_lbl_input + self.relm_lbl_entr
             input = Entry(frame_input) #Criando input
             input.place(relx = relx_input, rely = self.mar_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
-            input.bind("<Enter>", lambda event: self.ExibirNota(event, None)) #Exibindo nota ao passar o mouse sobre o input
-            input.bind("<Leave>", self.ApagarNota) #Apagando nota ao retirar o mouse sobre o input
+            input.bind("<Enter>", lambda event: self.Exibirtooltip(event, None)) #Exibindo tooltip ao passar o mouse sobre o input
+            input.bind("<Leave>", self.Apagartooltip) #Apagando tooltip ao retirar o mouse sobre o input
             input.id = i #Atribuindo o índice do input para identificar qual input recebeu o mouse
         
         lar_canva_cb = (1 - relx_input - self.lar_entradas)*(1 - 2*self.relx_frames)*self.lar_jan_pxls #Largura do canva do checkbox em pixels
@@ -1405,18 +1407,18 @@ class Interface:
                 x1, y1 = j*lar_canva_setas, self.alt_setas*self.lar_jan_pxls/2 #Coordenadas do ponto central da seta em pixels
                 x2, y2 = x1 - (2*j-1)*lar_setas, 0 #Coordenadas do ponto superior da seta em pixels
                 x3, y3 = x1 - (2*j-1)*lar_setas, alt_canva_setas #Coordenadas do ponto inferior da seta em pixels
-                seta = canva_setas.create_polygon([x1,y1,x2,y2,x3,y3], **canva_setas_args, tags=str(i))
+                seta = canva_setas.create_polygon([x1,y1,x2,y2,x3,y3], **canva_setas_args, tags=i)
                 canva_setas.tag_bind(seta, '<ButtonPress-1>', self.PressionarSeta)
                 canva_setas.tag_bind(seta, '<ButtonRelease-1>', self.SoltarSeta)
-                canva_setas.tag_bind(seta, '<Enter>', lambda event: self.ExibirNota(event, None))
-                canva_setas.tag_bind(seta, '<Leave>', self.ApagarNota)
+                canva_setas.tag_bind(seta, '<Enter>', lambda event: self.Exibirtooltip(event, None))
+                canva_setas.tag_bind(seta, '<Leave>', self.Apagartooltip)
+                canva_setas.id = 0
 
         self.janela.mainloop()
 
-    def ExibirNota(self, evento, fig_nota):
+    def Exibirtooltip(self, evento, fig_tooltip):
 
         widget_alvo = evento.widget #input que recebeu o mouse
-        pos_input = widget_alvo.place_info() #capturando as coordenadas do input que recebeu o mouse
 
         if type(widget_alvo)==Canvas:
 
@@ -1424,43 +1426,49 @@ class Interface:
 
             if widget_alvo.winfo_children():
 
+                pos_input = widget_alvo.place_info() #capturando as coordenadas do input que recebeu o mouse
                 id_widget = widget_alvo.find_closest(evento.x, evento.y)[0]-1
                 pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
                 relx = float(pos_input.get('relx'))*float(pos_frame.get('relwidth')) + self.relx_frames + id_widget*float(pos_input.get('width'))/self.lar_jan_pxls #calculando a posição relativa do canva
                 rely = float(pos_frame.get('rely')) + self.relh_frame_setas
-                self.nota = Label(self.janela, text=self.notas_widgets[type(widget_alvo)][id_widget], font=(self.font_nota, self.tam_nota)) #Criando a nota que será exibida ao passar o mouse sobre o input
+                self.label_tooltip.config(text=self.tooltips_widgets[type(widget_alvo)][id_widget])
+                self.label_tooltip.lift()
+                self.tooltip = self.label_tooltip
 
             else:
 
                 pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
                 id_widget = widget_alvo.id
-                lar_fig, alt_fig, res_fig = fig_nota.get_figwidth(), fig_nota.get_figheight(), fig_nota.dpi
+                lar_fig, alt_fig, res_fig = fig_tooltip.get_figwidth(), fig_tooltip.get_figheight(), fig_tooltip.dpi
                 relh_frame = float(pos_frame.get('relheight'))
                 mar_height = 0 if id_widget else relh_frame
                 relx, rely = (0, 0) if (lar_fig, alt_fig)==(0, 0) else (float(pos_frame.get('relwidth'))/2 + self.relx_frames, float(pos_frame.get('rely')) + mar_height) #calculando a posição relativa do frame
-                self.nota = Frame(master=self.janela, bg='white', width=lar_fig*res_fig, height=alt_fig*res_fig)
-                canvas_nota = FigureCanvasTkAgg(fig_nota, master=self.nota)
-                canvas_nota.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)               
+                self.frame_tooltip.config(width=lar_fig*res_fig, height=alt_fig*res_fig)
+                canvas_tooltip = FigureCanvasTkAgg(fig_tooltip, master=self.frame_tooltip)
+                canvas_tooltip.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)
+                self.tooltip = self.frame_tooltip            
 
         else: 
             
+            pos_input = widget_alvo.place_info() #capturando as coordenadas do input que recebeu o mouse
             id_widget = widget_alvo.id #capturando o id da seta pressionada
             pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
             relx, rely = float(pos_input.get('relx'))*float(pos_frame.get('relwidth')) + self.relx_frames, float(pos_frame.get('rely')) + self.relh_frame_input
             anchor = 'nw'
+            self.label_tooltip.config(text=self.tooltips_widgets[type(widget_alvo)][id_widget]) #Criando a tooltip que será exibida ao passar o mouse sobre o input
+            self.label_tooltip.lift()
+            self.tooltip = self.label_tooltip
 
-            self.nota = Label(self.janela, text=self.notas_widgets[type(widget_alvo)][id_widget], font=(self.font_nota, self.tam_nota)) #Criando a nota que será exibida ao passar o mouse sobre o input
-            
-        self.id_delay = self.janela.after(self.delay_nota, lambda: self.nota.place(relx=relx, rely=rely, anchor=anchor)) #Aguardando meio segundo para que a nota apareça ao passar o mouse sobre o input
+        self.id_delay = self.janela.after(self.delay_tooltip, lambda: self.tooltip.place(relx=relx, rely=rely, anchor=anchor)) #Aguardando meio segundo para que a tooltip apareça ao passar o mouse sobre o input
 
-    def ApagarNota(self, evento):
+    def Apagartooltip(self, evento):
 
         if self.id_delay is not None:
 
             self.janela.after_cancel(self.id_delay)
             self.id_delay = None
 
-        self.nota.place_forget() #removendo a nota
+        self.tooltip.place_forget() #removendo a tooltip
 
     def SelecionarCB(self, evento, coords_checkboxes, val_logico_cb): #Essa função permite que a seleção do checkbox seja feita com o mouse
 
@@ -1607,37 +1615,37 @@ class Interface:
 
         self.frame_plots.place(relx = self.relx_frames, rely = rely_frame_plots, relwidth = 1 - 2*self.relx_frames, relheight = 1 - rely_frame_plots - self.rely_frames)
 
-        self.NotaAnimac(frame_masters, ind_selects, 0, [])
+        self.DelayAnimac(frame_masters, ind_selects, 0, [])
 
         threading.Thread(target = lambda: self.GerarDados(frame_masters, ind_selects), daemon=True).start()
 
-    def NotaAnimac(self, frame_masters, ind_selects, num_pontos, lista_lars_lbl):
+    def DelayAnimac(self, frame_masters, ind_selects, num_pontos, lista_lars_lbl):
 
         if num_pontos==0: lista_lars_lbl = []
 
         for i, frame in enumerate(frame_masters):
             
             for widget in frame.winfo_children(): widget.destroy()
-            nota_car = self.nota_car[ind_selects[0]][0 if ind_selects[0] else ind_selects[1]][i] + num_pontos*'.'
-            label_nota = Label(frame, bg=self.fd_nota_car, fg=self.cor_nota_car, text=nota_car, font=(self.font_nota_car, self.tam_nota_car))
+            msg_delay = self.msg_delay[ind_selects[0]][0 if ind_selects[0] else ind_selects[1]][i] + num_pontos*'.'
+            label_delay = Label(master=frame, bg=self.fd_msg_delay, fg=self.cor_msg_delay, text=msg_delay, font=(self.font_msg_delay, self.tam_msg_delay))
             
             if num_pontos==0: 
                 
-                lar_lbl_nota_in, alt_lbl_nota_in = label_nota.winfo_reqwidth(), label_nota.winfo_reqheight()
-                lista_lars_lbl.append((lar_lbl_nota_in, alt_lbl_nota_in))
+                lar_lbl_tooltip_in, alt_lbl_tooltip_in = label_delay.winfo_reqwidth(), label_delay.winfo_reqheight()
+                lista_lars_lbl.append((lar_lbl_tooltip_in, alt_lbl_tooltip_in))
                 
-            else: lar_lbl_nota_in, alt_lbl_nota_in = lista_lars_lbl[i]
+            else: lar_lbl_tooltip_in, alt_lbl_tooltip_in = lista_lars_lbl[i]
 
-            label_nota.place(relx = 0.5 - lar_lbl_nota_in/(2*frame.winfo_width()), rely = 0.5 - alt_lbl_nota_in/(2*frame.winfo_height()))
+            label_delay.place(relx = 0.5 - lar_lbl_tooltip_in/(2*frame.winfo_width()), rely = 0.5 - alt_lbl_tooltip_in/(2*frame.winfo_height()))
 
         num_pontos = (num_pontos + 1)%4
 
-        self.id_animac = self.janela.after(500, lambda: self.NotaAnimac(frame_masters, ind_selects, num_pontos, lista_lars_lbl))
+        self.id_animac = self.janela.after(500, lambda: self.DelayAnimac(frame_masters, ind_selects, num_pontos, lista_lars_lbl))
 
     def GerarDados(self, masters, ind):
 
-        if ind[0]: dados_gerados = [(self.resultado.PlotExpr(ind[0:2]), self.resultado.PlotNota([ind[0], 0]), masters[0]), (self.resultado.PlotGraf(ind[1]), self.resultado.PlotNota([ind[0], 1]), masters[1])]
-        else: dados_gerados = [(self.resultado.PlotExpr(ind[0:2]), self.resultado.PlotNota(ind[0:2]), masters[0])] if ind==[0, 0, 0] else [(self.resultado.PlotDiag(ind[1:]), self.resultado.PlotNota(ind[0:2]), masters[0])]
+        if ind[0]: dados_gerados = [(self.resultado.PlotExpr(ind[0:2]), self.resultado.Plottooltip([ind[0], 0]), masters[0]), (self.resultado.PlotGraf(ind[1]), self.resultado.Plottooltip([ind[0], 1]), masters[1])]
+        else: dados_gerados = [(self.resultado.PlotExpr(ind[0:2]), self.resultado.Plottooltip(ind[0:2]), masters[0])] if ind==[0, 0, 0] else [(self.resultado.PlotDiag(ind[1:]), self.resultado.Plottooltip(ind[0:2]), masters[0])]
 
         self.janela.after(0, lambda: self.ExibirDados(dados_gerados))
 
@@ -1647,12 +1655,13 @@ class Interface:
 
         for id, dado in enumerate(dados):
 
-            fig_dado, fig_nota, master = dado
+            fig_dado, fig_tooltip, master = dado
+            for widget in master.winfo_children(): widget.destroy()
             fig_canvas = FigureCanvasTkAgg(fig_dado, master=master)
             canvas = fig_canvas.get_tk_widget()
             canvas.place(relx=0, rely=0, relwidth=1, relheight=1)
-            canvas.bind("<Enter>", lambda event, fig=fig_nota: self.ExibirNota(event, fig)) #Exibindo nota ao passar o mouse sobre o frame das expressões
-            canvas.bind("<Leave>", self.ApagarNota) #Apagando nota ao retirar o mouse sobre o frame das expressões
+            canvas.bind("<Enter>", lambda event, fig=fig_tooltip: self.Exibirtooltip(event, fig)) #Exibindo tooltip ao passar o mouse sobre o frame das expressões
+            canvas.bind("<Leave>", self.Apagartooltip) #Apagando tooltip ao retirar o mouse sobre o frame das expressões
             canvas.id = id #Atribuindo um id para o canvas
 
     def Input(self):
@@ -1663,7 +1672,7 @@ class Interface:
 
             #dados_inputs = [Rational(input.get()) for input in inputs]
 
-            self.dados_inputs = [Rational('1/2'), Rational('1/2'), Rational('0'), Rational('0')]
+            self.dados_inputs = [Rational('1/2'), Rational('1/2'), Rational('1/2'), Rational('0')]
 
             condicoes = [
 
