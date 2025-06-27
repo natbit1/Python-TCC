@@ -1054,6 +1054,8 @@ class Resultados:
         
         fig_diag.tight_layout()
 
+        self.str_simbs =  [self.expr.simbols[simb.name] for simb in list_CombInters[-1].free_symbols]
+
         return fig_diag
 
     def PlotExpr(self, inds):
@@ -1066,10 +1068,13 @@ class Resultados:
 
         if inds==[0,0]:
  
-            expr_tex_H = self.ExpressãoTeX(['H', sum(self.H_inters.values(), zeros(self.base_acoplada.dim))])
+            matriz_H =  sum(self.H_inters.values(), zeros(self.base_acoplada.dim))
+            expr_tex_H = self.ExpressãoTeX(['H', matriz_H])
             eixos_expr.text(0.5, 0.5, expr_tex_H, fontsize=self.tam_texto_H, fontweight='bold', color = self.cor_texto_H, ha='center', 
                                     va='center', bbox=dict(facecolor=self.cor_fd_H, edgecolor=self.cor_bd_fd_H, boxstyle='round,pad=0.5', 
                                     alpha=self.transp_fd_H), transform=fig_expr.transFigure)
+            
+            self.str_simbs =  [self.expr.simbols[simb.name] for simb in matriz_H.free_symbols]
             
         else: 
 
@@ -1100,8 +1105,10 @@ class Resultados:
 
         fator_simb, func, var, expo = self.sistema[0].Propriedades(ind).func
 
-        eixos_graf.set_xlabel(self.ExpressãoTeX([' ', expo]), color='white')
-        eixos_graf.set_ylabel(self.ExpressãoTeX([' ', fator_simb]), color='white')
+        self.expo_tex, self.fator_simb_tex = self.ExpressãoTeX([' ', expo]), self.ExpressãoTeX([' ', fator_simb])
+
+        eixos_graf.set_xlabel(self.expo_tex, color='white')
+        eixos_graf.set_ylabel(self.fator_simb_tex, color='white')
 
         eixos_graf.set_facecolor(self.cor_fundo_graf)
         eixos_graf.patch.set_alpha(self.transp_fd_graf)
@@ -1121,7 +1128,7 @@ class Resultados:
 
         return fig_graf
 
-    def PlotNota(self): #Essa função plota a nota de rodapé do sistema
+    def PlotNota(self, id_widget): #Essa função plota a nota de rodapé do sistema
 
         plt.rcParams.update({
 
@@ -1130,7 +1137,9 @@ class Resultados:
             'mathtext.fontset': 'dejavusans'  # Para combinar visualmente com Verdana
         })
 
-        nota = '\n'.join([fr"$\mathbfit{{{simb}}}$: {desc}" for simb, desc in self.str_simbs]) # Cria a string da nota de rodapé
+        if id_widget: nota = "Gráfico de " + self.fator_simb_tex + " em função de " + self.expo_tex
+        else: nota = '\n'.join([fr"$\mathbfit{{{simb}}}$: {desc}" for simb, desc in self.str_simbs])
+
         fig_nota = plt.figure() # Cria uma figura temporária para medir o tamanho do texto
         canvas = FigureCanvas(fig_nota) # Cria um canvas para renderizar a figura
         ax = fig_nota.add_subplot(111) # Adiciona um eixo à figura
@@ -1316,8 +1325,6 @@ class Interface:
         self.frame_exprs = Frame(**self.frame_args)
         self.frame_plots = Frame(**self.frame_args)
 
-        #self.frame_exprs.id = 0 #Atribuindo um id para o frame das expressões, para identificar qual frame recebeu o mouse
-
         rely_frame_grafs = self.rely_frames + self.relh_frame_input + self.rely_frame_plot_input
 
         frame_input.place(relx = self.relx_frames, rely = self.rely_frames, relwidth = 1 - 2*self.relx_frames, relheight = self.relh_frame_input)
@@ -1419,13 +1426,25 @@ class Interface:
 
             else:
 
-                pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
-                fig_nota = self.resultado.PlotNota()
-                lar_fig, alt_fig, res_fig = fig_nota.get_figwidth(), fig_nota.get_figheight(), fig_nota.dpi
-                relx, rely = (0, 0) if (lar_fig, alt_fig)==(0, 0) else (float(pos_frame.get('relwidth'))/2 + self.relx_frames, float(pos_frame.get('rely')) + self.relh_frame_exprs) #calculando a posição relativa do frame
-                self.nota = Frame(master=self.janela, bg='white', width=lar_fig*res_fig, height=alt_fig*res_fig) #Criando a nota que será exibida ao passar o mouse sobre o input
-                canvas_nota = FigureCanvasTkAgg(fig_nota, master=self.nota)
-                canvas_nota.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)
+                frame_master = widget_alvo.master
+                pos_frame = frame_master.place_info() #capturando as coordenadas do frame que contém o input
+
+                if self.ind_selects[0]:
+
+                    id_widget = widget_alvo.id
+                    fig_nota = self.resultado.PlotNota(id_widget) 
+                    lar_fig, alt_fig, res_fig = fig_nota.get_figwidth(), fig_nota.get_figheight(), fig_nota.dpi
+                    relh_frame = float(pos_frame.get('relheight'))
+                    mar_height = 0 if id_widget else relh_frame
+                    relx, rely = (0, 0) if (lar_fig, alt_fig)==(0, 0) else (float(pos_frame.get('relwidth'))/2 + self.relx_frames, float(pos_frame.get('rely')) + mar_height) #calculando a posição relativa do frame
+                    self.nota = Frame(master=self.janela, bg='white', width=lar_fig*res_fig, height=alt_fig*res_fig)
+                    canvas_nota = FigureCanvasTkAgg(fig_nota, master=self.nota)
+                    canvas_nota.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)
+
+                else:
+                    
+                    relx, rely = (0, 0)
+                    self.nota = Frame(master=self.janela, bg='white', width=0, height=0)               
 
         else: 
             
@@ -1630,14 +1649,15 @@ class Interface:
 
         if self.id_animac: self.janela.after_cancel(self.id_animac)
 
-        for dado in dados:
+        for id, dado in enumerate(dados):
 
             fig, master = dado
             fig_canvas = FigureCanvasTkAgg(fig, master=master)
             canvas = fig_canvas.get_tk_widget()
             canvas.place(relx=0, rely=0, relwidth=1, relheight=1)
-            # canvas.bind("<Enter>", self.ExibirNota) #Exibindo nota ao passar o mouse sobre o frame das expressões
-            # canvas.bind("<Leave>", self.ApagarNota) #Apagando nota ao retirar o mouse sobre o frame das expressões
+            canvas.bind("<Enter>", self.ExibirNota) #Exibindo nota ao passar o mouse sobre o frame das expressões
+            canvas.bind("<Leave>", self.ApagarNota) #Apagando nota ao retirar o mouse sobre o frame das expressões
+            canvas.id = id #Atribuindo um id para o canvas
 
             for child in master.winfo_children(): 
                 
