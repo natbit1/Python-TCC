@@ -1089,6 +1089,8 @@ class Resultados:
 
     def PlotGraf(self, ind): #Essa função plota os gráficos das quantidades magnéticas e termodinâmicas do sistema
  
+        rcParams['text.usetex'] = True
+
         fig_graf = Figure(figsize=self.figsize_graf, dpi=self.dpi_graf)
         fig_graf.subplots_adjust(left=self.mar_hori_graf, right=1-self.mar_hori_graf, top=1-self.mar_topo_graf, bottom=self.mar_base_graf)
         fig_graf.set_facecolor(self.cor_figuras)
@@ -1128,7 +1130,7 @@ class Resultados:
 
         return fig_graf
 
-    def PlotNota(self, id_widget): #Essa função plota a nota de rodapé do sistema
+    def PlotNota(self, inds): #Essa função plota a nota de rodapé do sistema
 
         plt.rcParams.update({
 
@@ -1137,10 +1139,14 @@ class Resultados:
             'mathtext.fontset': 'dejavusans'  # Para combinar visualmente com Verdana
         })
 
-        if id_widget: nota = "Gráfico de " + self.fator_simb_tex + " em função de " + self.expo_tex
-        else: nota = '\n'.join([fr"$\mathbfit{{{simb}}}$: {desc}" for simb, desc in self.str_simbs])
+        if inds[0]: 
+            
+            if inds[1]: nota = "Gráfico de " + self.fator_simb_tex + " em função de " + self.expo_tex 
+            else: nota = '\n'.join([fr"$\mathbfit{{{simb}}}$: {desc}" for simb, desc in self.str_simbs])
 
-        fig_nota = plt.figure() # Cria uma figura temporária para medir o tamanho do texto
+        else: nota = ""
+
+        fig_nota = Figure() # Cria uma figura temporária para medir o tamanho do texto
         canvas = FigureCanvas(fig_nota) # Cria um canvas para renderizar a figura
         ax = fig_nota.add_subplot(111) # Adiciona um eixo à figura
         ax.axis('off') # Desativa os eixos para não exibir nada
@@ -1149,8 +1155,8 @@ class Resultados:
         bbox = text_nota.get_window_extent(renderer=canvas.get_renderer()) #Criando caixa delimitadora do texto
         lar_pixels, alt_pixels = bbox.width, bbox.height #Largura e altura do texto em pixels
         plt.close(fig_nota) #Fecha a figura temporária
-        fig_size = (lar_pixels/self.dpi_nota + 2*self.mar_box_nota, alt_pixels/self.dpi_nota + 2*self.mar_box_nota) if self.str_simbs else (0, 0)
-        fig_nota = plt.figure(figsize=fig_size, dpi=self.dpi_nota) #Cria uma nova figura com o tamanho do texto
+        fig_size = (lar_pixels/self.dpi_nota + 2*self.mar_box_nota, alt_pixels/self.dpi_nota + 2*self.mar_box_nota) if nota else (0, 0)
+        fig_nota = Figure(figsize=fig_size, dpi=self.dpi_nota) #Cria uma nova figura com o tamanho do texto
         ax_nota = fig_nota.add_subplot(111) #Adiciona um eixo à nova figura
         ax_nota.axis('off') #Desativa os eixos para não exibi-los
         ax_nota.text(self.mar_box_nota/(lar_pixels/self.dpi_nota + 2*self.mar_box_nota), 1 - self.mar_box_nota/(alt_pixels/self.dpi_nota + 2*self.mar_box_nota), nota, fontsize=self.tam_nota, va='top', ha='left', transform=fig_nota.transFigure) #Adiciona o texto à nova figura
@@ -1276,7 +1282,7 @@ class Interface:
 
         self.cor_setas = 'white'
 
-        self.after_id = None
+        self.id_delay = None
 
     def Widgets(self):
 
@@ -1343,7 +1349,7 @@ class Interface:
             relx_input = relx_lbl_input + relw_lbl_input + self.relm_lbl_entr
             input = Entry(frame_input) #Criando input
             input.place(relx = relx_input, rely = self.mar_ent_finput_y, relwidth = self.lar_entradas, relheight = self.alt_entradas)
-            input.bind("<Enter>", self.ExibirNota) #Exibindo nota ao passar o mouse sobre o input
+            input.bind("<Enter>", lambda event: self.ExibirNota(event, None)) #Exibindo nota ao passar o mouse sobre o input
             input.bind("<Leave>", self.ApagarNota) #Apagando nota ao retirar o mouse sobre o input
             input.id = i #Atribuindo o índice do input para identificar qual input recebeu o mouse
         
@@ -1402,12 +1408,12 @@ class Interface:
                 seta = canva_setas.create_polygon([x1,y1,x2,y2,x3,y3], **canva_setas_args, tags=str(i))
                 canva_setas.tag_bind(seta, '<ButtonPress-1>', self.PressionarSeta)
                 canva_setas.tag_bind(seta, '<ButtonRelease-1>', self.SoltarSeta)
-                canva_setas.tag_bind(seta, '<Enter>', self.ExibirNota)
+                canva_setas.tag_bind(seta, '<Enter>', lambda event: self.ExibirNota(event, None))
                 canva_setas.tag_bind(seta, '<Leave>', self.ApagarNota)
 
         self.janela.mainloop()
 
-    def ExibirNota(self, evento):
+    def ExibirNota(self, evento, fig_nota):
 
         widget_alvo = evento.widget #input que recebeu o mouse
         pos_input = widget_alvo.place_info() #capturando as coordenadas do input que recebeu o mouse
@@ -1422,29 +1428,19 @@ class Interface:
                 pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
                 relx = float(pos_input.get('relx'))*float(pos_frame.get('relwidth')) + self.relx_frames + id_widget*float(pos_input.get('width'))/self.lar_jan_pxls #calculando a posição relativa do canva
                 rely = float(pos_frame.get('rely')) + self.relh_frame_setas
-                self.nota = Label(self.janela, text=self.notas_widgets[type(widget_alvo)][id_widget]) #Criando a nota que será exibida ao passar o mouse sobre o input
+                self.nota = Label(self.janela, text=self.notas_widgets[type(widget_alvo)][id_widget], font=(self.font_nota, self.tam_nota)) #Criando a nota que será exibida ao passar o mouse sobre o input
 
             else:
 
-                frame_master = widget_alvo.master
-                pos_frame = frame_master.place_info() #capturando as coordenadas do frame que contém o input
-
-                if self.ind_selects[0]:
-
-                    id_widget = widget_alvo.id
-                    fig_nota = self.resultado.PlotNota(id_widget) 
-                    lar_fig, alt_fig, res_fig = fig_nota.get_figwidth(), fig_nota.get_figheight(), fig_nota.dpi
-                    relh_frame = float(pos_frame.get('relheight'))
-                    mar_height = 0 if id_widget else relh_frame
-                    relx, rely = (0, 0) if (lar_fig, alt_fig)==(0, 0) else (float(pos_frame.get('relwidth'))/2 + self.relx_frames, float(pos_frame.get('rely')) + mar_height) #calculando a posição relativa do frame
-                    self.nota = Frame(master=self.janela, bg='white', width=lar_fig*res_fig, height=alt_fig*res_fig)
-                    canvas_nota = FigureCanvasTkAgg(fig_nota, master=self.nota)
-                    canvas_nota.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)
-
-                else:
-                    
-                    relx, rely = (0, 0)
-                    self.nota = Frame(master=self.janela, bg='white', width=0, height=0)               
+                pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
+                id_widget = widget_alvo.id
+                lar_fig, alt_fig, res_fig = fig_nota.get_figwidth(), fig_nota.get_figheight(), fig_nota.dpi
+                relh_frame = float(pos_frame.get('relheight'))
+                mar_height = 0 if id_widget else relh_frame
+                relx, rely = (0, 0) if (lar_fig, alt_fig)==(0, 0) else (float(pos_frame.get('relwidth'))/2 + self.relx_frames, float(pos_frame.get('rely')) + mar_height) #calculando a posição relativa do frame
+                self.nota = Frame(master=self.janela, bg='white', width=lar_fig*res_fig, height=alt_fig*res_fig)
+                canvas_nota = FigureCanvasTkAgg(fig_nota, master=self.nota)
+                canvas_nota.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)               
 
         else: 
             
@@ -1455,14 +1451,14 @@ class Interface:
 
             self.nota = Label(self.janela, text=self.notas_widgets[type(widget_alvo)][id_widget], font=(self.font_nota, self.tam_nota)) #Criando a nota que será exibida ao passar o mouse sobre o input
             
-        self.after_id = self.janela.after(self.delay_nota, lambda: self.nota.place(relx=relx, rely=rely, anchor=anchor)) #Aguardando meio segundo para que a nota apareça ao passar o mouse sobre o input
+        self.id_delay = self.janela.after(self.delay_nota, lambda: self.nota.place(relx=relx, rely=rely, anchor=anchor)) #Aguardando meio segundo para que a nota apareça ao passar o mouse sobre o input
 
     def ApagarNota(self, evento):
 
-        if self.after_id is not None:
+        if self.id_delay is not None:
 
-            self.janela.after_cancel(self.after_id)
-            self.after_id = None
+            self.janela.after_cancel(self.id_delay)
+            self.id_delay = None
 
         self.nota.place_forget() #removendo a nota
 
@@ -1513,10 +1509,10 @@ class Interface:
 
     def PressionarSeta(self, evento):
         
-        if self.after_id is not None:
+        if self.id_delay is not None:
 
-            self.janela.after_cancel(self.after_id)
-            self.after_id = None
+            self.janela.after_cancel(self.id_delay)
+            self.id_delay = None
 
         if self.id_animac: self.janela.after_cancel(self.id_animac)
 
@@ -1621,7 +1617,7 @@ class Interface:
 
         for i, frame in enumerate(frame_masters):
             
-            for child in frame.winfo_children(): child.destroy()
+            for widget in frame.winfo_children(): widget.destroy()
             nota_car = self.nota_car[ind_selects[0]][0 if ind_selects[0] else ind_selects[1]][i] + num_pontos*'.'
             label_nota = Label(frame, bg=self.fd_nota_car, fg=self.cor_nota_car, text=nota_car, font=(self.font_nota_car, self.tam_nota_car))
             
@@ -1640,8 +1636,8 @@ class Interface:
 
     def GerarDados(self, masters, ind):
 
-        if ind[0]==1: dados_gerados = [(self.resultado.PlotExpr(ind[0:2]), masters[0]), (self.resultado.PlotGraf(ind[1]), masters[1])]
-        else: dados_gerados = [(self.resultado.PlotExpr(ind[0:2]), masters[0])] if ind==[0, 0, 0] else [(self.resultado.PlotDiag(ind[1:]), masters[0])]
+        if ind[0]: dados_gerados = [(self.resultado.PlotExpr(ind[0:2]), self.resultado.PlotNota([ind[0], 0]), masters[0]), (self.resultado.PlotGraf(ind[1]), self.resultado.PlotNota([ind[0], 1]), masters[1])]
+        else: dados_gerados = [(self.resultado.PlotExpr(ind[0:2]), self.resultado.PlotNota(ind[0:2]), masters[0])] if ind==[0, 0, 0] else [(self.resultado.PlotDiag(ind[1:]), self.resultado.PlotNota(ind[0:2]), masters[0])]
 
         self.janela.after(0, lambda: self.ExibirDados(dados_gerados))
 
@@ -1651,18 +1647,13 @@ class Interface:
 
         for id, dado in enumerate(dados):
 
-            fig, master = dado
-            fig_canvas = FigureCanvasTkAgg(fig, master=master)
+            fig_dado, fig_nota, master = dado
+            fig_canvas = FigureCanvasTkAgg(fig_dado, master=master)
             canvas = fig_canvas.get_tk_widget()
             canvas.place(relx=0, rely=0, relwidth=1, relheight=1)
-            canvas.bind("<Enter>", self.ExibirNota) #Exibindo nota ao passar o mouse sobre o frame das expressões
+            canvas.bind("<Enter>", lambda event, fig=fig_nota: self.ExibirNota(event, fig)) #Exibindo nota ao passar o mouse sobre o frame das expressões
             canvas.bind("<Leave>", self.ApagarNota) #Apagando nota ao retirar o mouse sobre o frame das expressões
             canvas.id = id #Atribuindo um id para o canvas
-
-            for child in master.winfo_children(): 
-                
-                if type(child)==Label: child.destroy()
-                else: pass
 
     def Input(self):
 
