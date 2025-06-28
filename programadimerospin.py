@@ -1374,7 +1374,7 @@ class Interface:
 
             self.coords_checkboxes.append((x_esq, y_esq, x_dir, y_dir))
         
-        self.canva_checkbox.bind("<Button-1>", lambda event: self.SelecionarCB(event, self.coords_checkboxes, self.val_logico_cb))
+        self.canva_checkbox.bind("<Button-1>", lambda event: self.SelecionarCB(event, self.coords_checkboxes))
 
         #Botões do input
 
@@ -1471,16 +1471,15 @@ class Interface:
 
         self.tool_tip.place_forget() #removendo a tool_tip
 
-    def SelecionarCB(self, evento, coords_checkboxes, val_logico_cb): #Essa função permite que a seleção do checkbox seja feita com o mouse
+    def SelecionarCB(self, evento, coords_checkboxes): #Essa função permite que a seleção do checkbox seja feita com o mouse
 
-        self.val_logico_cb = val_logico_cb
         x, y = evento.x, evento.y #capturando as coordenadas do botão esquerdo do mouse ao ser pressionado
 
         for i, (x0, y0, x1, y1) in enumerate(coords_checkboxes): 
 
             if x0 <= x <= x1 and y0 <= y <= y1: #se as coordenadas do botão do mouse estiver sobre o checkbox e se o valor lógico dele for False
 
-                if self.ind_selects[0]==1: 
+                if self.ind_selects[0]: 
                     
                     if self.val_logico_cb[i] and not self.val_logico_cb[i-1]: self.val_logico_cb[i] = True
                     else: self.val_logico_cb[i] = not self.val_logico_cb[i] #ele muda para True
