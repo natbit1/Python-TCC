@@ -1203,7 +1203,7 @@ class Interface:
         self.cor_ctrle_frames = '#000000' #Cor dos frames de controle
         self.cor_borda_frames = '#2d2275' #Cor da borda dos frames
 
-        self.dados_input = [
+        self.labels_input = [
             
             ["Spin 1: ", "Spin 2: ", "a: ", "b: "], 
             ["J > 0: ", "J < 0: "]
@@ -1343,7 +1343,7 @@ class Interface:
         
         for i in range(4):
 
-            lbl_input = Label(frame_input, text=self.dados_input[0][i], **label_args)
+            lbl_input = Label(frame_input, text=self.labels_input[0][i], **label_args)
             relw_lbl_input = lbl_input.winfo_reqwidth()/self.lar_jan_pxls
             relx_lbl_input = self.relx_lbl_spin1 + soma_relw_lbl + i*(self.relm_lbl_entr + self.lar_entradas + self.mar_entr_lbl)
             soma_relw_lbl = soma_relw_lbl + relw_lbl_input     
@@ -1362,7 +1362,7 @@ class Interface:
 
         for i in range(2):
 
-            lbl_cb = Label(self.canva_checkbox, text=self.dados_input[1][i], **label_args) #Criando título para J>0
+            lbl_cb = Label(self.canva_checkbox, text=self.labels_input[1][i], **label_args) #Criando título para J>0
             lar_lbl_cb = lbl_cb.winfo_reqwidth() #Largura do titulo checkbox 1 em pixels
 
             relx_lbl_cb = (i*lar_lbl_cb + (i*(self.mar_lbl_cb + self.diam_checkbox + self.mar_cb_lbl))*self.lar_jan_pxls)/lar_canva_cb
@@ -1380,12 +1380,10 @@ class Interface:
 
         self.relx_botao_1 = relx_input + self.lar_entradas + self.mar_bot_entr
 
-        botao_1 = Button(frame_input, text='Calcular', **botao_args, command = lambda: self.Input()) #Criando botão
+        botao_1 = Button(frame_input, text='Calcular', **botao_args, command = self.Input1) #Criando botão
         botao_1.place(relx = self.relx_botao_1, rely = self.mar_lbl_finput_y, relwidth=self.lar_bot_input, relheight=self.alt_bot_input) #Posicionando botão
-        botao_1.bind("<Enter>", lambda event: self.ExibirToolTip(event, None))
-        botao_1.bind("<Leave>", lambda event: self.ExibirToolTip(event, None))
         
-        self.botao_2 = Button(frame_input, text='Plotar', **botao_args, command = lambda: self.Exibir_Widgets(self.ind_selects)) #Criando botão
+        self.botao_2 = Button(frame_input, text='Plotar', **botao_args, command = self.Input2) #Criando botão
 
         #Canvas das setas
 
@@ -1433,19 +1431,6 @@ class Interface:
                 self.label_tool_tip.config(text=self.tool_tips_widgets[type(widget_alvo)][id_widget]) #Criando a tool_tip que será exibida ao passar o mouse sobre o input
                 self.label_tool_tip.lift()
                 self.tool_tip = self.label_tool_tip
-
-            case Button():
-
-                pos_frame = widget_alvo.master.place_info() #capturando as coordenadas do frame que contém o input
-                id_widget = widget_alvo.id
-                lar_fig, alt_fig, res_fig = fig_tool_tip.get_figwidth(), fig_tool_tip.get_figheight(), fig_tool_tip.dpi
-                relh_frame = float(pos_frame.get('relheight'))
-                mar_height = 0 if id_widget else relh_frame
-                relx, rely = (0, 0) if (lar_fig, alt_fig)==(0, 0) else (float(pos_frame.get('relwidth'))/2 + self.relx_frames, float(pos_frame.get('rely')) + mar_height) #calculando a posição relativa do frame
-                self.frame_tool_tip.config(width=lar_fig*res_fig, height=alt_fig*res_fig)
-                canvas_tool_tip = FigureCanvasTkAgg(fig_tool_tip, master=self.frame_tool_tip)
-                canvas_tool_tip.get_tk_widget().place(relx=0, rely=0, relwidth=1, relheight=1)
-                self.tool_tip = self.frame_tool_tip 
 
             case _:
 
@@ -1559,11 +1544,7 @@ class Interface:
         
         self.Exibir_Widgets(self.ind_selects)
 
-    def Exibir_Widgets(self, ind_selects):
-
-        val_bools = [True, False] if self.val_logico_cb==[True, True] else [self.val_logico_cb[0]]
-        self.sistema = [Sistema(conj_spins = [self.dados_inputs[0], self.dados_inputs[1]], bool_sinal_J = val_bool, int_inter_abs = [self.dados_inputs[2], self.dados_inputs[3]]) for val_bool in val_bools]
-        self.resultado = Resultados(self.sistema)
+    def Exibir_Widgets(self, ind_selects): 
 
         rely_frame_select_1 = self.relh_frame_input + self.rely_frames + self.rely_frame_selects
         rely_frame_select_2 = rely_frame_select_1 + self.relh_frame_setas + self.rely_frame_selects
@@ -1680,24 +1661,24 @@ class Interface:
             canvas.bind("<Leave>", self.ApagarToolTip) #Apagando tool_tip ao retirar o mouse sobre o frame das expressões
             canvas.id = id #Atribuindo um id para o canvas
 
-    def Input(self):
+    def Input1(self):
 
         #Dados de entrada (input)
 
         try:
 
-            #dados_inputs = [Rational(input.get()) for input in inputs]
+            #self.dados_inputs = [Rational(input.get()) for input in inputs]
 
-            self.dados_inputs = [Rational('1/2'), Rational('1/2'), Rational('1/2'), Rational('0')]
+            self.dados_input = [Rational('1/2'), Rational('1/2'), Rational('0'), Rational('0')]
 
             condicoes = [
 
-                4*float(self.dados_inputs[0])%2==0,
-                4*float(self.dados_inputs[1])%2==0,
-                0<float(self.dados_inputs[0])<=1,
-                0<float(self.dados_inputs[1])<=1,
-                self.dados_inputs[2]>=0,
-                self.dados_inputs[3]>=0
+                4*float(self.dados_input[0])%2==0,
+                4*float(self.dados_input[1])%2==0,
+                0<float(self.dados_input[0])<=1,
+                0<float(self.dados_input[1])<=1,
+                self.dados_input[2]>=0,
+                self.dados_input[3]>=0
             ]
             
             if not all(condicoes): raise ValueError("Os spins devem ser inteiros ou semi-inteiros positivos e menores ou iguais a 1 e as constantes de interação devem ser não negativas!")
@@ -1705,9 +1686,18 @@ class Interface:
 
                 self.val_logico_cb = [True, False]
                 self.ind_selects = [0, 0, 0]
-                self.MarcarCB(self.coords_checkboxes, self.val_logico_cb)         
+                self.MarcarCB(self.coords_checkboxes, self.val_logico_cb)
+                self.sistema = [Sistema(conj_spins = [self.dados_input[0], self.dados_input[1]], bool_sinal_J = True, int_inter_abs = [self.dados_input[2], self.dados_input[3]])]    
+                self.resultado = Resultados(self.sistema)
                 self.Exibir_Widgets(self.ind_selects)
          
         except ValueError as ve: messagebox.showerror("Erro", f"Valor(es) incorreto(s).\nDetalhes do erro: {ve}")
+
+    def Input2(self):
+
+        val_bools = [True, False] if self.val_logico_cb==[True, True] else [self.val_logico_cb[0]]            
+        self.sistema = [Sistema(conj_spins = [self.dados_input[0], self.dados_input[1]], bool_sinal_J = val_bool, int_inter_abs = [self.dados_input[2], self.dados_input[3]]) for val_bool in val_bools]
+        self.resultado = Resultados(self.sistema)
+        self.Exibir_Widgets(self.ind_selects)
 
 interface = Interface('USUARIO').Widgets()
