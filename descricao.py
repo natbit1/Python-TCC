@@ -10,7 +10,7 @@ class Descricao:
  
         self.lista_spins = conj_spins
         self.Dados = namedtuple("Dados", ["estados", "dim"])
- 
+
     def BaseSpin(self, ind_spin): #Esse método fornece a base de um determinado spin do sistema
 
         base_spin = []
@@ -25,15 +25,14 @@ class Descricao:
     def BaseLocal(self): #Esse método fornece a base local do sistema
 
         #Fazendo o produto tensorial entre as matrizes dos kets que compoem a base dos spins. A matriz resultante é composta pelos estados produto (base local)
+        
+        base_local = []
 
-        base_local = sum(TensorProduct(Matrix(self.BaseSpin(1).estados), Matrix(self.BaseSpin(2).estados)).tolist(), [])
-
-        #Esse laço posiciona os kets de cada elemento da matriz na ordem correta 
-
-        for i, ket in enumerate(base_local): 
-            
-            args_ket = [arg.args[1]*[arg.args[0]] if isinstance(arg, Pow) else [arg] for arg in ket.args] if not isinstance(ket, Pow) else [ket.args[1]*[ket.args[0]]]
-            base_local[i] = Mul(*reversed(sum(args_ket, [])), evaluate=False)
+        for k1 in self.BaseSpin(1).estados:
+        
+            for k2 in self.BaseSpin(2).estados:
+        
+                base_local.append(TensorProduct(k1, k2))
 
         return self.Dados(estados = base_local, dim = self.BaseSpin(1).dim*self.BaseSpin(2).dim)
 
