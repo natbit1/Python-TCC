@@ -1,8 +1,9 @@
 import sympy as sp
-from sympy import Integer, Rational, Number, Symbol, Mul, Add, Pow, Expr, exp, log, Function, E, S, Basic, Max, factor_terms, expand, gcd, fraction
+from sympy import Rational, Number, Symbol, Mul, Add, Pow, Expr, exp, log, Function, E, S, Basic, Max, factor_terms, expand, gcd, fraction
 from collections import namedtuple
 from sympy.core.operations import AssocOp
 from types import NoneType
+from itertools import chain
 
 class Expressoes:
 
@@ -198,7 +199,7 @@ class Expressoes:
                               const = exprs_montadas['const'], #Parte constante da expressão filtrada
                               func = exprs_montadas['func'], #Parte variável da expressão filtrada
                               dict = dict_expr) #Dicionário da expressão filtrada contendo as bases e expoentes dos argumentos
-    
+
     #ESSE MÉTODO FORMATA UMA EXPRESSÃO SYMPY DE MANEIRA CONVENIENTE MAPEANDO OS ARGUMENTOS DA EXPRESSÃO DE DENTRO PARA FORA
 
     def FormatExpr(self, arg, var, expr=0, varrer=False):
@@ -220,7 +221,7 @@ class Expressoes:
         return formato(sympy = arg_sympy, latex = arg_latex)
 
     def Alteracoes(self, expr, arg):
- 
+
         if arg.is_Add:
 
             if arg.find(lambda arg_int: arg_int.is_Pow and arg_int.base.is_Add and arg_int.exp.is_negative):
@@ -331,7 +332,7 @@ class Expressoes:
 
             if 1 in args_pow_arg: args_pow_1 = [Pow(args_pow_arg[expo]*sinal_num if expo==1 else args_pow_arg[expo], expo, evaluate=expo==1) for expo in args_pow_arg]
             else: args_pow_1 = (sinal_num!=1)*[sinal_num] + [Pow(args_pow_arg[expo], expo, evaluate=expo==1) for expo in args_pow_arg]
-            
+
             if arg_func.is_Rational and arg_func!=1: 
 
                 args_pow_1.insert(0, arg_func)
@@ -341,10 +342,12 @@ class Expressoes:
 
                 if not self.FiltrarArgs(arg_pow, {r'S_{F}': ()}, Mul).dict:
 
-                    for expo, base in args_const_pot.items(): 
+                    for expo, base in args_const_pot.items():
+
+                        arg_pow_base, arg_pow_exp = (arg_pow.base, arg_pow.exp) if isinstance(arg_pow, Pow) else (arg_pow, 1)
                     
                         if expo>0: args_pow_1[i] = Pow(Mul(args_pow_1[i], base**(-expo), evaluate=False), -1, evaluate=False)
-                        else: args_pow_1[i] = Mul(Pow(arg_pow.base, -arg_pow.exp, evaluate=False), base**(-expo), evaluate=False)  
+                        else: args_pow_1[i] = Mul(Pow(arg_pow_base, -arg_pow_exp, evaluate=False), base**(-expo), evaluate=False)  
 
                     break
 
@@ -391,6 +394,39 @@ class Expressoes:
 
         return formato(sympy = arg_sympy, latex = arg_latex)
 
+    def CombinarLog(self, arg):
+
+        args_log = {}
+        arg_sem_log_tot, arg_com_log_tot = 0, 0
+
+        for arg_int in arg.args:
+
+            if arg_int.has(log):
+
+                key = self.FiltrarArgs(arg_int, {frozenset((log,)): ()}, Mul).expr
+                val = self.FiltrarArgs(arg_int, {log: 1}, Mul).expr.args[0]
+
+                if key in args_log: args_log[key].append(val)
+                else: args_log[key] = [val]
+
+            else: arg_sem_log_tot = arg_sem_log_tot + arg_int
+
+        for (mult, logas) in args_log.items():
+
+            mul_log = Mul(*logas, evaluate = False)
+
+            if len(set(chain.from_iterable(args_log.values())))==1: arg_com_log_tot = arg - arg_sem_log_tot
+            else:
+
+                arg_com_log = mult*log(mul_log)
+
+                if len(args_log) == 1: arg_com_log_tot = arg_com_log
+                else: arg_com_log_tot = arg_com_log_tot + arg_com_log
+                                
+        arg_mod = arg_com_log_tot + arg_sem_log_tot
+
+        return arg_mod
+
     def FatorarSoma(self, arg, reverse): #ESSA FUNÇÃO EXTRAI O FATOR COMUM DE UMA SOMA DE EXPONENCIAIS
             
         if isinstance(arg, Add):
@@ -410,9 +446,10 @@ class Expressoes:
                 func_sympy, func_latex = Add(*razao_exps_sympy), ' + '.join(razao_exps_latex).replace('+ -', '-') 
                 arg_sympy = Mul(fator_comum_sympy, func_sympy, evaluate=fator_comum_sympy==1)
                 arg_latex = (sp.latex(arg_sympy).replace(sp.latex(func_sympy), func_latex), reverter_sinal)
-
+                
             else:
 
+                arg = self.CombinarLog(arg)
                 fator_comum = self.FatorComum(arg.args)
                 args_soma_sympy, args_soma_latex = [], []
 
@@ -442,7 +479,7 @@ class Expressoes:
 
                 soma_sympy, soma_latex = Add(*[self.AgruparPotencias(sinal_fator*arg_soma/fator_soma).sympy for arg_soma in args_soma_sympy]), ' + '.join(args_soma_latex).replace('+ -', '-').join([r'\left(', r'\right)'])
                 arg_sympy, arg_latex = Mul(fator_sympy, soma_sympy, evaluate=fator_sympy==1), (fator_latex + soma_latex, True)
-
+                
         elif isinstance(arg, Mul): 
 
             args_simb = self.FiltrarArgs(arg, {(Number, Symbol): Number}, Mul).expr
@@ -520,7 +557,7 @@ class Expressoes:
 
             for arg_soma in num_soma_frac.args:
 
-                if arg_soma.has(log): arg_log = arg_log + arg_soma
+                if arg_soma.has(log): arg_log = arg_log + arg_soma   
                 else: arg_exp = arg_exp + arg_soma
 
             soma_fat = self.FatorarSoma(self.FatorarFracao(arg_log/den_soma_frac).sympy + self.FatorarFracao(arg_exp/den_soma_frac).sympy, False)
