@@ -430,8 +430,8 @@ class Resultados:
                 ' ': '',
                 '+': ' + ',
                 '}-': '} - ',
-                r'\left[{': r'\{',
-                r'}\right]': r'\}',
+                #r'\left[{': r'\{',
+                #r'}\right]': r'\}',
                 r'},\{': ', ',
                 r'\left{': r'\left\{',
                 r'\right}': r'\right\}',
@@ -448,9 +448,11 @@ class Resultados:
             if type(ind)==int: expr_latex = expr_latex[:ind] + string + expr_latex[ind+1:] if ind else string + expr_latex
             else: expr_latex = expr_latex + string
 
+        expr_latex = self.Separadores(expr_latex)
+
         for string1, string2 in substituicoes.items(): expr_latex = expr_latex.replace(string1, string2)
 
-        return self.Separadores(expr_latex)
+        return expr_latex
 
     def FigDiag(self, val_bools): #ESSE MÉTODO GERA A FIGURA DOS DIAGRAMAS DE ENERGIAS
 
@@ -683,7 +685,7 @@ class Resultados:
                     func, var = prop[0].func[0:2]
 
                     for val_x in np.arange(self.x_min_padrao, self.x_max_curva, self.res_x_eixo):
-    
+                        
                         val_y = float(func.rhs.subs(var, val_x))
 
                         if val_x in pontos_graf: pontos_graf[val_x].append(val_y)
