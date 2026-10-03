@@ -12,11 +12,13 @@ class Representacao:
     
     def SpinZ(self, ind_spin):
 
-        ests = self.desc.BaseSpin(ind_spin).estados        
+        ests = self.desc.BaseSpin(ind_spin).estados
+               
         repr_base = Matrix([
             [est2.m*InnerProduct(Dagger(est1), est2).doit() for est2 in ests] 
             for est1 in ests
         ])
+        
         return self.Expandir(repr_base, ind_spin)
  
     def Ladder(self, ind_spin):
@@ -48,9 +50,11 @@ class Representacao:
         return Operadores(Up=ladder_up, Down=ladder_down)
     
     def Expandir(self, repr_base, ind_spin):
-    
-        identidade = eye(self.desc.BaseSpin(ind_spin).dim)
+
+        ind_id = 2 if ind_spin == 1 else 1
+        identidade = eye(self.desc.BaseSpin(ind_id).dim)
         lista_matrizes = [repr_base, identidade] if ind_spin==1 else [identidade, repr_base]
+        
         return TensorProduct(*lista_matrizes)
 
     def Diagonalizar(self, repr_op):
