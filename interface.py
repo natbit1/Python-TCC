@@ -1,5 +1,7 @@
 #IMPORTANDO MÓDULOS E BIBLIOTECAS
 
+#IMPORTANDO MÓDULOS E BIBLIOTECAS
+
 from sympy.core.numbers import Rational
 from tkinter import Tk, messagebox, Frame, Canvas, Button, Label, Entry, Widget
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
