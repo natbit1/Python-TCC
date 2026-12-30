@@ -1,13 +1,16 @@
-from sympy import Number, Matrix, Expr, Mul
+from sympy import Number, Matrix, Expr, Mul, limit, S, nan
 from collections import namedtuple
 from itertools import chain
 from matplotlib.figure import Figure
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
 from matplotlib import rcParams
 from matplotlib.lines import Line2D
+from matplotlib.text import Text
 from descricao import Descricao
 from expressoes import Expressoes
 from sistema import Sistema
+from decimal import Decimal
 import matplotlib.pyplot as plt
 import numpy as np
 import sympy as sp
@@ -21,18 +24,54 @@ class Resultados:
 
         self.conj_inters = {
 
-            conj_inters: (('H + Z + D', 'interação Heisenberg + Zeeman + Dipolar'), '#fdff8f'), #Heisenberg + Zeeman + Dipolar
-            (0, conj_inters[1]): (('H + D', 'interação Heisenberg + Dipolar'), '#9cffa0'), #Heisenberg + Dipolar
-            (conj_inters[0], 0): (('H + Z', 'interação Heisenberg + Zeeman'), '#fc9a9a'), #Heisenberg + Zeeman
-            (0, 0): (('H', 'interação Heisenberg'), '#a1efff') #Heisenberg
+            conj_inters: (
+                           (
+                                'H + Z + D', #Título do checkbox e diagrama
+                                'Interação Heisenberg + Zeeman + Dipolar', #Tool tip
+                           ), 
+                           '#fdff8f' #Cor do gráfico e diagrama
+                        ),
+            (0, conj_inters[1]): (
+                                    (
+                                        'H + D', #Título do checkbox e diagrama
+                                        'Interação Heisenberg + Dipolar', #Tool tip 
+                                    ), 
+                                    '#9cffa0' #Cor do gráfico e diagrama
+                                ),
+            (conj_inters[0], 0): (
+                                    (
+                                        'H + Z', #Título do checkbox e diagrama
+                                        'interação Heisenberg + Zeeman', #Tool tip
+                                    ), 
+                                    '#fc9a9a' #Cor do gráfico e diagrama
+                                ),
+            (0, 0): (
+                        (
+                            'H', #Título do checkbox e diagrama
+                            'Interação Heisenberg', #Tool tip
+                        ), 
+                        '#a1efff' #Cor do gráfico e diagrama
+                    )
         }
 
         #Sinais da constante de troca
 
         self.bools_J = {
             
-            True: (('J > 0', 'constante de troca positiva'), '#a1efff'), #constante de troca positiva
-            False: (('J < 0', 'constante de troca negativa'), '#fc9a9a') #constante de troca negativa
+            True: (
+                     (
+                        'J > 0', #Título do checkbox
+                        'Constante de troca positiva', #Tool tip
+                    ), 
+                    '#a1efff' #Cor do gráfico
+                ),
+            False: (
+                     (
+                         'J < 0', #Título do checkbox
+                         'constante de troca negativa', #Tool tip
+                    ), 
+                    '#fc9a9a' #Cor do gráfico
+                )
         }
 
         #Criando sistemas de spins em todas as situações
@@ -44,6 +83,7 @@ class Resultados:
                         ]
 
         self.exprs_salvas = [] #Inicializando lista de funções salvas
+        self.pontos_graf = {}
         self.expr = Expressoes() #Criando instância
         self.base_acoplada = Descricao(conj_spins).BaseAcoplada() #Base acoplada
 
@@ -103,9 +143,14 @@ class Resultados:
         self.mar_txt_ket = 0.020 #margem vertical dos kets em relação às linhas de nível
         self.cor_txt_ket = 'white' #cor do texto dos diagramas
         self.tam_fd_txt = 0.5 #tamanho do fundo do texto
+        
+        self.gid_txt_nvl = 'esquerda' #gid dos textos de níveis de energia
+        self.gid_txt_ket = 'topo' #gid dos textos dos kets
+        self.gid_txt_col = 'base' #gid dos textos das colunas
+        self.gid_txt_dif = 'direita' #gid dos textos das diferenças de energia
                              
         self.tam_leg_col = 15 #Tamanho das legendas das colunas 
-        self.cor_leg_col = 'black' #Cor da legenda das colunas 
+        self.cor_leg_col = 'white' #Cor da legenda das colunas 
         self.yrel_leg_cols = 0.05 #Posição relativa y das legendas
 
         self.cor_fd_txt = '#707070' #cor do fundo do texto
@@ -155,19 +200,22 @@ class Resultados:
         #EIXOS
 
         self.x_max_curva = 10 #Limite superior da coordenada X do gráfico
-        self.x_min_padrao = 0 #Limite inferior do eixo x
-        self.x_max_padrao = 5 #Limite superior do eixo x
-        self.res_x_eixo = 0.01 #Resolução do eixo x
+        self.x_min_pad = 0 #Limite inferior padrão do eixo x
+        self.x_max_pad = 10 #Limite superior padrão do eixo x
+        self.x_num_maj_tic_pad = 11 #Número de major ticks no eixo x
+        self.x_num_min_tic_pad = 1 #Número de minor ticks entre dois major ticks no eixo x
+        self.y_num_maj_tic_pad = 10 #Número de major ticks no eixo y
+        self.y_num_min_tic_pad = 1 #Número de minor ticks entre dois major ticks no eixo y
+        self.num_pontos = 200 #Número de pontos
         self.cor_marc_eixos = "white" #Cor da marcação dos eixos
-        self.lar_marc_eixos = 0.5 #Largura dos traços maiores da marcação dos eixos
+        self.lar_marc_eixos = 0.5 #Largura dos traços maiores da marcação dos eixos em pontos tipográficos
+        self.tam_marc_eixos = 0.011 #Tamanho dos traços maiores (valor entre 0 e 1)
         self.gid_marc_eixos = "marc" #gid da marcação dos eixos
         self.tam_lbl_eixos = 10 #Tamanho da label dos eixos
-        self.mar_lbl_x = 18 #Margem entre a label e o eixo x
-        self.mar_lbl_y_min = 28 #Margem mínima entre a label e o eixo y
+        self.mar_lbl_esc_x = 10 #Margem entre a unidade e a escala do eixo x
+        self.mar_lbl_esc_y = 10 #Margem entre a unidade e a escala do eixo y
         self.mar_esc_x = -0.03 #Margem entre a escala e o eixo x em unidades de dados
         self.mar_esc_y = -0.03 #Margem entre a escala e o eixo y em unidades de dados
-        self.lim_val_esc_x = 6 #Número de valores exibidos na escala do eixo x
-        self.lim_val_esc_y = 6 #Número de valores exibidos na escala do eixo y
         self.tam_esc_eixos = 10 #Tamanho da escala dos eixos
         self.cor_esc_eixos = "white" #Cor da escala dos eixos
         self.gid_esc_eixos = "esc" #gid da escala dos eixos
@@ -230,7 +278,7 @@ class Resultados:
             
             if val_bool:
 
-                comb_inters = sorted(sistema.Hamiltoniano().diagonal())
+                comb_inters = sistema.Hamiltoniano().diagonal()
                 autval_autest = {}
                 
                 for ind_en, en in enumerate(comb_inters):
@@ -241,7 +289,7 @@ class Resultados:
                 autest_autval = {self.base_acoplada.estados[i]: comb_inters[i] for i in range(len(self.base_acoplada.estados))}
                 key = self.conj_inters[sistema.int_inter_abs]
 
-                comb_inters_nvl_key = {key: autval_autest} | comb_inters_nvl_key
+                comb_inters_nvl_key = {key: dict(sorted(autval_autest.items()))} | comb_inters_nvl_key
                 comb_inters_est_key = {key: autest_autval} | comb_inters_est_key
 
                 comb_inters = namedtuple("comb_inters", ["nvlkey", "estkey"])
@@ -263,46 +311,52 @@ class Resultados:
             nivel_coords_x = [x_inicial, x_final]
             nivel_coords_y = 2*[self.expr.FiltrarArgs(nvl, {Number: ()}, Mul).expr]
             str_tex_nvl = self.ExprTex([f"E_{ind_nvl + 1}", sp.latex(nvl).replace(r'\frac', r'\dfrac')])
-            str_tex_ket = self.ExprTex(['', sp.latex(nvl_inters[ind_col][1][nvl])])
+            str_tex_ket = self.ExprTex(['', '^' + sp.latex(nvl_inters[ind_col][1][nvl]) + '^'])
 
             lin_nvl, = eixos_en.plot(nivel_coords_x, nivel_coords_y, marker = None, color = cor, linewidth = self.lar_lin_nvl)
             lin_nvl.set_gid((self.gid_lin_nvl, (ind_col, ind_nvl)))
 
-            eixos_en.text(x_inicial - self.mar_txt_nvl, 
-                          self.expr.FiltrarArgs(nvl, {Number: ()}, Mul).expr, 
-                          str_tex_nvl, 
-                          fontsize=self.tam_txt_nvl, 
-                          fontweight='bold', 
-                          color = cor, 
-                          ha='right', va='center', 
-                          bbox=dict(facecolor=self.cor_fd_nvl, 
-                                    edgecolor=self.cor_bd_fd_ket, 
-                                    boxstyle=f'round,pad={self.tam_fd_txt}', alpha=self.tra_fd_nvl))
-            eixos_en.text(x_med, 
-                          self.expr.FiltrarArgs(nvl, {Number: ()}, Mul).expr + self.mar_txt_ket*(self.max_energia - self.min_energia), 
-                          str_tex_ket, 
-                          fontsize=self.tam_txt_ket, 
-                          fontweight='bold', 
-                          color = self.cor_txt_ket, 
-                          ha='center', va='bottom', 
-                          bbox=dict(facecolor=self.cor_fd_txt, 
-                                    edgecolor=self.cor_bd_fd_ket, 
-                                    boxstyle=f'round,pad={self.tam_fd_txt}', 
-                                    alpha=self.tra_fd_ket))
+            pos_x, pos_y = x_inicial - self.mar_txt_nvl, self.expr.FiltrarArgs(nvl, {Number: ()}, Mul).expr
 
-        eixos_en.text(x_med/self.dif_x_diag, 
-                      self.yrel_leg_cols, 
-                      leg_col[0], 
-                      fontdict = dict(fontsize = self.tam_leg_col, 
-                                      fontweight='bold', 
-                                      color = self.cor_leg_col, 
-                                      family=self.font_txt), 
-                      ha='center', va='center', 
-                      bbox=dict(facecolor=self.cor_fd_leg_col, 
-                                edgecolor=self.cor_bd_fd_ket, 
-                                boxstyle='round,pad='+str(self.tam_fd_txt), 
-                                alpha=self.tra_fd_leg_col), 
-                      transform=eixos_en.figure.transFigure)
+            txt_nvl = eixos_en.text(pos_x, 
+                                    pos_y, 
+                                    str_tex_nvl, 
+                                    fontsize=self.tam_txt_nvl, 
+                                    fontweight='bold', 
+                                    color = cor, 
+                                    ha='right', va='center', 
+                                    bbox=dict(facecolor=self.cor_fd_nvl, 
+                                              edgecolor=self.cor_bd_fd_ket, 
+                                              boxstyle=f'round,pad={self.tam_fd_txt}', alpha=self.tra_fd_nvl))
+            txt_nvl.set_gid(0 if (ind_col, ind_nvl) == (0, len(nvl_inters[ind_col][1].keys()) - 1) else '')
+
+            pos_x, pos_y = x_med, self.expr.FiltrarArgs(nvl, {Number: ()}, Mul).expr + self.mar_txt_ket*(self.max_energia - self.min_energia)
+            
+            txt_ket = eixos_en.text(pos_x, 
+                                    pos_y, 
+                                    str_tex_ket, 
+                                    fontsize=self.tam_txt_ket, 
+                                    fontweight='bold', 
+                                    color = self.cor_txt_ket, 
+                                    ha='center', va='bottom', 
+                                    bbox=dict(facecolor=self.cor_fd_txt, 
+                                              edgecolor=self.cor_bd_fd_ket, 
+                                              boxstyle=f'round,pad={self.tam_fd_txt}', 
+                                              alpha=self.tra_fd_ket))
+            txt_ket.set_gid(3 if (ind_col, ind_nvl) == (0, len(nvl_inters[ind_col][1].keys()) - 1) else '')
+
+        pos_x, pos_y = x_med/self.dif_x_diag, self.yrel_leg_cols
+
+        txt_col = eixos_en.text(pos_x, 
+                                pos_y, 
+                                leg_col[0], 
+                                fontdict = dict(fontsize = self.tam_leg_col, 
+                                                fontweight='bold', 
+                                                color = self.cor_leg_col, 
+                                                family=self.font_txt), 
+                                ha='center', va='center', 
+                                transform=eixos_en.figure.transFigure)
+        txt_col.set_gid(1 if ind_col == 0 else '')
         
         if ind_col<len(nvl_inters)-1: self.LinNvl(nvl_inters, eixos_en, ind_col+1)
         else: return
@@ -324,7 +378,7 @@ class Resultados:
                                           color = self.cor_trac_diag, 
                                           linestyle='--', 
                                           linewidth = self.lar_trac_diag)
-                lin_trac.set_gid((self.gid_trac_diag, (ind_col, i)))
+                lin_trac.set_gid(self.gid_trac_diag)
                 lin_trac.set_dashes([self.tam_trac_diag, self.mar_trac_diag, 0, 0])
 
         if ind_col<len(cols_inters)-2: self.LinTrac(cols_inters, eixos_en, ind_col+1)
@@ -340,17 +394,20 @@ class Resultados:
             med_niv_energ = self.expr.FiltrarArgs(sum(list(nvls_col)[ind_nvl:ind_nvl+2])/2, {Number: ()}, Mul).expr
             dif_niv_energ = list(nvls_col)[ind_nvl+1] - list(nvls_col)[ind_nvl]
 
-            eixos_en.text(x_lin + self.mar_txt_dif, med_niv_energ, 
-                          self.ExprTex(['', dif_niv_energ]), 
-                          fontdict = dict(fontsize = self.tam_txt_dif, 
-                                          fontweight='bold', 
-                                          color = self.cor_txt_ket, 
-                                          family=self.font_txt), 
-                                          ha='left', va='center', 
-                          bbox=dict(facecolor=self.cor_fd_dif, 
-                                    edgecolor=self.cor_bd_fd_ket, 
-                                    boxstyle=f'round,pad={self.tam_fd_txt}', 
-                                    alpha=self.tra_fd_dif))
+            pos_x, pos_y = x_lin + self.mar_txt_dif, med_niv_energ
+
+            txt_dif = eixos_en.text(pos_x, pos_y, 
+                                    self.ExprTex(['', dif_niv_energ]), 
+                                    fontdict = dict(fontsize = self.tam_txt_dif, 
+                                                    fontweight='bold', 
+                                                    color = self.cor_txt_ket, 
+                                                    family=self.font_txt), 
+                                                    ha='left', va='center', 
+                                    bbox=dict(facecolor=self.cor_fd_dif, 
+                                                edgecolor=self.cor_bd_fd_ket, 
+                                                boxstyle=f'round,pad={self.tam_fd_txt}', 
+                                                alpha=self.tra_fd_dif))
+            txt_dif.set_gid(2 if (ind_col, ind_nvl) == (len(cols_inters)-1, len(nvls_col)-2) else '')
             
             for i in range(2):
 
@@ -367,9 +424,9 @@ class Resultados:
     
     def Separadores(self, expr_latex): #ESSE MÉTODO GERA OS SINAIS SEPARADORES PARA A EXPRESSÃO LATEX
 
-        parenteses = [(ind, car) for ind, car in enumerate(expr_latex) if car=='(' or car==')']
         seps = [('(', ')'), ('[', ']'), ('{', '}')]
         i, sep = 0, 0
+        parenteses = [(ind, car) for ind, car in enumerate(expr_latex) if car=='(' or car==')']
 
         while parenteses!=[]:
 
@@ -379,7 +436,7 @@ class Resultados:
                 ind_fecha = parenteses.pop(i)[0]
                 
                 part_str = expr_latex[ind_abre+1:ind_fecha]
-                sin = seps[sep] if any(sin in part_str for sin in [seps[0][0], '+', '-']) or expr_latex[ind_fecha+1]=='^' else 2*['@']
+                sin = seps[sep] if any(sin in part_str for sin in [seps[0][0], seps[0][1], '+', '-']) or expr_latex[ind_fecha+1]=='^' or expr_latex[ind_fecha+1: ind_fecha+3]=='**' else 2*['@']
                 expr_latex = expr_latex[:ind_abre] + sin[0] + part_str + sin[1] + expr_latex[ind_fecha+1:]
 
                 if i>len(parenteses)-1: i=len(parenteses)-1
@@ -430,17 +487,14 @@ class Resultados:
                 ' ': '',
                 '+': ' + ',
                 '}-': '} - ',
-                #r'\left[{': r'\{',
-                #r'}\right]': r'\}',
+                r'^\left[': '',
+                r'\right]^': '',
                 r'},\{': ', ',
                 r'\left{': r'\left\{',
                 r'\right}': r'\right\}',
                 r'**2': r'^{2}',
                 '*': '',
-                **({simb.name: (f'|J|' if simb.name==r'S_{L}' 
-                                       else self.expr.simbols[simb.name][0]) for simb in func.free_symbols} 
-                                       if isinstance(func, Expr) else 
-                   {nome_simb: self.expr.simbols[nome_simb][0] for nome_simb in self.expr.simbols.keys()})
+                **{nome_simb: self.expr.simbols[nome_simb][0] for nome_simb in self.expr.simbols.keys()}
             }
 
         for ind, string in adicoes.items():
@@ -492,7 +546,11 @@ class Resultados:
     def FigsExprs(self, ind): #ESSE MÉTODO GERA A FIGURA DAS EXPRESSÕES LATEX
 
         figs_exprs = []
-        exprs = [prop[0].exprlatex for prop in self.exprs_salvas[1].values() if prop[1]] if ind else [self.sistemas[0][0].Hamiltoniano()]
+        exprs = [prop[0].exprlatex for prop in self.exprs_salvas[1].values() if prop[1]
+                ] if ind else [
+                self.sistemas[0][0].Hamiltoniano(), 
+                self.sistemas[0][0].FuncaoParticao(self.sistemas[0][0].fator_beta).exprlatex
+                ]
 
         for expr in exprs:
 
@@ -506,9 +564,26 @@ class Resultados:
             eixos_expr = fig_expr.add_subplot(111)
             eixos_expr.axis('off') #Ocultando eixos
 
-            if ind:
+            if isinstance(expr, Matrix):
+            
+                expr_tex_H = self.ExprTex(['H', expr])
+                eixos_expr.text(0.5, 0.5, 
+                                expr_tex_H, 
+                                fontsize=self.tam_txt_mat, 
+                                fontweight='bold', 
+                                color = self.cor_txt_mat, 
+                                ha='center', va='center', 
+                                bbox=dict(facecolor=self.cor_fd_mat, 
+                                            edgecolor=self.cor_bd_fd_mat, 
+                                            boxstyle='round,pad=0.5', 
+                                            alpha=self.tra_fd_mat), 
+                                transform=fig_expr.transFigure)
+                
+                self.str_simbs =  [self.expr.simbols[simb.name] for simb in expr.free_symbols]
 
-                simb, expr_latex = expr 
+            else:
+
+                simb, expr_latex = expr
                 expr_tex = self.ExprTex((sp.latex(simb), expr_latex))
                 eixos_expr.text(0.5, 0.5, 
                                 expr_tex, 
@@ -521,28 +596,11 @@ class Resultados:
 
                 self.str_simbs =  [self.expr.simbols[nome_simb] for nome_simb in self.expr.simbols.keys() if nome_simb in expr_latex]
 
-            else:
-
-                expr_tex_H = self.ExprTex(['H', expr])
-                eixos_expr.text(0.5, 0.5, 
-                                expr_tex_H, 
-                                fontsize=self.tam_txt_mat, 
-                                fontweight='bold', 
-                                color = self.cor_txt_mat, 
-                                ha='center', va='center', 
-                                bbox=dict(facecolor=self.cor_fd_mat, 
-                                          edgecolor=self.cor_bd_fd_mat, 
-                                          boxstyle='round,pad=0.5', 
-                                          alpha=self.tra_fd_mat), 
-                                transform=fig_expr.transFigure)
-                
-                self.str_simbs =  [self.expr.simbols[simb.name] for simb in expr.free_symbols]
-
             figs_exprs.append(fig_expr)
 
         return figs_exprs
     
-    def MarcGraf(self, eixos_graf, args_eixos={}, i=0, j=0): #ESSE MÉTODO CRIA MARCAÇÕES PERSONALIZADAS NOS EIXOS DO GRÁFICO
+    def MarcGraf(self, eixos_graf, args_eixos={}, i=0, j=0, max_lar_esc = 0, max_alt_esc = 0): #ESSE MÉTODO CRIA MARCAÇÕES PERSONALIZADAS NOS EIXOS DO GRÁFICO
 
         if i+j==0:
 
@@ -555,69 +613,93 @@ class Resultados:
                 if gid!=None and gid[0] in [self.gid_marc_eixos, self.gid_esc_eixos]: el.remove() #removendo ticks e escalas antigos
 
         eixo, args = list(args_eixos.items())[j]
-        v_min, v_max = eixos_graf.get_xlim() if eixo=="x" else eixos_graf.get_ylim()
-        marg = args[i]/100
-        v0, v1 = v_min - marg, v_max + marg
+        marg = args[i]/10
 
-        for v in np.arange(args[i]*math.floor(v_min/args[i]), args[i]*math.ceil(v_max/args[i]) + args[i], args[i]):
+        if eixo=="x":
 
-            v = round(v, -math.floor(math.log10(args[i])) + 1)
-            C_coords, V_coords = [v, v], [0, -0.02/1.6**i]
+            va_min, va_max = eixos_graf.get_xlim()
+            vb_min, vb_max = eixos_graf.get_ylim()
+            ax = eixos_graf.xaxis
 
-            if v0 <= v <= v1:
+        else:
+
+            va_min, va_max = eixos_graf.get_ylim()
+            vb_min, vb_max = eixos_graf.get_xlim()
+            ax = eixos_graf.yaxis
+ 
+        for v in np.arange(va_min, va_max + args[i], args[i]):
+
+            if v <= va_max + marg:
+
+                Ca_coords = 2*[v]
+                Va_coords = [self.tam_marc_eixos/1.7**i, -self.tam_marc_eixos/1.7**i]
+                Vb_coords = [1, 1 - self.tam_marc_eixos/1.7**i]
 
                 if eixo == "x":
 
                     x_txt, y_txt = v, self.mar_esc_x
-                    X = C_coords
-                    Y = V_coords
-                    transform = eixos_graf.get_xaxis_transform()
+                    Xa, Ya = Ca_coords, Va_coords
+                    Xb, Yb = Ca_coords, Vb_coords
+                    transform = eixos_graf.get_xaxis_transform() #eixo x em dados e eixo y normalizado
                     ha, va = "center", "top"
 
                 else:
 
                     x_txt, y_txt = self.mar_esc_y, v
-                    X = V_coords
-                    Y = C_coords
-                    transform = eixos_graf.get_yaxis_transform()
+                    Xa, Ya = Va_coords, Ca_coords
+                    Xb, Yb = Vb_coords, Ca_coords
+                    transform = eixos_graf.get_yaxis_transform() #eixo x normalizado e eixo y em dados
                     ha, va = "right", "center"
 
-                marc, = eixos_graf.plot(X, Y,
-                                        transform=transform,
-                                        color=self.cor_marc_eixos,
-                                        linewidth=self.lar_marc_eixos/1.1**i,
-                                        solid_capstyle="butt",
-                                        clip_on=False)
-                marc.set_gid((self.gid_marc_eixos, eixo, v))
+                txt_esc = self.expr.String(v, args[i])
+
+                marc, = eixos_graf.plot(Xa, Ya,
+                                        transform = transform,
+                                        color = self.cor_marc_eixos,
+                                        linewidth = self.lar_marc_eixos/1.1**i,
+                                        solid_capstyle = "butt",
+                                        clip_on = False)
+                marc, = eixos_graf.plot(Xb, Yb,
+                                        transform = transform,
+                                        color = self.cor_marc_eixos,
+                                        linewidth = self.lar_marc_eixos/1.1**i,
+                                        solid_capstyle = "butt",
+                                        clip_on = False)
+                marc.set_gid((self.gid_marc_eixos, eixo, i, txt_esc))
                 
-                if i==len(args)-1 and int((v - v0)/args[i])%int((v1 - v0)/(args[i]*([self.lim_val_esc_x, self.lim_val_esc_y][j] - 1)))==0:
+                if i==0:
 
-                    txt = eixos_graf.text(x_txt, y_txt, 
-                                          str(f"{int(v)}") if v==int(v) else str(v),
-                                          fontsize = self.tam_esc_eixos,
-                                          color = self.cor_esc_eixos,
-                                          transform=transform, 
-                                          ha=ha, 
-                                          va=va)
+                    txt = eixos_graf.text(x_txt, y_txt, txt_esc,
+                                            fontsize = self.tam_esc_eixos,
+                                            color = self.cor_esc_eixos,
+                                            transform = transform, 
+                                            ha = ha, 
+                                            va = va)
                     txt.set_gid((self.gid_esc_eixos, eixo, v))
-                    canvas = FigureCanvas(eixos_graf.figure)
-                    bbox = txt.get_window_extent(renderer=canvas.get_renderer())
-                    eixos_graf.yaxis.label.labelpad = bbox.width + self.mar_lbl_y_min
+                    
+                    max_lar_esc = max(max_lar_esc,  len(txt_esc)*self.tam_esc_eixos*0.5)
+                    max_alt_esc = max(max_alt_esc,  self.tam_esc_eixos*1.2)
 
-        if i<len(args)-1: self.MarcGraf(eixos_graf, args_eixos, i+1, j)
+                    ax.labelpad = {'x': max_alt_esc + self.mar_lbl_esc_x, 'y': max_lar_esc + self.mar_lbl_esc_y}[eixo]
+
+                else: max_lar_esc, max_alt_esc = 0, 0
+
+        if i<len(args)-1: self.MarcGraf(eixos_graf, args_eixos, i+1, j, max_lar_esc, max_alt_esc)
         else: 
             
-            if j<len(args_eixos)-1: self.MarcGraf(eixos_graf, args_eixos, 0, j+1)
+            if j<len(args_eixos)-1: self.MarcGraf(eixos_graf, args_eixos, 0, j+1, max_lar_esc, max_alt_esc)
             else: return
 
-    def FigGraf(self, ind, val_bools): #ESSE MÉTODO GERA A FIGURA DOS GRÁFICOS
+    def FigGraf(self, ind, val_bools, dados_eixos): #ESSE MÉTODO GERA A FIGURA DOS GRÁFICOS
 
-        if self.exprs_salvas and self.exprs_salvas[0]!=ind or not self.exprs_salvas: self.exprs_salvas=[ind, {}] #(Re)inicializando variável self.exprs_salvas
+        x_min, x_max  = (self.x_min_pad, self.x_max_pad) if '' in dados_eixos else dados_eixos[:2]
+
+        if self.exprs_salvas and self.exprs_salvas[0] != ind or not self.exprs_salvas: self.exprs_salvas = [ind, {}] #(Re)inicializando variável self.exprs_salvas
         else: 
             
-            for prop_salva in self.exprs_salvas[1].values(): prop_salva[1]=[]
+            for prop_salva in self.exprs_salvas[1].values(): prop_salva[1] = []
 
-        eq, var, expo = self.sistemas[0][-1].Propriedades(ind).func
+        eq, var, expo = self.sistemas[0][0].Propriedades(ind).func
         self.expo_tex, self.fator_simb_tex = self.ExprTex(['', expo]), self.ExprTex(['', eq.lhs])
 
         self.legendas = []
@@ -634,21 +716,19 @@ class Resultados:
         eixos_graf.spines['top'].set_color('white') 
         eixos_graf.spines['right'].set_color('white')
         eixos_graf.spines['left'].set_color('white')
-        eixos_graf.tick_params(axis='x', colors='white')
-        eixos_graf.tick_params(axis='y', colors='white')
         eixos_graf.set_facecolor(self.cor_fun_graf)
         eixos_graf.patch.set_alpha(self.tra_fun_graf)
-        eixos_graf.set_xlim(self.x_min_padrao, self.x_max_padrao)
+        eixos_graf.set_xlim(x_min, x_max)
         eixos_graf.set_xticks([])
         eixos_graf.set_yticks([])  # tira ticks do eixo Y
         eixos_graf.set_xlabel(self.expo_tex, 
-                              color='white', 
-                              fontsize=self.tam_lbl_eixos, 
-                              labelpad=self.mar_lbl_x)
+                              color = 'white', 
+                              fontsize = self.tam_lbl_eixos, 
+                              labelpad = self.mar_lbl_esc_x).set_gid(1)
         eixos_graf.set_ylabel(self.fator_simb_tex, 
-                              color='white', 
-                              fontsize=self.tam_lbl_eixos, 
-                              labelpad=self.mar_lbl_y_min)   
+                              color = 'white', 
+                              fontsize = self.tam_lbl_eixos, 
+                              labelpad = self.mar_lbl_esc_y).set_gid(0) 
 
         pontos_graf = {}
 
@@ -668,7 +748,7 @@ class Resultados:
                         prop = [sistema.Propriedades(ind), []]
                         self.exprs_salvas[1] = dict(sorted((self.exprs_salvas[1] | {chave: prop}).items(), 
                                                            key = lambda arg: list((self.conj_inters | self.bools_J).values())[::-1].index(arg[0][ind_tag])))
-                        
+   
                     for (chave_salva, prop_salva) in self.exprs_salvas[1].items():
 
                         if prop_salva[1]:
@@ -676,7 +756,10 @@ class Resultados:
                             if chave_salva==chave: pass
                             else:
  
-                                if prop_salva[0].func[0].rhs.equals(prop[0].func[0].rhs): conj_prop, ind_prop = prop_salva[1][0], max(ind_prop, prop_salva[1][1]) + 1
+                                if prop_salva[0].func[0].rhs.equals(prop[0].func[0].rhs): 
+                                    
+                                    conj_prop, ind_prop = prop_salva[1][0], max(ind_prop, prop_salva[1][1]) + 1
+
                                 else: count+=1
                         
                         else: pass
@@ -684,9 +767,10 @@ class Resultados:
                     prop[1] = [conj_prop, ind_prop] if conj_prop or ind_prop else [count, 0]
                     func, var = prop[0].func[0:2]
 
-                    for val_x in np.arange(self.x_min_padrao, self.x_max_curva, self.res_x_eixo):
-                        
-                        val_y = float(func.rhs.subs(var, val_x))
+                    for val_x in np.arange(x_min, x_max, (x_max - x_min + 1)/self.num_pontos):
+
+                        res = func.rhs.subs(var, val_x)
+                        val_y = float(limit(func.rhs, var, val_x)) if res == S.NaN else float(res)
 
                         if val_x in pontos_graf: pontos_graf[val_x].append(val_y)
                         else: pontos_graf[val_x] = [val_y]
@@ -696,12 +780,12 @@ class Resultados:
 
                     curva, = eixos_graf.plot(pontos_graf.keys(), #Abscissas
                                              [conj[-1] for conj in conjs_vals_y], #Ordenadas
-                                             color=chave[ind_tag][1], #Cor da linha
-                                             linestyle=self.est_lin_graf[ind_prop], #Tipo de linha
-                                             linewidth=self.lar_lin_graf) #Largura da linha
+                                             color = chave[ind_tag][1], #Cor da linha
+                                             linestyle = self.est_lin_graf[ind_prop], #Tipo de linha
+                                             linewidth = self.lar_lin_graf) #Largura da linha
                     curva.set_gid((self.gid_lin_graf, (-1-ind_graf)))
 
-                    ponto, = eixos_graf.plot(0, 0, 'o', color=chave[ind_tag][1], markersize=self.tam_pt_graf)
+                    ponto, = eixos_graf.plot(0, 0, 'o', color = chave[ind_tag][1], markersize = self.tam_pt_graf)
                     ponto.set_gid((self.gid_pt_graf, (-1-ind_graf)))
                     ponto.set_visible(False)
 
@@ -726,30 +810,59 @@ class Resultados:
                                         )
 
                 else: pass
+
+        if '' in dados_eixos:
+
+            total_vals_y = sum([pontos_graf[val_x] for val_x in pontos_graf.keys() if x_min <= val_x <= x_max], [])
+            min_val_y, max_val_y = min(total_vals_y), max(total_vals_y)
+            dif_y = max_val_y - min_val_y
+            num_inter_x = (self.x_num_min_tic_pad + 1)*(self.x_num_maj_tic_pad - 1)
+
+            if dif_y == 0:
+
+                num_inter_y = (self.y_num_min_tic_pad + 1)*self.y_num_maj_tic_pad
+
+                y_minti_pad = 10/num_inter_y
+                y_majti_pad = 10/self.y_num_maj_tic_pad
+                y_min = min_val_y - 5
+                y_max = min_val_y + 5
+
+            else:
+
+                num_inter_y = (self.y_num_min_tic_pad + 1)*(self.y_num_maj_tic_pad - 1)
+
+                for i, car in enumerate(str(dif_y)):
+
+                    if not (car == '0' or car == '.'): 
+                        
+                        zeros = i if i == 0 else i - 1
+                        break
+
+                while dif_y*10**zeros < num_inter_y: zeros+=1
+
+                for i in range(int(dif_y*10**(zeros - 1)), int(dif_y*10**zeros) + 1):
+
+                    div = i/num_inter_y
+
+                    if div == int(div): dif_lim_y = i/10**zeros
+                    elif div != int(div) and div > 1: dif_lim_y = math.ceil(div)*num_inter_y/10**zeros
+
+                num_dec = len(str(dif_lim_y).split('.')[1].rstrip('0')) if '.' in str(dif_lim_y) else 0
+                
+                y_minti_pad = math.trunc((dif_lim_y/num_inter_y)*10**(num_dec + 1))/10**(num_dec + 1)
+                y_majti_pad = y_minti_pad*(self.y_num_min_tic_pad + 1)
+                y_min = 0.5*(min_val_y + max_val_y - dif_lim_y)
+                y_max = y_min + dif_lim_y
+
+            x_minti_pad = (x_max - x_min)/num_inter_x
+            x_majti_pad = x_minti_pad*(self.x_num_min_tic_pad + 1)
+
+        else: x_majti_pad, x_minti_pad, y_min, y_max, y_majti_pad, y_minti_pad = dados_eixos[2:]
+
+        self.divs_padrao = {'x': [abs(x_majti_pad), abs(x_minti_pad)], 
+                            'y': [abs(y_majti_pad), abs(y_minti_pad)]} #Divisões-padrão dos eixos
         
-        total_vals_y = sum([pontos_graf[val_x] for val_x in pontos_graf.keys() if self.x_min_padrao <= val_x <= self.x_max_padrao], [])
-        y_min_lin, y_max_lin = np.nanmin(total_vals_y), np.nanmax(total_vals_y) #limites das ordenadas da curva
-        dif_y_lin = y_max_lin - y_min_lin #Diferença entre os limites
-
-        if dif_y_lin==0:
-            
-            mar_y = 1
-            y_min = y_min_lin - mar_y
-            y_max = y_max_lin + mar_y
-
-        else: 
-
-            mar_y = self.mar_max_lim_y*dif_y_lin #Margem do eixo y
-            y_min = 0 if y_min_lin>=0 and y_min_lin - mar_y<0 else y_min_lin - mar_y
-            y_max = 0 if y_max_lin<=0 and y_max_lin + mar_y>0 else y_max_lin + mar_y #Limites do eixo y
-
-        ord_x = 10**math.floor(math.log10(self.x_max_padrao - self.x_min_padrao)) #Ordem de grandeza da variação dos limites-padrão eixo x
-        ord_y = 10**math.floor(math.log10(y_max - y_min)) #Ordem de grandeza da variação dos limites de y
-        self.divs_padrao = {'x': [ord_x, ord_x/10], 'y': [ord_y, ord_y/10]} #Divisões-padrão dos eixos
-        expo_ord = math.floor(math.log10(self.divs_padrao['y'][-1]))
-        y_min_r = round(self.divs_padrao['y'][-1]*math.floor(y_min/self.divs_padrao['y'][-1]), -expo_ord + 1)
-        y_max_r = round(y_min_r + math.ceil((y_max - y_min)/((self.lim_val_esc_x - 1)*self.divs_padrao['y'][-1]))*(self.lim_val_esc_x - 1)*self.divs_padrao['y'][-1], -expo_ord+1)
-        eixos_graf.set_ylim(y_min_r, y_max_r) #Configurando limites para o eixo y
+        eixos_graf.set_ylim(y_min, y_max) #Configurando limites para o eixo y
         self.MarcGraf(eixos_graf) #Gerando marcadores nos eixos
 
         return fig_graf
@@ -808,11 +921,15 @@ class Resultados:
         else: 
             
             if inds[1]:
-                
-                nvls_ests = list(list(self.nvls_ests.values())[inds[2]].items())[inds[3]]
-                tool_tip = f"Nível de energia {self.ExprTex(['', nvls_ests[0]])} ocupado pelo {["singleto", "dupleto", "tripleto"][len(nvls_ests[1])-1]} {self.ExprTex(['', nvls_ests[1]])}"
-            
-            else: tool_tip = "Representação do hamiltoniano do sistema na base acoplada"
+
+                if inds[2]:
+
+                    nvls_ests = list(list(self.nvls_ests.values())[inds[3]].items())[inds[4]]
+                    tool_tip = f"Nível de energia {self.ExprTex(['', nvls_ests[0]])} ocupado pelo {["singleto", "dupleto", "tripleto"][len(nvls_ests[1])-1]} {self.ExprTex(['', nvls_ests[1]])}"
+
+                else: tool_tip = "Representação do hamiltoniano do sistema na base acoplada"
+
+            else: tool_tip = "Função de partição canônica"
 
         fig_tool_tip = Figure() # Cria uma figura temporária para medir o tamanho do texto
         canvas = FigureCanvas(fig_tool_tip) # Cria um canvas para renderizar a figura
