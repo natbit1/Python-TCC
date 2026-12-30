@@ -11,21 +11,22 @@ class Expressoes:
 
         self.simbols = { #LISTA DE SÍMBOLOS MATEMÁTICOS USADOS NAS EXPRESSÕES SYMPY
             
-            r'S_{A}': ['U', 'Energia interna'], #Energia interna
-            r'S_{B}': ['S', 'Entropia'], #Entropia
-            r'S_{C}': ['F', 'Energia livre de Helmholtz'], #Energia livre de Helmholtz
-            r'S_{D}': ['c', 'Calor específico'], #Calor específico
-            r'S_{E}': ['M', 'Magnetização'], #Magnetização
-            r'S_{F}': [r'\chi ', 'Susceptibilidade magnética'], #Susceptibilidade magnética
-            r'S_{G}': [r'\mu_{0}', 'Momento magnético de spin'], #Momento magnético de spin
-            r'S_{H}': ['N', 'Número de dímeros'], #Número de dímeros
-            r'S_{I}': ['g', 'Constante giromagnética'], #Constante giromagnética
-            r'S_{J}': [r'\mu_{B}', 'Momento do campo magnético'], #Momento do campo magnético
-            r'S_{K}': [r'k_{B}', 'Constante de Boltzmann'], #Constante de Boltzmann
-            r'S_{L}': ['J', 'Constante de troca'], #Constante de troca
-            r'S_{M}': ['T', 'Temperatura'], #Temperatura
-            r'S_{N}': [r'\beta ', 'Fator beta'], #Fator β = 1/(k_{B}*T)
-            r'S_{O}': ['x', 'Variável de substituição'] #x = k_{B}*T/J              
+            r'S_{A}': ['U', 'Energia interna'], #Energia interna (0)
+            r'S_{B}': ['S', 'Entropia'], #Entropia (1)
+            r'S_{C}': ['F', 'Energia livre de Helmholtz'], #Energia livre de Helmholtz (2)
+            r'S_{D}': ['c', 'Calor específico'], #Calor específico (3)
+            r'S_{E}': ['M', 'Magnetização'], #Magnetização (4)
+            r'S_{F}': [r'\chi ', 'Susceptibilidade magnética'], #Susceptibilidade magnética (5)
+            r'S_{H}': ['N', 'Número de dímeros'], #Número de dímeros (6)
+            r'S_{G}': [r'\mu_{0}', 'Momento magnético de spin'], #Momento magnético de spin (7)
+            r'S_{I}': ['g', 'Constante giromagnética'], #Constante giromagnética (8)
+            r'S_{J}': [r'\mu_{B}', 'Momento do campo magnético'], #Momento do campo magnético (9)
+            r'S_{K}': [r'k_{B}', 'Constante de Boltzmann'], #Constante de Boltzmann (10)
+            r'S_{L}': ['J', 'Constante de troca'], #Constante de troca (11)
+            r'S_{M}': ['T', 'Temperatura'], #Temperatura (12)
+            r'S_{N}': [r'\beta ', 'Fator beta'], #Fator β = 1/(k_{B}*T) (13)
+            r'S_{O}': ['x', 'Variável de substituição'], #x = k_{B}*T/J (14)
+            r'S_{P}': ['Z', 'Função de partição'] #Função de partição (15)    
         }
 
     #ESSE MÉTODO CRIA OBJETOS SYMBOL A PARTIR DE UMA STRING E DE PROPRIEDADES MATEMÁTICAS
@@ -315,7 +316,7 @@ class Expressoes:
 
                         else: args_pow_arg[expo] = base
         
-        if self.SepararFracao(expr_func)[0].is_Add and expr_num.is_Rational and not expr_num.is_Integer: 
+        if self.SepararFracao(expr_func)[0].is_Add and expr_num.is_Rational and not expr_num.is_Integer:
                     
             arg_func = expr_func
 
@@ -378,7 +379,7 @@ class Expressoes:
 
         arg_func_sympy = Mul(expo_pot, prod_sympy, evaluate=expo_pot==1 or abs(prod_sympy)==1)
         arg_func_latex = (arg_func!=1)*sp.latex(arg_func)
-        
+
         somas = sorted(list(arg_func.find(Add)), key=lambda soma: not self.FatorarSoma(soma, False).latex[1])
 
         #Esse loop ordena os termos das somas de maneira conveniente
@@ -598,3 +599,10 @@ class Expressoes:
         fator_comum = Mul(gcd_num, args_pow, evaluate=abs(gcd_num)==1 or args_pow==1)
 
         return fator_comum
+
+    def String(self, num, prec):
+
+        num_dec = len(str(prec).split('.')[1].rstrip('0')) if '.' in str(prec) else 0
+        num = 0 if round(num*10**num_dec)/(10**num_dec) == -0.0 else num
+
+        return f'{num:.{num_dec}f}'
